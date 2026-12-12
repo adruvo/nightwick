@@ -1,0 +1,117 @@
+class_name SpawnDirector
+extends RefCounted
+## Decides when and where nightmares appear: a stream that thickens through the night,
+## surges from one side, and a last wave on the final night.
+
+## Enemies per second at depth 0 before the ramp.
+const BASE_RATE: float = 2.0
+const GRACE_SECONDS: float = 2.5
+const RAMP_START: float = 0.5
+const RAMP_GAIN: float = 2.4
+const RAMP_POWER: float = 1.3
+const FIRST_SURGE: float = 20.0
+const SURGE_EVERY: float = 17.0
+const SURGE_SECONDS: float = 1.4
+const SURGE_ARC: float = 0.4
+const LAST_WAVE_AT: float = 0.8
+
+var surges: int = 0
+var last_wave_done: bool = false
+
+var _stream: float = 0.0
+var _surge_in: float = FIRST_SURGE
+var _surge_left: int = 0
+var _surge_carry: float = 0.0
+var _surge_rate: float = 0.0
+var _surge_angle: float = 0.0
+var _drift: float = 0.0
+var _weights: PackedFloat32Array = PackedFloat32Array()
+
+
+func _init() -> void:
+	_weights.resize(EnemyTypes.COUNT)
+
+
+## Stream rate in enemies per second at a moment of the night.
+static func rate_at(params: NightParams, time: float) -> float:
+	if time < GRACE_SECONDS:
+		return 0.0
+	var part: float = clampf(time / params.duration, 0.0, 1.0)
+	return BASE_RATE * params.density() * (RAMP_START + RAMP_GAIN * pow(part, RAMP_POWER))
+
+
+## True when the type can spawn at this depth and time.
+static func is_available(type: int, depth: int, time: float) -> bool:
+	var min_depth: int = EnemyTypes.MIN_DEPTH[type]
+	if depth < min_depth:
+		return false
+	var wait: float = EnemyTypes.MIN_TIME[type]
+	if depth > min_depth:
+		wait *= 0.4
+	return time >= wait
+
+
+func step(sim: NightSim) -> void:
+	var params: NightParams = sim.params
+	var rate: float = rate_at(params, sim.time)
+	_drift += sim.rng.range_float(-0.6, 0.6) * sim.dt
+	_stream += rate * sim.dt
+	while _stream >= 1.0:
+		_stream -= 1.0
+		var angle: float = sim.rng.range_float(0.0, TAU)
+		if sim.rng.chance(0.55):
+			angle = _drift + sim.rng.range_float(-0.55, 0.55)
+		sim.spawn_at_angle(pick_type(sim), angle)
+	_step_surge(sim, rate)
+	if params.final_night and not last_wave_done and sim.progress() >= LAST_WAVE_AT:
+		_last_wave(sim, rate)
+
+
+## Weighted random type among those available now.
+func pick_type(sim: NightSim) -> int:
+	var depth: int = sim.params.depth
+	for type: int in EnemyTypes.COUNT:
+		var weight: float = 0.0
+		if is_available(type, depth, sim.time):
+			var extra: int = depth - EnemyTypes.MIN_DEPTH[type]
+			weight = EnemyTypes.WEIGHT[type]
+			if type != EnemyTypes.MITE:
+				weight *= 1.0 + 0.2 * float(mini(extra, 6))
+		_weights[type] = weight
+	var picked: int = sim.rng.weighted_index(_weights)
+	return maxi(picked, EnemyTypes.MITE)
+
+
+func _step_surge(sim: NightSim, rate: float) -> void:
+	_surge_in -= sim.dt
+	if _surge_in <= 0.0 and rate > 0.0:
+		_surge_in = SURGE_EVERY
+		surges += 1
+		_surge_left = 5 + int(rate * 2.2)
+		_surge_rate = float(_surge_left) / SURGE_SECONDS
+		_surge_angle = sim.rng.range_float(0.0, TAU)
+		_surge_carry = 0.0
+		sim.ev_surge = true
+		sim.ev_surge_angle = _surge_angle
+	if _surge_left <= 0:
+		return
+	_surge_carry += _surge_rate * sim.dt
+	while _surge_carry >= 1.0 and _surge_left > 0:
+		_surge_carry -= 1.0
+		_surge_left -= 1
+		var angle: float = _surge_angle + sim.rng.range_float(-SURGE_ARC, SURGE_ARC)
+		sim.spawn_at_angle(pick_type(sim), angle)
+
+
+## The last push before the dawn: a ring from every side with hulks in it.
+func _last_wave(sim: NightSim, rate: float) -> void:
+	last_wave_done = true
+	var ring: int = 24 + int(rate * 3.0)
+	var offset: float = sim.rng.range_float(0.0, TAU)
+	for index: int in ring:
+		sim.spawn_at_angle(pick_type(sim), offset + TAU * float(index) / float(ring))
+	var hulks: int = 2 + sim.params.depth / 3
+	for index: int in hulks:
+		sim.spawn_at_angle(EnemyTypes.HULK, offset + TAU * (float(index) + 0.5) / float(hulks))
+	sim.ev_surge = true
+	sim.ev_surge_angle = offset

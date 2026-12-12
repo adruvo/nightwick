@@ -1,0 +1,210 @@
+keys,en,sk
+GAME_TITLE,Nightwick,Nightwick
+GAME_TAGLINE,One lantern. A thousand nightmares. Hold until dawn.,Jeden lampáš. Tisíc nočných môr. Vydrž do úsvitu.
+MENU_PLAY,Light the wick,Zapáliť knôt
+MENU_SETTINGS,Settings,Nastavenia
+MENU_QUIT,Quit,Ukončiť
+MENU_DEMO_BADGE,Demo,Demo
+COMMON_BACK,Back,Späť
+COMMON_CANCEL,Cancel,Zrušiť
+QUIT_TITLE,Quit the game?,Ukončiť hru?
+QUIT_TEXT,Your progress is saved.,Tvoj postup je uložený.
+QUIT_CONFIRM,Quit,Ukončiť
+HINT_SELECT,Select,Vybrať
+HINT_BACK,Back,Späť
+HINT_QUIT,Quit,Ukončiť
+HINT_CHANGE,Change,Zmeniť
+HINT_RESUME,Resume,Pokračovať
+HINT_PAUSE,Pause,Pauza
+HINT_LEFT,Left,Vľavo
+HINT_RIGHT,Right,Vpravo
+HINT_UP,Up,Hore
+HINT_DOWN,Down,Dole
+SETTINGS_TITLE,Settings,Nastavenia
+SETTINGS_AUDIO,Audio,Zvuk
+SETTINGS_MASTER,Master volume,Celková hlasitosť
+SETTINGS_MUSIC,Music,Hudba
+SETTINGS_SFX,Sound effects,Zvukové efekty
+SETTINGS_DISPLAY,Display,Obraz
+SETTINGS_WINDOW_MODE,Window mode,Režim okna
+SETTINGS_WINDOW_WINDOWED,Windowed,V okne
+SETTINGS_WINDOW_BORDERLESS,Borderless,Bez okrajov
+SETTINGS_WINDOW_FULLSCREEN,Fullscreen,Celá obrazovka
+SETTINGS_VSYNC,Vertical sync,Vertikálna synchronizácia
+SETTINGS_UI_SCALE,Interface size,Veľkosť rozhrania
+SETTINGS_ACCESSIBILITY,Game and accessibility,Hra a prístupnosť
+SETTINGS_LANGUAGE,Language,Jazyk
+SETTINGS_LANGUAGE_SYSTEM,System,Podľa systému
+SETTINGS_REDUCED_MOTION,Reduced motion,Obmedziť pohyb
+SETTINGS_SCREEN_SHAKE,Screen shake,Otrasy obrazovky
+SETTINGS_COLOR_SAFE,Color-safe palette,Paleta pre farbosleposť
+SETTINGS_CONTROLS,Controls,Ovládanie
+SETTINGS_PRESS_KEY,Press a key...,Stlač kláves...
+SETTINGS_RESET_CONTROLS,Reset controls,Obnoviť ovládanie
+SETTINGS_RESET,Reset all,Obnoviť všetko
+SETTINGS_RESET_TITLE,Reset all settings?,Obnoviť všetky nastavenia?
+SETTINGS_RESET_TEXT,"Volume, display, language and controls return to their defaults.","Hlasitosť, obraz, jazyk aj ovládanie sa vrátia na pôvodné hodnoty."
+SETTINGS_RESET_CONFIRM,Reset,Obnoviť
+ACTION_MOVE_UP,Move up,Pohyb hore
+ACTION_MOVE_DOWN,Move down,Pohyb dole
+ACTION_MOVE_LEFT,Move left,Pohyb vľavo
+ACTION_MOVE_RIGHT,Move right,Pohyb vpravo
+ACTION_ACTION_PRIMARY,Place or move a post,Postaviť alebo presunúť stĺp
+ACTION_ACTION_SECONDARY,Backdraft,Tlaková vlna
+ACTION_PAUSE,Pause,Pauza
+PAUSE_TITLE,Paused,Pauza
+PAUSE_RESUME,Resume,Pokračovať
+PAUSE_TO_MENU,Main menu,Hlavné menu
+PAUSE_TO_MENU_TITLE,Return to the main menu?,Vrátiť sa do hlavného menu?
+PAUSE_TO_MENU_TEXT,The night ends here. Your embers are kept.,Noc sa tu končí. Uhlíky ti ostanú.
+PAUSE_TO_MENU_CONFIRM,Leave,Odísť
+GAME_PAUSE,Pause,Pauza
+TOAST_SAVE_RECOVERED,Save restored from backup.,Uložená hra obnovená zo zálohy.
+TOAST_SAVE_RESET,The save file was damaged. Starting fresh.,Uložená hra bola poškodená. Začíname odznova.
+TOAST_SAVE_FAILED,Saving failed.,Ukladanie zlyhalo.
+TOAST_SETTINGS_RESET,Settings reset.,Nastavenia obnovené.
+TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
+MENU_CONTINUE,Continue - night {n},Pokračovať - noc {n}
+MENU_PROGRESS,"{embers} embers, {lit} lights lit","{embers} uhlíkov, {lit} zapálených svetiel"
+MENU_NEW_GAME,New game,Nová hra
+NEW_GAME_TITLE,Start over?,Začať odznova?
+NEW_GAME_TEXT,All embers and every lit light will be lost.,Stratíš všetky uhlíky aj zapálené svetlá.
+NEW_GAME_CONFIRM,Start over,Začať odznova
+ACTION_FLARE,Flare the lantern,Rozdúchať lampáš
+ACTION_TOWER_NEXT,Next post type,Ďalší typ stĺpu
+ACTION_TOWER_PREV,Previous post type,Predošlý typ stĺpu
+NIGHT_NUMBER,Night {n},Noc {n}
+NIGHT_LAST,The last night,Posledná noc
+NIGHT_KILLS,{n} banished,{n} zahnaných
+NIGHT_POSTS,Posts {used}/{all},Stĺpy {used}/{all}
+TUTORIAL_PLACE,Click inside the light to raise a Spark Post,Klikni do svetla a postav iskrový stĺp
+TUTORIAL_PLACE_TOUCH,Tap inside the light to raise a Spark Post,Ťukni do svetla a postav iskrový stĺp
+TUTORIAL_DROP,Choose a new place inside the light,Vyber nové miesto vo svetle
+TUTORIAL_SLOT,You have a free post. Raise it inside the light.,Máš voľný stĺp. Postav ho vo svetle.
+TUTORIAL_LIGHT,Posts only fight what the light reaches,"Stĺpy bojujú len tam, kam dosvieti svetlo"
+TUTORIAL_FLARE,"Hold {key} to flare: more light, faster posts, burns oil","Drž {key} a rozdúchaj plameň: viac svetla, rýchlejšie stĺpy, páli olej"
+TUTORIAL_FLARE_TOUCH,"Hold the flame button to flare: more light, faster posts","Drž tlačidlo plameňa: viac svetla, rýchlejšie stĺpy"
+TUTORIAL_PULSE,Press {key} for a backdraft that throws them back,Stlač {key} a tlaková vlna ich odhodí
+TUTORIAL_PULSE_TOUCH,Tap the ring button for a backdraft,Ťukni na tlačidlo s kruhmi a odhoď ich
+TUTORIAL_EMBERS,Sweep the embers before they fade,"Pozbieraj uhlíky, kým nevyhasnú"
+TUTORIAL_LAST_NIGHT,Hold the flame until the sun comes,"Udrž plameň, kým nevyjde slnko"
+TOAST_NEW_ENEMY,A new nightmare: {name},Nová nočná mora: {name}
+TOAST_NO_SLOT,No free post. Click a post to move it.,Žiadny voľný stĺp. Klikni na stĺp a presuň ho.
+ENEMY_MITE,Mite,Mrľa
+ENEMY_SKITTER,Skitter,Šmyk
+ENEMY_BROOD,Brood,Hniezdo
+ENEMY_HULK,Hulk,Kolos
+ENEMY_GLOOM,Gloom,Požierač svetla
+TOWER_SPARK,Spark Post,Iskrový stĺp
+TOWER_SPARK_DESC,Quick sparks at the nightmare closest to the lantern.,"Rýchle iskry do mory, ktorá je najbližšie k lampášu."
+TOWER_BELL,Hush Bell,Tichý zvon
+TOWER_BELL_DESC,Its toll slows every nightmare around it.,Jeho úder spomalí všetky mory nablízku.
+TOWER_BEAM,Prism,Hranol
+TOWER_BEAM_DESC,A beam that burns through a whole line.,"Lúč, ktorý prepáli celý rad."
+TOWER_MORTAR,Cinder Mortar,Popolový mažiar
+TOWER_MORTAR_DESC,Lobs cinders that burst at the edge of the light.,"Vrhá žeravý popol, ktorý vybuchne na okraji svetla."
+SUMMARY_SURVIVED,The night is over,Noc sa skončila
+SUMMARY_SURVIVED_TEXT,You held the flame until morning. The next night runs deeper.,Udržal si plameň do rána. Ďalšia noc bude hlbšia.
+SUMMARY_LOST,The lantern went out,Lampáš zhasol
+SUMMARY_LOST_TEXT,The embers remember. Feed them to the tree and light it again.,Uhlíky si pamätajú. Daj ich stromu a zapáľ ho znova.
+SUMMARY_TIME,Time held,Vydržaný čas
+SUMMARY_KILLS,Nightmares banished,Zahnané mory
+SUMMARY_PEAK,Largest horde,Najväčšia horda
+SUMMARY_EMBERS,Embers gathered,Nazbierané uhlíky
+SUMMARY_BONUS,Morning bonus: a quarter more embers,Ranný bonus: o štvrtinu viac uhlíkov
+SUMMARY_RECORD,Best yet,Rekord
+SUMMARY_CONTINUE,To the ember tree,K stromu uhlíkov
+TREE_TITLE,The Ember Tree,Strom uhlíkov
+TREE_EMBERS,embers to spend,uhlíkov na míňanie
+TREE_BEGIN,Begin night {n},Začať noc {n}
+TREE_BEGIN_LAST,Face the last night,Postaviť sa poslednej noci
+TREE_HINT_LIGHT,Light,Zapáliť
+TREE_HINT_BEGIN,Next night,Ďalšia noc
+TREE_STATE_LIT,Lit,Svieti
+TREE_STATE_OPEN,Light it for {cost} embers,Zapáľ za {cost} uhlíkov
+TREE_STATE_POOR,Needs {cost} embers,Treba {cost} uhlíkov
+TREE_STATE_LOCKED,{cost} embers. Light the node before it first.,{cost} uhlíkov. Najprv zapáľ svetlo pred ním.
+TREE_STATE_FULL,Waits in the full game,Čaká v plnej hre
+DAWN_TITLE,First Dawn,Prvý úsvit
+DAWN_TEXT,The sun finds the lantern still burning. The nightmares scatter like smoke.,Slnko nájde lampáš stále horieť. Mory sa rozplynú ako dym.
+DAWN_STATS,"{nights} nights, {kills} nightmares banished, {minutes} minutes in the dark","{nights} nocí, {kills} zahnaných môr, {minutes} minút v tme"
+DAWN_FULL_TEXT,But the dark is deeper than one night. New lights wait at the top of the tree.,Tma je však hlbšia než jedna noc. Na vrchu stromu čakajú nové svetlá.
+DAWN_CONTINUE,Into the deep night,Do hlbokej noci
+DEMO_END_TEXT,"Thank you for playing the demo. The full game goes on into the deep night: more lights, bigger hordes and the true dawn.","Ďakujeme, že si hral demo. Plná hra pokračuje do hlbokej noci: viac svetiel, väčšie hordy a skutočný úsvit."
+DEMO_WISHLIST,Wishlist the full game,Pridať plnú hru do zoznamu želaní
+DEMO_KEEP_PLAYING,Keep playing,Hrať ďalej
+DEMO_WISHLIST_SOON,The store page opens here once the game is on Steam.,"Stránka obchodu sa tu otvorí, keď bude hra na Steame."
+NODE_WICK,The Wick,Knôt
+NODE_WICK_DESC,Where every night begins: one small flame.,Tu sa začína každá noc: jeden malý plameň.
+NODE_FLAME_1,Brighter Flame,Jasnejší plameň
+NODE_FLAME_1_DESC,The light reaches further. A bigger flame draws a bigger horde.,Svetlo dosiahne ďalej. Väčší plameň priláka väčšiu hordu.
+NODE_FLAME_2,Tall Flame,Vysoký plameň
+NODE_FLAME_2_DESC,The light reaches further still.,Svetlo dosiahne ešte ďalej.
+NODE_FLAME_3,Beacon,Maják
+NODE_FLAME_3_DESC,A wide ring of light with room for every post.,Široký kruh svetla s miestom pre každý stĺp.
+NODE_GLASS_1,Thick Glass,Hrubé sklo
+NODE_GLASS_1_DESC,The flame survives 6 more bites.,Plameň vydrží o 6 uhryznutí viac.
+NODE_GLASS_2,Iron Cage,Železná klietka
+NODE_GLASS_2_DESC,The flame survives 10 more bites.,Plameň vydrží o 10 uhryznutí viac.
+NODE_REKINDLE,Rekindle,Rozhorenie
+NODE_REKINDLE_DESC,The flame slowly heals during the night.,Plameň sa počas noci pomaly zotavuje.
+NODE_PULSE,Backdraft,Tlaková vlna
+NODE_PULSE_DESC,A new power: throw back every nightmare in the light.,Nová schopnosť: odhoď všetky mory vo svetle.
+NODE_PULSE_2,Quick Backdraft,Rýchla vlna
+NODE_PULSE_2_DESC,Backdraft is ready a third sooner.,Tlaková vlna je pripravená o tretinu skôr.
+NODE_PULSE_3,Searing Backdraft,Spaľujúca vlna
+NODE_PULSE_3_DESC,Backdraft burns and throws much further.,Tlaková vlna páli a odhadzuje oveľa ďalej.
+NODE_OIL_1,Deep Reservoir,Hlboká nádrž
+NODE_OIL_1_DESC,Half as much oil again for flares.,O polovicu viac oleja na rozdúchanie.
+NODE_OIL_2,Slow Burn,Pomalé horenie
+NODE_OIL_2_DESC,Flares burn oil a third slower.,Rozdúchanie páli olej o tretinu pomalšie.
+NODE_FLARE_1,Roaring Flare,Burácajúci plameň
+NODE_FLARE_1_DESC,Flares give even more light and speed.,Rozdúchanie dá ešte viac svetla a rýchlosti.
+NODE_EMBER_1,Warm Hands,Teplé ruky
+NODE_EMBER_1_DESC,Your pointer gathers embers from further away.,Tvoj kurzor zbiera uhlíky z väčšej diaľky.
+NODE_DRAFT_1,Ember Draft,Ťah uhlíkov
+NODE_DRAFT_1_DESC,Embers in the light drift to the lantern much faster.,Uhlíky vo svetle sa k lampášu ťahajú oveľa rýchlejšie.
+NODE_AUTO,Hungry Flame,Hladný plameň
+NODE_AUTO_DESC,Every ember flies to the lantern by itself.,Každý uhlík priletí k lampášu sám.
+NODE_EMBER_2,Rich Ash,Bohatý popol
+NODE_EMBER_2_DESC,A quarter more embers from every nightmare.,O štvrtinu viac uhlíkov z každej mory.
+NODE_EMBER_3,Golden Ash,Zlatý popol
+NODE_EMBER_3_DESC,Embers are worth much more.,Uhlíky majú oveľa väčšiu hodnotu.
+NODE_HORDE_1,Louder Night,Hlasnejšia noc
+NODE_HORDE_1_DESC,"More nightmares come, and they drop more embers.",Príde viac môr a nechajú viac uhlíkov.
+NODE_HORDE_2,Howling Night,Zavýjajúca noc
+NODE_HORDE_2_DESC,"Even more nightmares, even more embers.","Ešte viac môr, ešte viac uhlíkov."
+NODE_HORDE_3,The Whole Dark,Celá tma
+NODE_HORDE_3_DESC,The horde swells. So does the harvest.,Horda mohutnie. Úroda tiež.
+NODE_SLOT_2,Second Post,Druhý stĺp
+NODE_SLOT_2_DESC,Room for one more post.,Miesto pre ďalší stĺp.
+NODE_SLOT_3,Third Post,Tretí stĺp
+NODE_SLOT_3_DESC,Room for one more post.,Miesto pre ďalší stĺp.
+NODE_SLOT_4,Fourth Post,Štvrtý stĺp
+NODE_SLOT_4_DESC,Room for one more post.,Miesto pre ďalší stĺp.
+NODE_SLOT_5,Fifth Post,Piaty stĺp
+NODE_SLOT_5_DESC,Room for one more post.,Miesto pre ďalší stĺp.
+NODE_BELL,Hush Bell,Tichý zvon
+NODE_BELL_DESC,A new post: its toll slows every nightmare around it.,Nový stĺp: jeho úder spomalí všetky mory nablízku.
+NODE_BEAM,Prism,Hranol
+NODE_BEAM_DESC,A new post: a beam that burns through a whole line.,"Nový stĺp: lúč, ktorý prepáli celý rad."
+NODE_MORTAR,Cinder Mortar,Popolový mažiar
+NODE_MORTAR_DESC,A new post: cinders that burst at the edge of the light.,"Nový stĺp: žeravý popol, ktorý vybuchne na okraji svetla."
+NODE_DMG_1,Hot Sparks,Horúce iskry
+NODE_DMG_1_DESC,Posts hit a third harder.,Stĺpy zasahujú o tretinu silnejšie.
+NODE_DMG_2,White Heat,Biely žiar
+NODE_DMG_2_DESC,Posts hit half as hard again.,Stĺpy zasahujú ešte o polovicu silnejšie.
+NODE_RATE_1,Quick Hands,Rýchle ruky
+NODE_RATE_1_DESC,Posts fire a quarter faster.,Stĺpy strieľajú o štvrtinu rýchlejšie.
+NODE_RATE_2,Restless Fire,Nepokojný oheň
+NODE_RATE_2_DESC,Posts fire a third faster again.,Stĺpy strieľajú ešte o tretinu rýchlejšie.
+NODE_RANGE_1,Long Shadows,Dlhé tiene
+NODE_RANGE_1_DESC,Posts reach a fifth further.,Stĺpy dosiahnu o pätinu ďalej.
+NODE_FIRST_DAWN,First Dawn,Prvý úsvit
+NODE_FIRST_DAWN_DESC,"Call the morning. One last, long night stands between you and the sun.","Privolaj ráno. Medzi tebou a slnkom stojí posledná, dlhá noc."
+NODE_DEEP_FLAME,Deep Flame,Hlboký plameň
+NODE_DEEP_FLAME_DESC,A far wider light and a stronger flame for the deep night.,Oveľa širšie svetlo a silnejší plameň do hlbokej noci.
+NODE_DEEP_POSTS,Sixth Post,Šiesty stĺp
+NODE_DEEP_POSTS_DESC,"One more post, and all of them hit harder.",Ďalší stĺp a všetky zasahujú silnejšie.
+NODE_DEEP_HORDE,The Endless Dark,Nekonečná tma
+NODE_DEEP_HORDE_DESC,"A horde without end, and embers to match.",Horda bez konca a uhlíky k tomu.
