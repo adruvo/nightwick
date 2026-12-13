@@ -54,7 +54,7 @@ func step(delta: float) -> void:
 		index -= 1
 
 
-func draw(ci: CanvasItem) -> void:
+func draw(ci: Pen) -> void:
 	for index: int in _age.size():
 		_draw_zap(ci, _from[index], _to[index], 1.0 - _age[index] / ZAP_SECONDS)
 	for index: int in _rings.size():
@@ -64,7 +64,7 @@ func draw(ci: CanvasItem) -> void:
 		ci.draw_arc(Vector2(toll.x, toll.y), radius, 0.0, TAU, 48, faded, 3.0, true)
 
 
-func _draw_zap(ci: CanvasItem, from: Vector2, to: Vector2, strength: float) -> void:
+func _draw_zap(ci: Pen, from: Vector2, to: Vector2, strength: float) -> void:
 	var points: PackedVector2Array = PackedVector2Array([from])
 	var side: Vector2 = (to - from).orthogonal().normalized()
 	for step_at: int in [1, 2, 3]:

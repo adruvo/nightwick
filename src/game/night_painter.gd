@@ -28,21 +28,19 @@ static func glow_texture() -> GradientTexture2D:
 	return _glow
 
 
-static func glow(ci: CanvasItem, at: Vector2, radius: float, color: Color) -> void:
+static func glow(ci: Pen, at: Vector2, radius: float, color: Color) -> void:
 	var rect: Rect2 = Rect2(at - Vector2(radius, radius), Vector2(radius, radius) * 2.0)
 	ci.draw_texture_rect(glow_texture(), rect, false, color)
 
 
 ## Teardrop flame made of two polygons. height in the item's units.
-static func flame(ci: CanvasItem, base: Vector2, height: float, time: float, heat: float) -> void:
+static func flame(ci: Pen, base: Vector2, height: float, time: float, heat: float) -> void:
 	var sway: float = sin(time * 9.0) * 0.08 + sin(time * 5.3 + 1.0) * 0.06
 	_flame_shape(ci, base, height, sway, FLAME_OUTER.lerp(Color("ff5a1f"), 1.0 - heat))
 	_flame_shape(ci, base + Vector2(0.0, -height * 0.04), height * 0.58, sway * 1.4, FLAME_INNER)
 
 
-static func _flame_shape(
-	ci: CanvasItem, base: Vector2, height: float, sway: float, color: Color
-) -> void:
+static func _flame_shape(ci: Pen, base: Vector2, height: float, sway: float, color: Color) -> void:
 	var points: PackedVector2Array = PackedVector2Array()
 	var width: float = height * 0.36
 	for step: int in 13:
@@ -57,7 +55,7 @@ static func _flame_shape(
 
 
 ## The lantern: iron foot, glass, cap and the flame. scale 1 is about 44 units tall.
-static func lantern(ci: CanvasItem, at: Vector2, scale: float, time: float, heat: float) -> void:
+static func lantern(ci: Pen, at: Vector2, scale: float, time: float, heat: float) -> void:
 	var s: float = scale
 	ci.draw_circle(at + Vector2(0.0, 9.0 * s), 17.0 * s, Color(0.0, 0.0, 0.0, 0.35))
 	var foot: PackedVector2Array = PackedVector2Array(
@@ -90,7 +88,7 @@ static func lantern(ci: CanvasItem, at: Vector2, scale: float, time: float, heat
 
 ## A tower body. aim is the direction it faces, kick 1 right after a shot, fading to 0.
 static func tower(
-	ci: CanvasItem, type: int, at: Vector2, scale: float, lit: bool, aim: Vector2, kick: float
+	ci: Pen, type: int, at: Vector2, scale: float, lit: bool, aim: Vector2, kick: float
 ) -> void:
 	var s: float = scale
 	var dim: float = 1.0 if lit else 0.45
@@ -145,7 +143,7 @@ static func tower(
 
 
 ## Small monochrome icon for tree nodes and buttons, centred on at.
-static func icon(ci: CanvasItem, name: String, at: Vector2, size: float, color: Color) -> void:
+static func icon(ci: Pen, name: String, at: Vector2, size: float, color: Color) -> void:
 	var s: float = size / 40.0
 	match name:
 		"flame", "dawn":

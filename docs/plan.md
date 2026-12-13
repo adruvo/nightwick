@@ -24,15 +24,12 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 
 1. **Everything was proven by bots, not by people.** Build parity, the length of a place and
    the worth of a march are bot numbers. Nobody outside has played it.
-2. **The bridge does not need marches.** Two warm groups that hold both ends do as well there.
-3. **The flame oath lets a static ring nearly keep up.** That is on purpose, but if most
-   players pick the flame first, they may miss the best part of the game.
-4. **Length.** Three places are about 41 minutes of night time for the bot, so one to two
+2. **Length.** Three places are about 41 minutes of night time for the bot, so one to two
    hours for a person. 8 to 10 hours need the other five places.
-5. **Phones.** On the Android emulator the menu night runs at 22 to 26 frames per second with
-   both grounds. The processor is the limit there, not the light. No real phone was measured.
-6. Sound was measured, not heard, and there is no music yet.
-7. The last wave of the bridge is so dense that single nightmares cannot be told apart.
+3. **Phones.** The Android emulator holds 60 frames per second in the menu night and 50 with
+   2000 nightmares. No real phone was measured.
+4. Sound was measured, not heard, and there is no music yet.
+5. The last wave of the bridge is so dense that single nightmares cannot be told apart.
 
 ## Road to 1.0
 

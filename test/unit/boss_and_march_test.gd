@@ -143,6 +143,9 @@ func test_drill_makes_the_march_free() -> void:
 
 func _burns(effects: Dictionary[String, float]) -> NightSim:
 	var sim: NightSim = _sim(effects)
+	# Three silent posts in the beam feed it.
+	_raise(sim, [-0.4, 0.0, 0.4])
+	sim.towers.cooldown.fill(1000.0)
 	for index: int in 10:
 		sim.spawn_enemy(EnemyTypes.BROOD, 150.0, float(index) * 4.0 - 20.0)
 		sim.e_speed[index] = 0.0
@@ -224,3 +227,28 @@ func test_posts_that_stand_together_warm_each_other() -> void:
 	ring.step(_idle)
 	for index: int in 5:
 		assert_int(ring.towers.warm[index]).is_equal(0)
+
+
+func test_posts_in_the_cone_feed_the_burning_beam() -> void:
+	var left: PackedFloat32Array = PackedFloat32Array()
+	# In the beam, and the same posts on the far side.
+	for side: float in [0.0, PI]:
+		var effects: Dictionary[String, float] = {"cone_burn": 6.5}
+		var sim: NightSim = _sim(effects)
+		_raise(sim, [side - 0.4, side, side + 0.4])
+		sim.towers.cooldown.fill(1000.0)
+		var target: int = sim.spawn_enemy(EnemyTypes.HULK, 200.0, 0.0)
+		sim.e_speed[target] = 0.0
+		for tick: int in 60:
+			sim.step(_aim(Vector2(200.0, 0.0)))
+		left.append(EnemyTypes.HP[EnemyTypes.HULK] - sim.e_hp[target])
+	assert_float(left[1]).is_greater(0.0)
+	assert_float(left[0]).is_greater(left[1] * 3.0)
+
+
+func test_a_boss_stays_between_the_lanes_of_the_hud() -> void:
+	var sim: NightSim = _sim({"radius_add": 200.0}, true)
+	for tick: int in 60 * 60:
+		sim.step(_idle)
+		if sim.time > NightBoss.WAKE_AT + 12.0:
+			assert_float(sim.boss.position().length()).is_less_equal(NightBoss.FARTHEST + 0.01)

@@ -1,19 +1,34 @@
 shader_type canvas_item;
 render_mode blend_add;
-// Embers on the ground and in flight. INSTANCE_CUSTOM: x = seed, y = flying, z = fade, w = size.
+// Embers on the ground and in flight. Their state comes from a texture that SwarmTexture
+// fills, a block of rows each: x, y, age, seconds in flight, value.
 
+uniform sampler2D swarm : filter_nearest, repeat_disable;
+uniform int rows = 1;
+// An ember on the ground starts to die at this age.
+uniform float fade_from = 7.0;
 uniform float time = 0.0;
 
 varying float v_seed;
 varying float v_fly;
 varying float v_fade;
 
+float read(int channel, int id) {
+	return texelFetch(swarm, ivec2(id & 255, (id >> 8) + channel * rows), 0).r;
+}
+
 void vertex() {
-	v_seed = INSTANCE_CUSTOM.x;
-	v_fly = INSTANCE_CUSTOM.y;
-	v_fade = INSTANCE_CUSTOM.z;
-	float size = 26.0 * INSTANCE_CUSTOM.w * (1.0 + 0.5 * v_fly);
-	VERTEX *= size;
+	vec2 at = vec2(read(0, INSTANCE_ID), read(1, INSTANCE_ID));
+	float age = read(2, INSTANCE_ID);
+	v_seed = fract(read(4, INSTANCE_ID) * 0.37 + float(INSTANCE_ID) * 0.618);
+	v_fly = step(0.00005, read(3, INSTANCE_ID));
+	v_fade = 1.0;
+	if (v_fly < 0.5 && age > fade_from) {
+		v_fade = 0.35 + 0.65 * abs(sin(age * 9.0)) * (1.0 - (age - fade_from) * 0.4);
+	}
+	v_fade *= min(age * 8.0 + 0.2, 1.0);
+	float size = 26.0 * (0.8 + min(read(4, INSTANCE_ID), 12.0) * 0.07) * (1.0 + 0.5 * v_fly);
+	VERTEX = at + VERTEX * size;
 }
 
 void fragment() {

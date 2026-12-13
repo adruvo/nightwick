@@ -5,7 +5,7 @@ extends RefCounted
 
 
 ## s is the size of the icon divided by 40.
-static func draw(ci: CanvasItem, name: String, at: Vector2, s: float, color: Color) -> void:
+static func draw(ci: Pen, name: String, at: Vector2, s: float, color: Color) -> void:
 	match name:
 		"march":
 			# Three posts that walk the same way.

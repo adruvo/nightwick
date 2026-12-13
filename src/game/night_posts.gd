@@ -5,7 +5,7 @@ extends RefCounted
 
 
 ## Flame on the left of the lantern, oil on the right.
-static func gauges(ci: CanvasItem, sim: NightSim) -> void:
+static func gauges(ci: Pen, sim: NightSim) -> void:
 	var flame_share: float = clampf(sim.flame / maxf(sim.params.flame_max, 1.0), 0.0, 1.0)
 	var oil_share: float = clampf(sim.oil / maxf(sim.params.oil_max, 1.0), 0.0, 1.0)
 	var back: Color = Color(0.0, 0.0, 0.0, 0.55)
@@ -25,7 +25,7 @@ static func gauges(ci: CanvasItem, sim: NightSim) -> void:
 
 
 ## Light on the posts, beams and mortar shells, on the additive layer.
-static func glow(ci: CanvasItem, sim: NightSim, shown: PackedVector2Array, held: int) -> void:
+static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -> void:
 	var towers: NightTowers = sim.towers
 	_warmth(ci, sim, shown, held)
 	for index: int in towers.count:
@@ -64,7 +64,7 @@ static func glow(ci: CanvasItem, sim: NightSim, shown: PackedVector2Array, held:
 
 
 ## A thread of warm light between posts that stand close enough to speed each other up.
-static func _warmth(ci: CanvasItem, sim: NightSim, shown: PackedVector2Array, held: int) -> void:
+static func _warmth(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -> void:
 	var towers: NightTowers = sim.towers
 	for index: int in towers.count:
 		for other: int in range(index + 1, towers.count):
@@ -75,7 +75,7 @@ static func _warmth(ci: CanvasItem, sim: NightSim, shown: PackedVector2Array, he
 			thread(ci, shown[index], shown[other])
 
 
-static func thread(ci: CanvasItem, one: Vector2, other: Vector2) -> void:
+static func thread(ci: Pen, one: Vector2, other: Vector2) -> void:
 	var from: Vector2 = one + Vector2(0.0, 4.0)
 	var to: Vector2 = other + Vector2(0.0, 4.0)
 	var way: Vector2 = (to - from).normalized() * 15.0
@@ -84,7 +84,7 @@ static func thread(ci: CanvasItem, one: Vector2, other: Vector2) -> void:
 
 
 ## The post under the pointer before it is placed or dropped.
-static func ghost(ci: CanvasItem, type: int, at: Vector2, ok: bool, reach: float) -> void:
+static func ghost(ci: Pen, type: int, at: Vector2, ok: bool, reach: float) -> void:
 	var good: Color = Palette.ACCENT_BRIGHT if ok else Palette.negative()
 	NightPainter.tower(ci, type, at, 1.0, ok, -at, 0.0)
 	if reach > 0.0:
@@ -99,7 +99,7 @@ static func ghost(ci: CanvasItem, type: int, at: Vector2, ok: bool, reach: float
 
 
 ## Where every post would stand after a march, with a line from where it stands now.
-static func march(ci: CanvasItem, sim: NightSim, spots: PackedVector2Array, ok: bool) -> void:
+static func march(ci: Pen, sim: NightSim, spots: PackedVector2Array, ok: bool) -> void:
 	var color: Color = Palette.ACCENT_BRIGHT if ok else Palette.negative()
 	var towers: NightTowers = sim.towers
 	for index: int in towers.count:
@@ -113,7 +113,7 @@ static func march(ci: CanvasItem, sim: NightSim, spots: PackedVector2Array, ok: 
 
 
 ## Ring around the moth: how much of the shroud is left, and the line of its dive.
-static func moth(ci: CanvasItem, boss: NightBoss, time: float) -> void:
+static func moth(ci: Pen, boss: NightBoss, time: float) -> void:
 	if not boss.is_awake():
 		return
 	var at: Vector2 = boss.position()

@@ -98,7 +98,7 @@ tools\fetch_godotsteam.cmd           GodotSteam binaries, once per clone
   needs a row in every `EnemyTypes` table, a size and a shape in the shader.
 - Hot loops in `NightSim`, `NightTowers`, `NightEmbers` and `NightView` use packed arrays
   and must not allocate per tick. Check with `tools\bench.cmd 3000`.
-- The edge of the light is `NightSim.shape_at`, 32 directions. Never compare a distance with
+- The edge of the light is `NightSim.shape_at`, 64 directions. Never compare a distance with
   `sim.light` to ask whether something is lit: use `is_point_lit` or `light_towards`.
 - While `GameConfig.STEAM_APP_ID` is 480, no stats, achievements or scores are written to
   Steam. Ask `GameConfig.may_write_to_platform` first. `tools\steam_check.cmd` follows it too.

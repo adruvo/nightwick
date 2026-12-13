@@ -51,20 +51,19 @@ func _draw() -> void:
 	var fill: Color = Palette.SURFACE
 	var ring: Color = Palette.OUTLINE
 	var tint: Color = Palette.TEXT_DIM
+	var pen: Pen = Pen.new(self)
 	match look:
 		Look.LIT:
 			fill = Palette.ACCENT
 			ring = Palette.ACCENT_BRIGHT
 			tint = Palette.ACCENT_TEXT
-			NightPainter.glow(self, middle, radius * 2.0, Color(Palette.EMBER, 0.35))
+			NightPainter.glow(pen, middle, radius * 2.0, Color(Palette.EMBER, 0.35))
 		Look.OPEN:
 			var beat: float = 0.5 + 0.5 * sin(_time * 4.0)
 			fill = Palette.SURFACE_RAISED
 			ring = Palette.ACCENT.lerp(Palette.ACCENT_BRIGHT, beat)
 			tint = Palette.ACCENT_BRIGHT
-			NightPainter.glow(
-				self, middle, radius * (1.7 + 0.2 * beat), Color(Palette.ACCENT, 0.22)
-			)
+			NightPainter.glow(pen, middle, radius * (1.7 + 0.2 * beat), Color(Palette.ACCENT, 0.22))
 		Look.POOR:
 			fill = Palette.SURFACE_RAISED
 			ring = Palette.OUTLINE_BRIGHT
@@ -77,18 +76,19 @@ func _draw() -> void:
 			fill = Palette.BACKGROUND
 			ring = Palette.NIGHT
 			tint = Palette.NIGHT
-	draw_circle(middle, radius, fill, true, -1.0, true)
-	draw_arc(middle, radius, 0.0, TAU, 48, ring, 3.5, true)
-	NightPainter.icon(self, SkillTree.icon(node_id), middle, diameter * 0.56, tint)
+	pen.draw_circle(middle, radius, fill)
+	pen.draw_arc(middle, radius, 0.0, TAU, 48, ring, 3.5, true)
+	NightPainter.icon(pen, SkillTree.icon(node_id), middle, diameter * 0.56, tint)
 	if chosen or has_focus():
 		var spin: float = _time * 0.8
 		for part: int in 4:
 			var from: float = spin + TAU * float(part) / 4.0
-			draw_arc(middle, radius + 7.0, from, from + 1.0, 10, Color.WHITE, 3.5, true)
+			pen.draw_arc(middle, radius + 7.0, from, from + 1.0, 10, Color.WHITE, 3.5, true)
 	# Oath nodes carry a second ring in the colour of their oath.
 	var oath: String = SkillTree.oath(node_id)
 	if not oath.is_empty():
-		draw_arc(middle, radius - 6.0, 0.0, TAU, 40, Color(OATH_COLORS[oath], 0.9), 2.5, true)
+		pen.draw_arc(middle, radius - 6.0, 0.0, TAU, 40, Color(OATH_COLORS[oath], 0.9), 2.5)
+	pen.flush()
 	if look != Look.LIT:
 		var font: Font = get_theme_font("font", "KeycapLabel")
 		var text: String = str(SkillTree.cost(node_id))

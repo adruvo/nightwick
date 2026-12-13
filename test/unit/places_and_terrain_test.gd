@@ -208,3 +208,26 @@ func test_enemy_grid_finds_the_same_as_a_full_search() -> void:
 			found += 1
 			index = grid.next(index)
 	assert_int(found).is_equal(300)
+
+
+func test_posts_see_less_far_in_the_mist() -> void:
+	var open: NightSim = _sim(Places.NONE)
+	var mist: NightSim = _sim(Places.FEN)
+	assert_float(NightTowers.reach_of(mist, TowerTypes.BEAM)).is_equal_approx(
+		NightTowers.reach_of(open, TowerTypes.BEAM) * Places.SIGHT[Places.FEN], 0.001
+	)
+
+
+func test_the_draught_of_the_gorge_darkens_the_empty_end() -> void:
+	var sim: NightSim = _sim(Places.BRIDGE)
+	for side: float in [1.0, -1.0]:
+		var front: float = 0.0 if side > 0.0 else PI
+		for tick: int in 300:
+			# The horde presses one end.
+			sim.spawn_enemy(EnemyTypes.MITE, side * sim.light * 1.4, 0.0)
+			sim.flame = sim.params.flame_max
+			sim.step(NightInput.new())
+		assert_float(sim.shape_at(front)).is_greater(1.3)
+		# A post of a ring stands further out than the light reaches at the empty end.
+		assert_float(sim.shape_at(front + PI)).is_less(TowerTypes.GLARE)
+		sim.e_count = 0

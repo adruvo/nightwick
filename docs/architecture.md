@@ -44,6 +44,7 @@ tests run thousands of ticks in milliseconds.
   swap-remove. The edge of the light is 64 directions (`shape_at`, `light_towards`) made of
   wind, terrain, Gloom wedges and the flare cone; the shaders get the same 64 numbers, so what
   the player sees is what the rules use. Its helpers take the sim as an argument:
+  `NightHorde` (how nightmares walk and, a quarter of them per tick, what they notice),
   `SpawnDirector` (rate, the front and its turns, surges, the last wave), `NightTowers`
   (posts, shells, warmth, the march), `NightEmbers`, `Terrain` (shadows, kindled stones, water,
   the bridge), `NightBoss` (the Shroudmoth) and `EnemyGrid` (neighbours without a full search). After every `step()` the
@@ -61,6 +62,17 @@ tests run thousands of ticks in milliseconds.
   cards -> night, or the end screen and the journey map after the last night. `NightView` draws the world (ground shader, one
   MultiMesh for nightmares, one for embers, one for effects), `NightHud`, `TreeScreen`,
   `JourneyScreen`, `TwistPanel`, `SummaryPanel` and `EndScreen` are plain Controls built in code.
+- What moves is drawn by shaders, not by loops: `SwarmTexture` copies whole arrays of the sim
+  into a float texture and `enemies.gdshader` and `embers.gdshader` read it by instance id.
+  Capacities of those arrays are multiples of `SwarmTexture.WIDTH`.
+- `Pen` draws like a `CanvasItem` but collects a layer into one triangle list, one draw call
+  for all posts, rings and lines. Every painter takes a `Pen`. Stones, reeds and planks are
+  only drawn again when the light on them changed (`NightView._scenery_changed`), the reeds
+  sway in `scenery.gdshader`.
+- `NightHud` lives in two lanes at the sides (`NightHud.LANE`). Announcements of a night go to
+  `NightNotes` in the right lane, global toasts are sent there too (`Toast.lane`). The middle
+  belongs to the light and the boss: `NightBoss.FARTHEST` and `NightView.ZOOM_BOSS` keep the
+  boss between the lanes, `test/integration/night_hud_test.gd` checks it.
 - `GroundLayer` draws the lit ground. The full shader computes every stone per pixel; the lite
   one bakes the bare ground of a place into a texture once and only lights it. Both include
   the same light code. `Settings.wants_cheap_light()` decides: phones by default.

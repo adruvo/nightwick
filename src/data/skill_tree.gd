@@ -423,7 +423,7 @@ const NODES: Array[Dictionary] = [
 		"y": 3.05,
 		"cost": 320,
 		"req": ["oath_ash"],
-		"fx": {"ember_trap": 1.0},
+		"fx": {"ember_trap": 1.1},
 		"icon": "damage",
 		"oath": "ash"
 	},
@@ -567,7 +567,10 @@ static func _node(id: String) -> Dictionary:
 
 static func _lookup() -> Dictionary[String, int]:
 	if _index.is_empty():
+		# Filled aside first: the balance runs ask from many threads at once.
+		var index_of: Dictionary[String, int] = {}
 		for index: int in NODES.size():
 			var id: String = NODES[index]["id"]
-			_index[id] = index
+			index_of[id] = index
+		_index = index_of
 	return _index

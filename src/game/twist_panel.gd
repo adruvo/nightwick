@@ -106,8 +106,10 @@ func _card(id: String, icon: String, title: String, text: String, reward: String
 
 func _draw_icon(picture: Control, icon: String) -> void:
 	var middle: Vector2 = picture.size * 0.5
-	NightPainter.glow(picture, middle, 96.0, Color(Palette.EMBER, 0.3))
-	NightPainter.icon(picture, icon, middle, 96.0, Palette.ACCENT_BRIGHT)
+	var pen: Pen = Pen.new(picture)
+	NightPainter.glow(pen, middle, 96.0, Color(Palette.EMBER, 0.3))
+	NightPainter.icon(pen, icon, middle, 96.0, Palette.ACCENT_BRIGHT)
+	pen.flush()
 
 
 func _plain(parent: Control, variation: StringName, text: String) -> Label:

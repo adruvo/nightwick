@@ -5,11 +5,12 @@ extends Control
 
 const ENEMY_SHADER: Shader = preload("res://src/game/shaders/enemies.gdshader")
 const EMBER_SHADER: Shader = preload("res://src/game/shaders/embers.gdshader")
+const SCENERY_SHADER: Shader = preload("res://src/game/shaders/scenery.gdshader")
 const FX_SHADER: Shader = preload("res://src/game/shaders/fx.gdshader")
 const FX_COUNT: int = 1024
-const STRIDE: int = 12
 const ZOOM_NEAR: float = 1.5
 const ZOOM_FAR: float = 1.15
+const ZOOM_BOSS: float = 1.2
 const FX_PUFF: int = 0
 const FX_SPARK: int = 1
 const FX_BLAST: int = 2
@@ -64,10 +65,15 @@ var _scenery: Node2D
 var _actors: Node2D
 var _glow: Node2D
 var _ghost: Node2D
+var _ghost_shown: bool = false
 var _texts: Control
 var _text_pool: ObjectPool
-var _enemy_buffer: PackedFloat32Array = PackedFloat32Array()
-var _ember_buffer: PackedFloat32Array = PackedFloat32Array()
+var _enemy_swarm: SwarmTexture = SwarmTexture.new()
+var _ember_swarm: SwarmTexture = SwarmTexture.new()
+var _scenery_material: ShaderMaterial
+## What the scenery looked like when it was last drawn, see _scenery_changed.
+var _scenery_look: Vector4i = Vector4i(-1, 0, 0, 0)
+var _scenery_terrain: Terrain
 var _fx_next: int = 0
 var _bolts: NightBolts = NightBolts.new()
 var _pulse_age: float = 2.0
@@ -95,27 +101,28 @@ func _ready() -> void:
 	_world = Node2D.new()
 	add_child(_world)
 	_scenery = _add_layer(_draw_place, false)
+	_scenery_material = _shader_material(SCENERY_SHADER)
+	_scenery.material = _scenery_material
 	_ember_material = _shader_material(EMBER_SHADER)
-	_ember_mesh = _add_mesh(_ember_material, 64)
+	_ember_material.set_shader_parameter("swarm", _ember_swarm.texture)
+	_ember_mesh = _add_mesh(_ember_material, NightEmbers.MAX_EMBERS)
 	_enemy_material = _shader_material(ENEMY_SHADER)
-	_enemy_mesh = _add_mesh(_enemy_material, 64)
+	_enemy_material.set_shader_parameter("swarm", _enemy_swarm.texture)
+	_enemy_mesh = _add_mesh(_enemy_material, NightSim.MAX_ENEMIES)
 	_actors = _add_layer(_draw_actors, false)
 	_ghost = _add_layer(_draw_ghost, false)
 	_ghost.modulate = Color(1.0, 1.0, 1.0, 0.7)
 	_glow = _add_layer(_draw_glow, true)
 	_fx_material = _shader_material(FX_SHADER)
-	_fx_mesh = _add_mesh(_fx_material, FX_COUNT)
+	_fx_mesh = _add_mesh(_fx_material, FX_COUNT, true)
 	_fx_mesh.visible_instance_count = FX_COUNT
 	for index: int in FX_COUNT:
-		_fx_mesh.set_instance_transform_2d(index, Transform2D.IDENTITY)
 		_fx_mesh.set_instance_custom_data(index, Color(-1.0, 0.0, 0.0, 0.0))
 	_texts = Control.new()
 	_texts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_texts)
 	_text_pool = ObjectPool.new(_create_text, _reset_text, 48)
-	_enemy_buffer = _fresh_buffer(64)
-	_ember_buffer = _fresh_buffer(64)
 
 
 func _process(delta: float) -> void:
@@ -144,8 +151,6 @@ func _process(delta: float) -> void:
 	_update_ground(lantern, light)
 	_ground.turn_sides(delta, sim, idle_wind, glare, show_gauges)
 	_ease_posts(delta)
-	_enemy_material.set_shader_parameter("origin", _world.global_position)
-	_enemy_material.set_shader_parameter("zoom", zoom)
 	_enemy_material.set_shader_parameter("light", light * (1.0 - out_amount))
 	_enemy_material.set_shader_parameter("shape", _ground.shape())
 	_enemy_material.set_shader_parameter("lamps", _ground.lamps())
@@ -156,10 +161,15 @@ func _process(delta: float) -> void:
 	_enemy_material.set_shader_parameter("hit_light", _hit_light())
 	_ember_material.set_shader_parameter("time", _time)
 	_fx_material.set_shader_parameter("time", _time)
-	_scenery.queue_redraw()
+	_scenery_material.set_shader_parameter("time", _time)
+	if _scenery_changed(light):
+		_scenery.queue_redraw()
 	_actors.queue_redraw()
 	_glow.queue_redraw()
-	_ghost.queue_redraw()
+	var ghostly: bool = ghost_type >= 0 or not march_spots.is_empty()
+	if ghostly or _ghost_shown:
+		_ghost.queue_redraw()
+	_ghost_shown = ghostly
 
 
 ## How white a struck nightmare turns. After the last tick nothing is struck any more.
@@ -182,10 +192,12 @@ func to_screen(world: Vector2) -> Vector2:
 	return size * anchor + world * zoom
 
 
-## Zoom that keeps a light of this radius well framed.
-func frame_light(radius: float) -> void:
+## Zoom that keeps a light of this radius well framed, and the whole way of a boss on screen.
+func frame_light(radius: float, with_boss: bool = false) -> void:
 	var grown: float = clampf((radius - NightParams.BASE_RADIUS) / 160.0, 0.0, 1.0)
 	zoom = lerpf(ZOOM_NEAR, ZOOM_FAR, grown)
+	if with_boss:
+		zoom = minf(zoom, ZOOM_BOSS)
 
 
 func clear_effects() -> void:
@@ -299,14 +311,22 @@ func _shader_material(shader: Shader) -> ShaderMaterial:
 	return material_new
 
 
-func _add_mesh(mesh_material: ShaderMaterial, count: int) -> MultiMesh:
+## A quad for each of count things. They all lie at zero: the shader moves them.
+func _add_mesh(mesh_material: ShaderMaterial, count: int, custom: bool = false) -> MultiMesh:
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2.ONE
 	var mesh: MultiMesh = MultiMesh.new()
 	mesh.transform_format = MultiMesh.TRANSFORM_2D
-	mesh.use_custom_data = true
+	mesh.use_custom_data = custom
 	mesh.mesh = quad
 	mesh.instance_count = count
+	var stride: int = 12 if custom else 8
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	buffer.resize(count * stride)
+	for index: int in count:
+		buffer[index * stride] = 1.0
+		buffer[index * stride + 5] = 1.0
+	mesh.buffer = buffer
 	mesh.visible_instance_count = 0
 	mesh.custom_aabb = AABB(Vector3(-4000.0, -4000.0, -1.0), Vector3(8000.0, 8000.0, 2.0))
 	var node: MultiMeshInstance2D = MultiMeshInstance2D.new()
@@ -327,75 +347,42 @@ func _add_layer(painter: Callable, additive: bool) -> Node2D:
 	return layer
 
 
-## Buffer for count instances with identity transforms.
-func _fresh_buffer(count: int) -> PackedFloat32Array:
-	var buffer: PackedFloat32Array = PackedFloat32Array()
-	buffer.resize(count * STRIDE)
-	for index: int in count:
-		buffer[index * STRIDE] = 1.0
-		buffer[index * STRIDE + 5] = 1.0
-	return buffer
-
-
 func _update_enemies() -> void:
-	var count: int = sim.e_count
-	var capacity: int = _enemy_mesh.instance_count
-	if count > capacity:
-		while capacity < count:
-			capacity *= 2
-		_enemy_mesh.instance_count = capacity
-		_enemy_buffer = _fresh_buffer(capacity)
-	var buffer: PackedFloat32Array = _enemy_buffer
-	var xs: PackedFloat32Array = sim.e_x
-	var ys: PackedFloat32Array = sim.e_y
-	var types: PackedInt32Array = sim.e_type
-	var seeds: PackedFloat32Array = sim.e_seed
-	var hits: PackedFloat32Array = sim.e_hit
-	var slows: PackedFloat32Array = sim.e_slow
-	var at: int = 0
-	for index: int in count:
-		buffer[at + 3] = xs[index]
-		buffer[at + 7] = ys[index]
-		buffer[at + 8] = float(types[index])
-		buffer[at + 9] = seeds[index]
-		buffer[at + 10] = hits[index]
-		buffer[at + 11] = 1.0 if slows[index] > 0.0 else 0.0
-		if types[index] == EnemyTypes.MOTH and sim.boss != null:
-			buffer[at + 11] = sim.boss.shroud
-		at += STRIDE
-	_enemy_buffer = buffer
-	_enemy_mesh.buffer = buffer
-	_enemy_mesh.visible_instance_count = count
+	var channels: Array[PackedFloat32Array] = [
+		sim.e_x, sim.e_y, sim.e_look, sim.e_hit, sim.e_slow, sim.e_turn
+	]
+	_enemy_material.set_shader_parameter("rows", _enemy_swarm.send(channels))
+	_enemy_mesh.visible_instance_count = sim.e_count
+	if sim.boss != null:
+		_enemy_material.set_shader_parameter("shroud", sim.boss.shroud)
 
 
 func _update_embers() -> void:
 	var embers: NightEmbers = sim.embers
-	var count: int = embers.count
-	var capacity: int = _ember_mesh.instance_count
-	if count > capacity:
-		while capacity < count:
-			capacity *= 2
-		_ember_mesh.instance_count = capacity
-		_ember_buffer = _fresh_buffer(capacity)
-	var buffer: PackedFloat32Array = _ember_buffer
-	var fade_from: float = NightEmbers.LIFETIME - 2.0
-	var at: int = 0
-	for index: int in count:
-		var age: float = embers.age[index]
-		var flying: bool = embers.flight[index] > 0.0
-		var fade: float = 1.0
-		if not flying and age > fade_from:
-			fade = 0.35 + 0.65 * absf(sin(age * 9.0)) * (1.0 - (age - fade_from) * 0.4)
-		buffer[at + 3] = embers.x[index]
-		buffer[at + 7] = embers.y[index]
-		buffer[at + 8] = fmod(embers.x[index] * 0.37 + embers.y[index] * 0.11, 1.0)
-		buffer[at + 9] = 1.0 if flying else 0.0
-		buffer[at + 10] = fade * minf(age * 8.0 + 0.2, 1.0)
-		buffer[at + 11] = 0.8 + minf(embers.value[index], 12.0) * 0.07
-		at += STRIDE
-	_ember_buffer = buffer
-	_ember_mesh.buffer = buffer
-	_ember_mesh.visible_instance_count = count
+	_ember_mesh.visible_instance_count = embers.count
+	if embers.count == 0:
+		return
+	var channels: Array[PackedFloat32Array] = [
+		embers.x, embers.y, embers.age, embers.flight, embers.value
+	]
+	_ember_material.set_shader_parameter("rows", _ember_swarm.send(channels))
+
+
+## Stones and reeds are drawn again only when the light on them has changed.
+func _scenery_changed(light: float) -> bool:
+	var terrain: Terrain = sim.terrain if sim != null else _idle_terrain
+	var warmth: float = 0.0
+	if terrain != null:
+		for index: int in terrain.stones.size():
+			warmth += terrain.heat[index] + minf(terrain.shine[index], 2.0) * 10.0
+	var now: Vector4i = Vector4i(
+		int(light * 0.2), int(dawn * 50.0), int(out_amount * 20.0), int(warmth * 16.0)
+	)
+	if now == _scenery_look and terrain == _scenery_terrain:
+		return false
+	_scenery_look = now
+	_scenery_terrain = terrain
+	return true
 
 
 func _update_ground(lantern: Vector2, light: float) -> void:
@@ -459,6 +446,7 @@ func _age_effects(delta: float) -> void:
 
 
 func _draw_actors() -> void:
+	var pen: Pen = Pen.new(_actors)
 	var heat: float = 0.75
 	if sim != null:
 		heat = 0.35 + 0.65 * sim.flame / maxf(sim.params.flame_max, 1.0)
@@ -470,52 +458,64 @@ func _draw_actors() -> void:
 			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index]) - at
 			var kick: float = clampf(1.0 - towers.since_shot[index] / 0.25, 0.0, 1.0)
 			var lit: bool = towers.active[index] == 1
-			NightPainter.tower(_actors, towers.type[index], at, 1.0, lit, aim, kick)
+			NightPainter.tower(pen, towers.type[index], at, 1.0, lit, aim, kick)
 			if index == hover_tower:
-				_actors.draw_arc(at, 22.0, 0.0, TAU, 32, Palette.ACCENT_BRIGHT, 2.0, true)
+				pen.draw_arc(at, 22.0, 0.0, TAU, 32, Palette.ACCENT_BRIGHT, 2.0, true)
 		if show_gauges:
-			NightPosts.gauges(_actors, sim)
+			NightPosts.gauges(pen, sim)
 	heat *= 1.0 - out_amount
-	NightPainter.lantern(_actors, Vector2.ZERO, 1.0, _time, heat + _flare * 0.3)
+	NightPainter.lantern(pen, Vector2.ZERO, 1.0, _time, heat + _flare * 0.3)
+	pen.flush()
 
 
 func _draw_glow() -> void:
+	var pen: Pen = Pen.new(_glow)
+	pen.unordered = true
+	_paint_glow(pen)
+	pen.flush()
+
+
+func _paint_glow(pen: Pen) -> void:
 	var heat: float = 1.0 - out_amount
 	var flick: float = 1.0 + 0.05 * sin(_time * 12.0) + 0.04 * sin(_time * 7.1)
 	var warm: Color = Color(1.0, 0.62, 0.28, 0.85 * heat)
-	NightPainter.glow(_glow, Vector2(0.0, -6.0), (64.0 + 34.0 * _flare) * flick, warm)
-	NightPainter.glow(_glow, Vector2(0.0, -6.0), 26.0 * flick, Color(1.0, 0.9, 0.7, 0.8 * heat))
+	NightPainter.glow(pen, Vector2(0.0, -6.0), (64.0 + 34.0 * _flare) * flick, warm)
+	NightPainter.glow(pen, Vector2(0.0, -6.0), 26.0 * flick, Color(1.0, 0.9, 0.7, 0.8 * heat))
 	if _surge_age < SURGE_SECONDS:
-		NightSigns.surge(
-			_glow, edge_at(_surge_angle) + 22.0, _surge_angle, _surge_age, SURGE_SECONDS
-		)
+		NightSigns.surge(pen, edge_at(_surge_angle) + 22.0, _surge_angle, _surge_age, SURGE_SECONDS)
 	if _turn_age < NightSigns.SECONDS and show_gauges:
 		var room: Vector2 = (size * 0.5 - NightSigns.MARGIN) / zoom
-		NightSigns.turn(_glow, edge_at(_turn_angle) + 62.0, _turn_angle, _turn_age, room)
+		NightSigns.turn(pen, edge_at(_turn_angle) + 62.0, _turn_angle, _turn_age, room)
 	if sim == null:
 		return
-	NightPosts.glow(_glow, sim, _post_at, held_tower)
-	_bolts.draw(_glow)
+	NightPosts.glow(pen, sim, _post_at, held_tower)
+	_bolts.draw(pen)
 	if sim.boss != null:
-		NightPosts.moth(_glow, sim.boss, _time)
+		NightPosts.moth(pen, sim.boss, _time)
 	if cursor_visible:
-		_glow.draw_arc(cursor_at, 9.0, 0.0, TAU, 20, Color(1.0, 0.9, 0.7, 0.8), 2.0, true)
+		pen.draw_arc(cursor_at, 9.0, 0.0, TAU, 20, Color(1.0, 0.9, 0.7, 0.8), 2.0, true)
 		if cursor_reach > 0.0:
-			_glow.draw_arc(cursor_at, cursor_reach, 0.0, TAU, 40, Color(1.0, 0.7, 0.3, 0.16), 1.5)
+			pen.draw_arc(cursor_at, cursor_reach, 0.0, TAU, 40, Color(1.0, 0.7, 0.3, 0.16), 1.5)
 
 
 func _draw_ghost() -> void:
+	var pen: Pen = Pen.new(_ghost)
+	_paint_ghost(pen)
+	pen.flush()
+
+
+func _paint_ghost(pen: Pen) -> void:
 	if sim != null and not march_spots.is_empty():
-		NightPosts.march(_ghost, sim, march_spots, march_ok)
+		NightPosts.march(pen, sim, march_spots, march_ok)
 	elif ghost_type >= 0:
-		NightPosts.ghost(_ghost, ghost_type, ghost_at, ghost_ok, ghost_range)
+		NightPosts.ghost(pen, ghost_type, ghost_at, ghost_ok, ghost_range)
 		if sim == null or not ghost_ok:
 			return
 		# The neighbours this post would warm.
 		for index: int in sim.towers.count:
 			var post: Vector2 = _post_at[index]
 			if index != held_tower and post.distance_to(ghost_at) <= NightTowers.WARM_REACH:
-				NightPosts.thread(_ghost, ghost_at, post)
+				NightPosts.thread(pen, ghost_at, post)
 
 
 ## What the place, the oaths and the moth did in this step.
@@ -547,4 +547,6 @@ func _draw_place() -> void:
 	if terrain == null:
 		return
 	var light: float = (sim.light if sim != null else idle_light) * (1.0 - out_amount)
-	PlacePainter.draw(_scenery, terrain, light, _time, dawn, Juice.reduced_motion)
+	var pen: Pen = Pen.new(_scenery)
+	PlacePainter.draw(pen, terrain, light, _time, dawn, Juice.reduced_motion)
+	pen.flush()

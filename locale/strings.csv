@@ -227,10 +227,10 @@ PLACE_STONES,The Standing Stones,Stojace kamene
 PLACE_STONES_RULE,Old stones stop the light and throw shadows where posts sleep. Point the flare at a stone and it shines by itself for a while.,"Staré kamene zastavia svetlo a vrhajú tiene, v ktorých stĺpy spia. Zamier plameň na kameň a chvíľu bude svietiť sám."
 PLACE_STONES_DAWN,The sun climbs over the ring and every stone throws its shadow the other way.,Slnko vystúpi nad kruh a každý kameň vrhne tieň na opačnú stranu.
 PLACE_FEN,The Mirror Fen,Zrkadlová slatina
-PLACE_FEN_RULE,Water carries the light further and slows whoever wades. A flare at water is thrown back to the other side. No post can stand in a pool.,"Voda nesie svetlo ďalej a spomalí každého, kto sa v nej brodí. Plameň namierený na vodu sa odrazí na opačnú stranu. V jazierku stĺp nestojí."
+PLACE_FEN_RULE,"Posts see less far in the mist: gather them where the horde is. Water carries the light further, slows whoever wades and throws a flare back to the other side. No post can stand in a pool.","V hmle stĺpy nedovidia tak ďaleko: zhromaždi ich tam, kde je horda. Voda nesie svetlo ďalej, spomaľuje brodiacich a odráža plameň na opačnú stranu. V jazierku stĺp nestojí."
 PLACE_FEN_DAWN,The wings sink into the still water. One by one the pools fill with morning.,Krídla klesnú do tichej vody. Jazierka sa jedno po druhom naplnia ránom.
 PLACE_BRIDGE,The Broken Bridge,Zlomený most
-PLACE_BRIDGE_RULE,"Only two ways in, and the horde does not always change sides: watch the eyes. A backdraft throws whoever stands on the loose planks into the gorge.","Len dve cesty dnu a horda nie vždy zmení stranu: sleduj oči. Tlaková vlna zhodí do rokliny každého, kto stojí na uvoľnených doskách."
+PLACE_BRIDGE_RULE,"Only two ways in. The horde drags the wind of the gorge along: the light leans towards it and the other end falls dark. A backdraft throws whoever stands on the loose planks into the gorge.","Len dve cesty dnu. Horda ženie vietor rokliny pred sebou: svetlo sa kloní k nej a druhý koniec zhasne do tmy. Tlaková vlna zhodí do rokliny každého, kto stojí na uvoľnených doskách."
 PLACE_BRIDGE_DAWN,"Light runs along the stones from one broken end to the other, and for the first time you see how deep the gorge is.","Svetlo prebehne po kameňoch od jedného zlomeného konca k druhému a ty prvý raz vidíš, aká hlboká je roklina."
 MAP_TITLE,The Road to Morning,Cesta k ránu
 MAP_NIGHTS_LEFT,Nights until the last one: {n},Nocí do tej poslednej: {n}
@@ -304,7 +304,7 @@ NODE_DRILL_DESC,A march costs no oil and the posts are ready at once.,Pochod nes
 NODE_WATCH,Night Watch,Nočná hliadka
 NODE_WATCH_DESC,"The eyes open three seconds earlier, so you know sooner where the horde turns.","Oči sa otvoria o tri sekundy skôr, takže skôr vieš, kam sa horda obráti."
 NODE_OATH_FLAME,The Lantern Strikes,Lampáš udiera
-NODE_OATH_FLAME_DESC,The flare itself burns every nightmare in its cone.,Samotný plameň páli každú moru vo svojom kuželi.
+NODE_OATH_FLAME_DESC,"The flare itself burns every nightmare in its cone. Every post that stands in the cone feeds it.","Samotný plameň páli každú moru vo svojom kuželi. Každý stĺp, ktorý v ňom stojí, ho priživuje."
 NODE_FLAME_OIL,Feeding Fire,Sýtiaci oheň
 NODE_FLAME_OIL_DESC,Every nightmare that falls in the cone gives oil back.,"Každá mora, ktorá padne v kuželi, vráti olej."
 NODE_FLAME_AFTER,Afterglow,Dohasínanie
@@ -312,7 +312,7 @@ NODE_FLAME_AFTER_DESC,The light stays for a while where the flare pointed.,"Svet
 NODE_FLAME_BURST,Flashover,Vzplanutie
 NODE_FLAME_BURST_DESC,Let go after a long flare and a burst rolls down the cone.,Pusti dlhý plameň a kuželom sa preženie výbuch.
 NODE_OATH_MARCH,Never Stand Still,Nikdy nestoj
-NODE_OATH_MARCH_DESC,A post that was just moved is ready at once and fires twice as fast for five seconds.,Práve presunutý stĺp je hneď pripravený a päť sekúnd strieľa dvakrát rýchlejšie.
+NODE_OATH_MARCH_DESC,A post that was just moved is ready at once. For five seconds it fires twice as fast and sees through the mist.,Práve presunutý stĺp je hneď pripravený. Päť sekúnd strieľa dvakrát rýchlejšie a vidí cez hmlu.
 NODE_MARCH_JUMP,Leaping Sparks,Skákavé iskry
 NODE_MARCH_JUMP_DESC,Sparks leap on to four more nightmares.,Iskry preskočia na ďalšie štyri mory.
 NODE_MARCH_BRITTLE,Cracked Bell,Puknutý zvon

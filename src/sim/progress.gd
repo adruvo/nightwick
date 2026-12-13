@@ -340,7 +340,7 @@ func needs_choice() -> bool:
 func choices() -> PackedStringArray:
 	if not needs_choice():
 		return PackedStringArray()
-	return NightModifiers.offer(("%d:twist:%d" % [run_seed, nights]).hash(), last_modifier)
+	return NightModifiers.offer(("%d:twist:%d" % [run_seed, nights]).hash(), last_modifier, place)
 
 
 ## The rules of the next night. choice is the id of a twist, LAST_NIGHT, PLAIN_NIGHT or ""

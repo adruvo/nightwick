@@ -19,8 +19,10 @@ const NIGHTS_TO_DAWN: PackedInt32Array = [6, 5, 5]
 ## Difficulty of the last night of a place.
 const LAST_DEPTH: PackedInt32Array = [5, 9, 12]
 ## Size of the horde and share of it from a second side, against the open ground.
-const HORDE: PackedFloat32Array = [1.0, 1.0, 1.45]
-const FLANK: PackedFloat32Array = [-1.0, -1.0, 0.25]
+const HORDE: PackedFloat32Array = [1.0, 1.0, 0.95]
+const FLANK: PackedFloat32Array = [-1.0, -1.0, 0.05]
+## How far posts see, against the open ground. The mist of the fen hides what is not close.
+const SIGHT: PackedFloat32Array = [1.0, 0.77, 1.0]
 ## The moth comes with a thinner horde, so there is light left for it.
 const BOSS_HORDE: float = 0.6
 ## Place whose last night is a fight with the Shroudmoth.
@@ -42,6 +44,9 @@ const POOLS_AT: PackedVector3Array = [
 	Vector3(-208.0, -120.0, 84.0),
 	Vector3(-38.0, 248.0, 72.0),
 ]
+## The horde drags the air of the gorge with it: the light leans this far towards the end it
+## comes from, so posts at the other end stand in the dark.
+const DRAUGHT: float = 0.46
 ## Half the width of the bridge deck, and the stretch of loose planks on each side as from
 ## and to along x.
 const DECK_HALF: float = 92.0

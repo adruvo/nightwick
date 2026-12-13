@@ -53,6 +53,8 @@ static func _labels(theme: Theme, medium: Font, display: Font, display_light: Fo
 	_label_variation(theme, "AccentLabel", medium, 34, Palette.ACCENT)
 	_label_variation(theme, "KeycapLabel", medium, 24, Palette.TEXT)
 	_label_variation(theme, "ScoreLabel", display, 64, Palette.ACCENT_BRIGHT)
+	_label_variation(theme, "PurseLabel", display, 48, Palette.ACCENT_BRIGHT)
+	_label_variation(theme, "CoachLabel", medium, 28, Palette.TEXT)
 	_label_variation(theme, "StatLabel", display, 46, Palette.TEXT)
 	_label_variation(theme, "HintLabel", medium, 34, Palette.TEXT)
 	theme.set_color("font_outline_color", "HintLabel", Color(Palette.BACKGROUND_DEEP, 0.9))
@@ -179,6 +181,19 @@ static func _panels(theme: Theme) -> void:
 	hud.content_margin_bottom = 10.0
 	theme.set_type_variation("HudPanel", "PanelContainer")
 	theme.set_stylebox("panel", "HudPanel", hud)
+
+	# Advice and big news during a night: the same glass with a lit edge.
+	var coach: StyleBoxFlat = hud.duplicate()
+	coach.border_width_left = 6
+	coach.border_width_top = 0
+	coach.border_width_right = 0
+	coach.border_width_bottom = 0
+	coach.border_color = Palette.ACCENT
+	coach.bg_color = Color(Palette.BACKGROUND_DEEP, 0.82)
+	coach.content_margin_top = 12.0
+	coach.content_margin_bottom = 14.0
+	theme.set_type_variation("CoachPanel", "PanelContainer")
+	theme.set_stylebox("panel", "CoachPanel", coach)
 
 	var line: StyleBoxLine = StyleBoxLine.new()
 	line.color = Palette.OUTLINE

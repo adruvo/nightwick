@@ -410,15 +410,18 @@ func _draw_card_icon() -> void:
 	if _chosen.is_empty():
 		return
 	var middle: Vector2 = _icon.size * 0.5
-	NightPainter.glow(_icon, middle, 80.0, Color(Palette.EMBER, 0.3))
-	NightPainter.icon(_icon, SkillTree.icon(_chosen), middle, 84.0, Palette.ACCENT_BRIGHT)
+	var pen: Pen = Pen.new(_icon)
+	NightPainter.glow(pen, middle, 80.0, Color(Palette.EMBER, 0.3))
+	NightPainter.icon(pen, SkillTree.icon(_chosen), middle, 84.0, Palette.ACCENT_BRIGHT)
+	pen.flush()
 
 
 func _draw_purse_icon(target: Control) -> void:
-	NightPainter.icon(target, "ember", target.size * 0.5, 52.0, Palette.EMBER)
-	NightPainter.icon(
-		target, "ember", target.size * 0.5 + Vector2(0.0, -1.0), 36.0, Palette.ACCENT_BRIGHT
-	)
+	var middle: Vector2 = target.size * 0.5
+	var pen: Pen = Pen.new(target)
+	NightPainter.icon(pen, "ember", middle, 52.0, Palette.EMBER)
+	NightPainter.icon(pen, "ember", middle + Vector2(0.0, -1.0), 36.0, Palette.ACCENT_BRIGHT)
+	pen.flush()
 
 
 func _focus_first() -> void:

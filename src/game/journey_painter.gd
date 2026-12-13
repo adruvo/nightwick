@@ -11,10 +11,10 @@ const ROAD_STEPS: int = 72
 
 
 ## The road runs through all places and on towards a pale light at its end.
-static func road(ci: Control, progress: Progress, time: float) -> void:
-	if ci.size.x < 10.0:
+static func road(ci: Pen, area: Vector2, progress: Progress, time: float) -> void:
+	if area.x < 10.0:
 		return
-	var points: PackedVector2Array = _road_points(ci.size)
+	var points: PackedVector2Array = _road_points(area)
 	ci.draw_polyline(points, Color(0.0, 0.0, 0.0, 0.45), 34.0, true)
 	ci.draw_polyline(points, Color("2c2440"), 24.0, true)
 	ci.draw_polyline(points, Color("3c3156"), 14.0, true)
@@ -22,7 +22,7 @@ static func road(ci: Control, progress: Progress, time: float) -> void:
 	var reached: float = 0.0
 	for place: int in Places.COUNT:
 		if progress.is_open(place):
-			reached = Places.MAP_AT[place].x * ci.size.x + 4.0
+			reached = Places.MAP_AT[place].x * area.x + 4.0
 	for index: int in range(3, points.size(), 5):
 		var at: Vector2 = points[index] + Vector2(0.0, -26.0 if index % 2 == 0 else 26.0)
 		ci.draw_line(at + Vector2(0.0, 12.0), at, Palette.IRON_LIGHT, 3.0, true)
@@ -49,9 +49,9 @@ static func _road_points(area: Vector2) -> PackedVector2Array:
 
 
 ## One place as a round window into it.
-static func stop(ci: Control, place: int, look: Look, chosen: bool, time: float) -> void:
-	var middle: Vector2 = ci.size * 0.5
-	var radius: float = ci.size.x * 0.5 - 14.0
+static func stop(ci: Pen, area: Vector2, place: int, look: Look, chosen: bool, time: float) -> void:
+	var middle: Vector2 = area * 0.5
+	var radius: float = area.x * 0.5 - 14.0
 	if radius < 10.0:
 		return
 	var high: Color = SKY_HIGH[place]
@@ -90,7 +90,7 @@ static func stop(ci: Control, place: int, look: Look, chosen: bool, time: float)
 	ci.draw_arc(middle, radius + 2.0, 0.0, TAU, 72, ring, 6.0, true)
 
 
-static func _stones(ci: CanvasItem, middle: Vector2, radius: float, tone: Color) -> void:
+static func _stones(ci: Pen, middle: Vector2, radius: float, tone: Color) -> void:
 	var s: float = radius / 110.0
 	_hill(ci, middle, radius, 0.34, 0.12, tone)
 	var rows: Array[Vector3] = [
@@ -116,7 +116,7 @@ static func _stones(ci: CanvasItem, middle: Vector2, radius: float, tone: Color)
 
 
 static func _fen(
-	ci: CanvasItem, middle: Vector2, radius: float, tone: Color, water: Color, time: float
+	ci: Pen, middle: Vector2, radius: float, tone: Color, water: Color, time: float
 ) -> void:
 	var s: float = radius / 110.0
 	_hill(ci, middle, radius, 0.16, 0.05, tone)
@@ -134,7 +134,7 @@ static func _fen(
 		ci.draw_line(tip, tip + Vector2(0.0, 12.0 * s), tone.darkened(0.35), 6.5 * s, true)
 
 
-static func _bridge(ci: CanvasItem, middle: Vector2, s: float, tone: Color) -> void:
+static func _bridge(ci: Pen, middle: Vector2, s: float, tone: Color) -> void:
 	for side: float in [-1.0, 1.0]:
 		var root: Vector2 = middle + Vector2(side * 98.0, 8.0) * s
 		var end: Vector2 = middle + Vector2(side * 30.0, 8.0) * s
@@ -152,7 +152,7 @@ static func _bridge(ci: CanvasItem, middle: Vector2, s: float, tone: Color) -> v
 
 
 ## A circle that fades from one colour at the top to another at the bottom.
-static func _sky(ci: CanvasItem, middle: Vector2, radius: float, high: Color, low: Color) -> void:
+static func _sky(ci: Pen, middle: Vector2, radius: float, high: Color, low: Color) -> void:
 	var points: PackedVector2Array = PackedVector2Array()
 	var colors: PackedColorArray = PackedColorArray()
 	for step: int in 64:
@@ -164,7 +164,7 @@ static func _sky(ci: CanvasItem, middle: Vector2, radius: float, high: Color, lo
 
 ## Ground that fills the lower part of the circle, height down from the middle.
 static func _hill(
-	ci: CanvasItem, middle: Vector2, radius: float, height: float, bump: float, color: Color
+	ci: Pen, middle: Vector2, radius: float, height: float, bump: float, color: Color
 ) -> void:
 	var points: PackedVector2Array = PackedVector2Array()
 	var start: float = asin(height)
@@ -180,7 +180,7 @@ static func _hill(
 	ci.draw_colored_polygon(points, color)
 
 
-static func _fog(ci: CanvasItem, middle: Vector2, radius: float, time: float) -> void:
+static func _fog(ci: Pen, middle: Vector2, radius: float, time: float) -> void:
 	# Soft banks that overlap, each a flat glow.
 	for bank: int in 9:
 		var row: float = float(bank % 3) - 1.0

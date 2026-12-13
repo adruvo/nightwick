@@ -3,14 +3,16 @@ extends RefCounted
 ## Sounds, shake, floating words and toasts for what happened in a step of the night.
 
 var _view: NightView
+var _hud: NightHud
 var _shake: ScreenShake
 var _lit_posts: int = 0
 var _collect_pop: float = 0.0
 var _collect_timer: float = 0.0
 
 
-func _init(view: NightView, shake: ScreenShake) -> void:
+func _init(view: NightView, hud: NightHud, shake: ScreenShake) -> void:
 	_view = view
+	_hud = hud
 	_shake = shake
 
 
@@ -36,10 +38,8 @@ func react(sim: NightSim, progress: Progress, was_flaring: bool) -> void:
 			var type: int = int(sim.ev_kills[index])
 			Audio.play_sfx_limited(NightSounds.KILLS[type], 0.05, 0.18)
 			if type == EnemyTypes.HULK or type == EnemyTypes.MOTH:
-				var at: Vector2 = Vector2(sim.ev_kills[index - 2], sim.ev_kills[index - 1])
 				_shake.add_trauma(0.3)
 				HitStop.trigger(_view.get_tree(), 0.04)
-				_view.pop_text(_view.tr(EnemyTypes.NAME_KEYS[type]), at, Palette.NIGHT)
 	if not sim.towers.ev_shots.is_empty():
 		var first: int = sim.towers.ev_shots[0]
 		var sound: StringName = &"bell" if sim.towers.type[first] == TowerTypes.BELL else &"shot"
@@ -83,9 +83,7 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		Audio.play_sfx_limited(&"blast", 0.2)
 		_shake.add_trauma(0.25)
 	if sim.ev_fallen > 0:
-		_view.pop_text(
-			_view.tr("NIGHT_FALLEN").format({"n": sim.ev_fallen}), Vector2(0.0, 140.0), Palette.TEXT
-		)
+		_hud.note(_view.tr("NIGHT_FALLEN").format({"n": sim.ev_fallen}))
 	if sim.boss == null:
 		return
 	if sim.boss.ev_dive:
@@ -93,9 +91,7 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 	if sim.boss.ev_bare:
 		Audio.play_sfx(&"kill_gloom")
 		_shake.add_trauma(0.3)
-		_view.pop_text(
-			_view.tr("NIGHT_MOTH_BARE"), sim.boss.position() * 0.55, Palette.ACCENT_BRIGHT, true
-		)
+		_hud.note(_view.tr("NIGHT_MOTH_BARE"), true)
 
 
 ## A post that loses the light says so once.

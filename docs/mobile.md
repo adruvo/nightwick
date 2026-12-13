@@ -49,11 +49,16 @@ place is painted into a texture once, and the noise comes from a texture too. Th
 edge and the shadows are the same code as on the desktop. The setting "Light quality" overrides
 it. On a desktop GPU it saves 20 to 47 percent of the GPU time, see `docs/testing.md`.
 
-On the Android emulator (API 36, 2400x1080, menu night, 2026-12-13) both grounds ran at 22 to 26
-frames per second once the system had settled, and a quarter of the pixels changed nothing:
-the GL thread used a whole core, so the 110 to 170 draw calls are the limit there, not the
-light. Right after a boot the same build shows 10 to 17. Wait a minute before measuring. A
-real phone is still to be measured.
+On the Android emulator (API 36, 2400x1080, 2026-12-14) the menu night runs at 59 to 60 frames
+per second, which is the limit of its screen. Before the picture was batched it ran at 22 to 26:
+110 to 170 draw calls kept one core busy, now there are 8. With `--bench` on the same emulator:
+
+| Nightmares | Frames per second | p95 | Sim step |
+| --- | --- | --- | --- |
+| 600 | 57 | 23 ms | 1.0 ms |
+| 2000 | 50 | 31 ms | 3.0 ms |
+
+Wait a minute after a boot before measuring. A real phone is still to be measured.
 
 ## Android signing
 

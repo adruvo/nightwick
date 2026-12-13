@@ -62,7 +62,6 @@ func _ready() -> void:
 	_view.name = "NightView"
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_view)
-	_feedback = NightFeedback.new(_view, _shake)
 	_content = Control.new()
 	_content.name = "Content"
 	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -71,6 +70,7 @@ func _ready() -> void:
 	_hud = NightHud.new()
 	_hud.name = "Hud"
 	_content.add_child(_hud)
+	_feedback = NightFeedback.new(_view, _hud, _shake)
 	_hud.tower_selected.connect(select_tower)
 	_hud.pulse_pressed.connect(ask_pulse)
 	_hud.flare_changed.connect(_on_flare_button)
@@ -182,10 +182,11 @@ func start_night(choice: String = "") -> void:
 	_view.dawn = 0.0
 	_view.out_amount = 0.0
 	_view.clear_effects()
-	_view.frame_light(params.light_radius)
+	_view.frame_light(params.light_radius, params.boss)
 	_hud.setup(params, progress.night_number())
 	_hud.visible = true
 	_hud.modulate.a = 1.0
+	Toast.lane = _hud.note
 	_ticker.reset()
 	_held = -1
 	_flare_key = false
@@ -360,7 +361,12 @@ func _leave_night() -> void:
 	_view.ghost_type = -1
 	_view.glare = 0.0
 	_view.cursor_visible = false
+	_hide_hud()
+
+
+func _hide_hud() -> void:
 	_hud.visible = false
+	Toast.lane = Callable()
 
 
 func open_pause() -> void:
@@ -451,7 +457,7 @@ func _update_ghost() -> void:
 	elif towers.slots_free(sim) > 0 and _cursor.length() < sim.light * 1.5:
 		_view.ghost_type = selected_type
 		_view.ghost_ok = towers.can_place(sim, selected_type, _cursor)
-		_view.ghost_range = TowerTypes.RANGE[selected_type] * sim.params.range_mult
+		_view.ghost_range = NightTowers.reach_of(sim, selected_type)
 	_view.ghost_at = _cursor
 	if _view.ghost_type >= 0:
 		_view.glare = towers.nearest(sim)
@@ -489,7 +495,7 @@ func _begin_ending() -> void:
 	_last_result = sim.result()
 	_last_records = progress.apply_result(_last_result)
 	save_progress()
-	_report_platform(_last_result)
+	NightReport.send(_last_result)
 	var tween: Tween = create_tween()
 	if _last_result.survived:
 		Audio.play_sfx(&"dawn" if _last_result.final_night else &"night_won")
@@ -508,7 +514,7 @@ func _begin_ending() -> void:
 
 
 func _show_outcome() -> void:
-	_hud.visible = false
+	_hide_hud()
 	if _last_result.final_night and _last_result.survived:
 		state = State.END
 		var screen: EndScreen = EndScreen.new()
@@ -532,18 +538,6 @@ func _show_outcome() -> void:
 	summary.embers_to_next = progress.embers_to_next(Platform.entitlements.is_full_game())
 	summary.continued.connect(open_tree)
 	_set_overlay(summary)
-
-
-func _report_platform(result: NightResult) -> void:
-	if not GameConfig.may_write_to_platform(Platform.backend.backend_name()):
-		return
-	Platform.backend.add_stat_int(GameConfig.STAT_KILLS, result.kills)
-	Platform.backend.add_stat_int(GameConfig.STAT_NIGHTS, 1)
-	if result.survived:
-		Platform.backend.unlock_achievement(GameConfig.ACHIEVEMENT_FIRST_NIGHT)
-		if result.final_night:
-			Platform.backend.unlock_achievement(GameConfig.ACHIEVEMENT_FIRST_DAWN)
-	Platform.backend.store_stats()
 
 
 func _set_overlay(screen: Control) -> void:

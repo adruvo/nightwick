@@ -142,7 +142,10 @@ func test_bot_flares_in_a_crowd_pulses_and_sweeps_embers() -> void:
 	for index: int in 8:
 		sim.spawn_enemy(EnemyTypes.HULK, 50.0 + float(index), 20.0)
 	sim.embers.drop(300.0, 40.0, 1.0)
-	var busy: NightInput = bot.decide(sim)
+	# The bot looks at the crowd a few times a second, like a person.
+	var busy: NightInput
+	for tick: int in 6:
+		busy = bot.decide(sim)
 	assert_bool(busy.flare).is_true()
 	assert_bool(busy.pulse).is_true()
 	assert_bool(busy.cursor_active).is_true()

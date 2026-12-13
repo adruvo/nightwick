@@ -1,10 +1,12 @@
 shader_type canvas_item;
 // Nightmares: dark bodies with cold glowing eyes. One quad per nightmare from a MultiMesh.
-// INSTANCE_CUSTOM: x = type, y = seed, z = hit flash, w = slowed
-// (for the moth: how much of its shroud is left).
+// Everything about them comes from a texture that SwarmTexture fills, a block of rows each:
+// x, y, type plus seed, hit flash, seconds slowed, turn away from the lantern.
 
-uniform vec2 origin = vec2(960.0, 540.0);
-uniform float zoom = 1.4;
+uniform sampler2D swarm : filter_nearest, repeat_disable;
+uniform int rows = 1;
+// How much of the shroud of the moth is left.
+uniform float shroud = 1.0;
 uniform float light = 165.0;
 // Reach of the light per direction as a share of light, 64 directions from east.
 uniform float shape[64];
@@ -33,14 +35,24 @@ float light_towards(vec2 world) {
 	return light * mix(shape[first], shape[(first + 1) % 64], fract(at));
 }
 
+float read(int channel, int id) {
+	return texelFetch(swarm, ivec2(id & 255, (id >> 8) + channel * rows), 0).r;
+}
+
 void vertex() {
-	v_type = INSTANCE_CUSTOM.x;
-	v_seed = INSTANCE_CUSTOM.y;
-	v_hit = INSTANCE_CUSTOM.z;
-	v_slow = INSTANCE_CUSTOM.w;
-	vec2 world = (MODEL_MATRIX[3].xy - origin) / zoom;
+	vec2 world = vec2(read(0, INSTANCE_ID), read(1, INSTANCE_ID));
+	float look = read(2, INSTANCE_ID);
+	v_type = floor(look);
+	v_seed = fract(look);
+	v_hit = read(3, INSTANCE_ID);
+	v_slow = step(0.0001, read(4, INSTANCE_ID));
+	if (int(v_type + 0.5) == 5) {
+		v_slow = shroud;
+	}
 	float dist = max(length(world), 0.001);
 	vec2 forward = -world / dist;
+	float turn = read(5, INSTANCE_ID);
+	forward = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * forward;
 	vec2 side = vec2(-forward.y, forward.x);
 	float size = SIZES[int(v_type + 0.5)];
 	int type = int(v_type + 0.5);
@@ -74,7 +86,7 @@ void vertex() {
 		// Gloom: hovers, opening and closing like a jellyfish.
 		local *= 1.0 + 0.1 * sin(beat * 2.1);
 	}
-	VERTEX = forward * local.x + side * local.y;
+	VERTEX = world + forward * local.x + side * local.y;
 	float reach = light_towards(world);
 	v_lit = 1.0 - smoothstep(reach - 30.0, reach + 26.0, dist);
 	for (int i = 0; i < lamp_count; i++) {

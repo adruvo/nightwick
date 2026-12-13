@@ -50,10 +50,13 @@ static func desc_key(id: String) -> String:
 
 
 ## Two different twists for a night, the same two for the same seed. The one that was
-## played last is not offered again at once.
-static func offer(seed_value: int, last: String) -> PackedStringArray:
+## played last is not offered again at once, and no place that asks the posts to move forbids
+## it.
+static func offer(seed_value: int, last: String, place: int = Places.NONE) -> PackedStringArray:
 	var left: PackedStringArray = PackedStringArray()
 	for id: String in IDS:
+		if id == ROOTED and place >= Places.BRIDGE:
+			continue
 		if id != last:
 			left.append(id)
 	var rng: SimRng = SimRng.new(seed_value)

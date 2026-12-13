@@ -15,6 +15,8 @@ const RING: float = 0.62
 const FLARE_CROWD: int = 5
 const FLARE_KEEP_OIL: float = 0.25
 const PULSE_CROWD: int = 3
+## Seconds between two looks at the crowd.
+const LOOK_EVERY: float = 0.06
 ## Tower types in the order the bot likes to fill its slots.
 const TASTE: PackedInt32Array = [
 	TowerTypes.SPARK,
@@ -66,6 +68,9 @@ var marches: int = 0
 var input: NightInput = NightInput.new()
 
 var _flaring: bool = false
+var _look_wait: float = 0.0
+var _crowd: int = 0
+var _close: int = 0
 var _move_wait: float = 0.0
 var _march_wait: float = 0.0
 var _threat: PackedFloat32Array = PackedFloat32Array()
@@ -118,7 +123,13 @@ func pick_type(params: NightParams, slot: int) -> int:
 func decide(sim: NightSim) -> NightInput:
 	if style != Style.STATIC:
 		_reposition(sim)
-	var crowd: int = sim.lit_count()
+	_look_wait -= sim.dt
+	if _look_wait <= 0.0:
+		# Nobody counts a horde sixty times a second.
+		_look_wait = LOOK_EVERY
+		_crowd = sim.lit_count()
+		_close = sim.count_within(sim.light * 0.45)
+	var crowd: int = _crowd
 	var oil_share: float = sim.oil / maxf(sim.params.oil_max, 1.0)
 	var enough: int = 3 if oath == "flame" else FLARE_CROWD
 	if _flaring:
@@ -128,8 +139,7 @@ func decide(sim: NightSim) -> NightInput:
 	if _moth_angle(sim) != INF:
 		_flaring = sim.boss.mood != NightBoss.Mood.BARE and oil_share >= (0.0 if _flaring else 0.5)
 	input.flare = _flaring
-	var close: int = sim.count_within(sim.light * 0.45)
-	input.pulse = sim.pulse_ready() and close >= PULSE_CROWD
+	input.pulse = sim.pulse_ready() and _close >= PULSE_CROWD
 	input.cursor_active = sim.embers.count > 0
 	if _flaring:
 		# The pointer aims the flare: at a gloom that sits in its dark wedge, else at the
@@ -223,6 +233,13 @@ func _measure_threat(sim: NightSim) -> void:
 func _plan(sim: NightSim, posts: int) -> void:
 	_measure_threat(sim)
 	_spots.clear()
+	if sim.terrain.is_bridge:
+		# Two ends and one of them in the dark: everybody to where the light leans.
+		var end: Vector2 = Vector2.RIGHT.rotated(sim.terrain.snap(sim.wind_angle))
+		var out: float = sim.towers.nearest(sim) + 12.0
+		for post: int in posts:
+			_spots.append(sim.towers.free_spot(sim, end * out, _spots))
+		return
 	for post: int in mini(posts, SLICES):
 		var best: int = -1
 		for slice: int in SLICES:
@@ -329,6 +346,7 @@ func choose_night(progress: Progress) -> String:
 func play_night(progress: Progress, tick_seconds: float = 1.0 / 30.0) -> NightResult:
 	var sim: NightSim = NightSim.new(progress.build_params(choose_night(progress)), tick_seconds)
 	_flaring = false
+	_look_wait = 0.0
 	_move_wait = 0.0
 	_march_wait = 0.0
 	input = NightInput.new()

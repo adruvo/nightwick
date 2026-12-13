@@ -17,7 +17,7 @@ const TRAP_TICKS: int = 10
 const TRAP_WEAR: float = 0.6
 const BURST_REACH: float = 0.75
 const AUTO_DELAY: float = 0.3
-const MAX_EMBERS: int = 1200
+const MAX_EMBERS: int = 1280
 
 var count: int = 0
 var x: PackedFloat32Array = PackedFloat32Array()
@@ -43,7 +43,7 @@ var _capacity: int = 0
 
 
 func _init() -> void:
-	_grow(128)
+	_grow(256)
 
 
 func drop(at_x: float, at_y: float, amount: float) -> void:
@@ -168,7 +168,7 @@ func _remove(index: int) -> void:
 
 
 func _grow(capacity: int) -> void:
-	_capacity = mini(maxi(capacity, 16), MAX_EMBERS)
+	_capacity = mini(maxi(capacity, 256), MAX_EMBERS)
 	x.resize(_capacity)
 	y.resize(_capacity)
 	value.resize(_capacity)

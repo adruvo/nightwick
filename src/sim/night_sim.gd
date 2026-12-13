@@ -10,7 +10,8 @@ const LANTERN_CORE: float = 26.0
 ## still sees them coming.
 const SPAWN_RADIUS: float = 610.0
 const SPAWN_PER_LIGHT: float = 1.4
-const MAX_ENEMIES: int = 6000
+## A multiple of SwarmTexture.WIDTH, like every capacity of these arrays.
+const MAX_ENEMIES: int = 6144
 ## Oil needed to start a flare (stops flicker at empty).
 const FLARE_MIN_OIL: float = 8.0
 const PULSE_STUN: float = 0.6
@@ -29,6 +30,8 @@ const FLARE_BURN: float = 55.0
 ## A burst of the flame: seconds the flare was held before, how it throws and hits.
 const FLASHOVER_HOLD: float = 0.8
 const FLASHOVER_CONE: float = 0.6
+## Radians per second the draught on a bridge turns.
+const DRAUGHT_TURN: float = 1.1
 const SURVIVE_BONUS: float = 1.25
 const BITTEN: float = -1000000.0
 
@@ -37,6 +40,7 @@ var rng: SimRng
 var towers: NightTowers = NightTowers.new()
 var embers: NightEmbers = NightEmbers.new()
 var director: SpawnDirector = SpawnDirector.new()
+var horde: NightHorde = NightHorde.new()
 var terrain: Terrain
 var grid: EnemyGrid = EnemyGrid.new()
 ## Only on the last night of the fen, null otherwise.
@@ -54,12 +58,20 @@ var light: float = 0.0
 ## Light reach per direction as a share of the plain radius: above 1 where the flare
 ## points, below 1 where a gloom eats a wedge.
 var shape: PackedFloat32Array = PackedFloat32Array()
+var shape_max: float = 1.0
+var shape_min: float = 1.0
+## Darkness that settled glooms add per direction, see NightHorde.
+var wedge: PackedFloat32Array = PackedFloat32Array()
 ## Direction the flare points at, radians. Follows the pointer.
 var aim_angle: float = -PI * 0.5
 ## Strength of the second cone that water throws back to the other side, 0 for none.
 var mirror: float = 0.0
 ## Direction the wind blows now. A tempest turns it.
 var wind_angle: float = 0.0
+## How far it blows the light off centre, a share of the radius.
+var wind_power: float = 0.0
+## How much the posts inside the cone feed it, see NightHorde.
+var beam_feed: float = 0.0
 ## How far out nightmares appear tonight.
 var spawn_radius: float = SPAWN_RADIUS
 ## Seconds until the pulse is ready again.
@@ -83,10 +95,12 @@ var e_stun: PackedFloat32Array = PackedFloat32Array()
 var e_lit: PackedByteArray = PackedByteArray()
 ## 1 right after a hit, fades to 0. For the hit flash.
 var e_hit: PackedFloat32Array = PackedFloat32Array()
-## 1 while the nightmare wades through water.
+## 1 while the nightmare wades through water. For a gloom: 1 while it sits at the edge.
 var e_wet: PackedByteArray = PackedByteArray()
-## Fixed random number per nightmare, for animation phase.
-var e_seed: PackedFloat32Array = PackedFloat32Array()
+## The kind plus a fixed random share below one, for the shader: type and animation phase.
+var e_look: PackedFloat32Array = PackedFloat32Array()
+## Angle between where the nightmare faces and the way to the lantern.
+var e_turn: PackedFloat32Array = PackedFloat32Array()
 
 ## Events of the last step. x, y, type per kill.
 var ev_kills: PackedFloat32Array = PackedFloat32Array()
@@ -106,16 +120,12 @@ var ev_new_types: int = 0
 
 var _seen_types: int = 0
 var _capacity: int = 0
-## Darkness each settled gloom adds per direction, rebuilt every tick.
-var _wedge: PackedFloat32Array = PackedFloat32Array()
 ## Share of the light per direction that wind and water leave, before flare and glooms.
 var _base: PackedFloat32Array = PackedFloat32Array()
 ## What is left of the flare where it pointed, per direction.
 var _after: PackedFloat32Array = PackedFloat32Array()
 var _held_flare: float = 0.0
 var _burst_angle: float = 0.0
-var _shape_max: float = 1.0
-var _shape_min: float = 1.0
 
 
 func _init(night_params: NightParams, tick_seconds: float = 1.0 / 60.0) -> void:
@@ -130,10 +140,11 @@ func _init(night_params: NightParams, tick_seconds: float = 1.0 / 60.0) -> void:
 	)
 	terrain = Terrain.new(params.place, SECTORS)
 	wind_angle = params.wind_angle
+	wind_power = maxf(params.wind_power, terrain.draught)
 	if params.boss:
 		boss = NightBoss.new()
 	shape.resize(SECTORS)
-	_wedge.resize(SECTORS)
+	wedge.resize(SECTORS)
 	_base.resize(SECTORS)
 	_after.resize(SECTORS)
 	_bend_light()
@@ -162,7 +173,7 @@ func step(input: NightInput) -> void:
 	director.step(self)
 	_update_lantern(input)
 	terrain.step(self)
-	_move_enemies()
+	horde.walk(self)
 	if boss != null:
 		boss.step(self)
 	if input.march:
@@ -201,8 +212,9 @@ func spawn_enemy(type: int, x: float, y: float) -> int:
 	e_stun[index] = 0.0
 	e_hit[index] = 0.0
 	e_lit[index] = 1 if is_point_lit(x, y, EnemyTypes.RADIUS[type] * 0.5) else 0
-	e_seed[index] = rng.next_float()
-	e_wet[index] = 1 if terrain.is_water(x, y) else 0
+	e_look[index] = float(type) + rng.next_float() * 0.99
+	e_turn[index] = 0.0
+	e_wet[index] = 1 if type != EnemyTypes.GLOOM and terrain.is_water(x, y) else 0
 	e_count += 1
 	var bit: int = 1 << type
 	if _seen_types & bit == 0:
@@ -274,11 +286,11 @@ func is_point_lit(x: float, y: float, slack: float = 0.0) -> bool:
 func flare_at(angle: float) -> float:
 	if not flaring:
 		return 0.0
-	return _cone(cos(angle - aim_angle))
+	return cone(cos(angle - aim_angle))
 
 
 ## The cone by the cosine to the aim, with the cone that water throws back behind it.
-func _cone(along: float) -> float:
+func cone(along: float) -> float:
 	if along >= 0.0:
 		return along * along * along
 	return -along * along * along * mirror
@@ -334,19 +346,17 @@ func _update_lantern(input: NightInput) -> void:
 	if input.cursor_active and input.cursor.length_squared() > 1.0:
 		aim_angle = input.cursor.angle()
 	_work_flare(input)
-	if params.wind_turn != 0.0:
-		wind_angle += params.wind_turn * dt
-		_bend_light()
+	_turn_wind()
 	var ease: float = minf(LIGHT_EASE * dt, 1.0)
 	light += (params.light_radius - light) * ease
 	var throw: float = params.flare_power * FLARE_REACH
 	var fade: float = dt / params.afterglow if params.afterglow > 0.0 else 1.0
 	for sector: int in SECTORS:
 		var wanted: float = _base[sector]
-		wanted *= 1.0 - minf(_wedge[sector], EnemyTypes.GLOOM_WEDGE_MAX)
+		wanted *= 1.0 - minf(wedge[sector], EnemyTypes.GLOOM_WEDGE_MAX)
 		var glow: float = maxf(_after[sector] - fade, 0.0)
 		if flaring:
-			glow = maxf(glow, _cone(cos(float(sector) * SECTOR - aim_angle)))
+			glow = maxf(glow, cone(cos(float(sector) * SECTOR - aim_angle)))
 		_after[sector] = glow
 		wanted *= 1.0 + throw * glow
 		wanted = shape[sector] + (wanted - shape[sector]) * ease
@@ -357,6 +367,20 @@ func _update_lantern(input: NightInput) -> void:
 	pulse_wait = maxf(pulse_wait - dt, 0.0)
 	if input.pulse and pulse_ready():
 		_pulse()
+
+
+## A tempest turns the wind. On a bridge the horde drags the air along: the light leans to the
+## end that is pressed harder, and the other end falls dark.
+func _turn_wind() -> void:
+	if terrain.draught > 0.0:
+		var pull: float = angle_difference(wind_angle, terrain.draught_side(self))
+		if absf(pull) < 0.001:
+			return
+		wind_angle += clampf(pull, -DRAUGHT_TURN * dt, DRAUGHT_TURN * dt)
+		_bend_light()
+	elif params.wind_turn != 0.0:
+		wind_angle += params.wind_turn * dt
+		_bend_light()
 
 
 func _work_flare(input: NightInput) -> void:
@@ -379,16 +403,16 @@ func _work_flare(input: NightInput) -> void:
 ## the light further.
 func _bend_light() -> void:
 	for sector: int in SECTORS:
-		var bent: float = 1.0 + params.wind_power * cos(float(sector) * SECTOR - wind_angle)
+		var bent: float = 1.0 + wind_power * cos(float(sector) * SECTOR - wind_angle)
 		_base[sector] = bent * (1.0 + terrain.stretch[sector])
 
 
 func _measure_shape() -> void:
-	_shape_max = 0.0
-	_shape_min = INF
+	shape_max = 0.0
+	shape_min = INF
 	for sector: int in SECTORS:
-		_shape_max = maxf(_shape_max, shape[sector])
-		_shape_min = minf(_shape_min, shape[sector])
+		shape_max = maxf(shape_max, shape[sector])
+		shape_min = minf(shape_min, shape[sector])
 
 
 func _pulse() -> void:
@@ -427,103 +451,9 @@ func _flashover() -> void:
 		damage(index, params.flashover * params.damage_mult)
 
 
-func _move_enemies() -> void:
-	var push: float = params.pulse_push * 2.0 / (PULSE_STUN * PULSE_STUN)
-	var hit_fade: float = dt * 6.0
-	var glooms: int = 0
-	var lit_reach: float = light * _shape_max + 40.0
-	var lit_always: float = light * _shape_min
-	var burn: float = params.flare_power * FLARE_BURN * params.gloom_burn_mult * dt
-	var scorch: float = params.cone_burn * params.damage_mult * dt if flaring else 0.0
-	var aim_x: float = cos(aim_angle)
-	var aim_y: float = sin(aim_angle)
-	var has_water: bool = not terrain.pools.is_empty()
-	var has_stones: bool = not terrain.stones.is_empty()
-	_wedge.fill(0.0)
-	for index: int in e_count:
-		var x: float = e_x[index]
-		var y: float = e_y[index]
-		var distance: float = sqrt(x * x + y * y)
-		var type: int = e_type[index]
-		if e_hit[index] > 0.0:
-			e_hit[index] -= hit_fade
-		if type == EnemyTypes.MOTH:
-			continue
-		var stun: float = e_stun[index]
-		if stun > 0.0:
-			e_stun[index] = stun - dt
-			if distance > 0.001:
-				var shove: float = push * stun * dt / distance
-				x += x * shove
-				y += y * shove
-				distance += push * stun * dt
-		else:
-			var speed: float = e_speed[index]
-			if e_slow[index] > 0.0:
-				e_slow[index] -= dt
-				speed *= TowerTypes.BELL_SLOW
-			if has_water:
-				# Every nightmare looks at its feet a few times a second, not every tick.
-				if (index + ticks) & 7 == 0:
-					e_wet[index] = 1 if terrain.is_water(x, y) else 0
-				if e_wet[index] == 1 and type != EnemyTypes.SKITTER and type != EnemyTypes.GLOOM:
-					speed *= Terrain.WATER_SLOW
-			if type == EnemyTypes.GLOOM and distance <= gloom_stop(x, y):
-				glooms += 1
-				speed = 0.0
-				_eat_light(x, y)
-				var heat: float = flare_at(atan2(y, x)) if flaring else 0.0
-				if heat > 0.05:
-					damage(index, burn * heat)
-			var advance: float = speed * dt
-			if distance > advance and advance > 0.0:
-				var pull: float = advance / distance
-				x -= x * pull
-				y -= y * pull
-				distance -= advance
-				if has_stones and terrain.has_stone_at(distance) and type != EnemyTypes.GLOOM:
-					var free: Vector2 = terrain.around_stones(
-						Vector2(x, y), EnemyTypes.RADIUS[type], advance
-					)
-					x = free.x
-					y = free.y
-					distance = free.length()
-		e_x[index] = x
-		e_y[index] = y
-		e_dist[index] = distance
-		var lit: int = 0
-		if distance <= lit_always:
-			lit = 1
-		elif distance <= lit_reach:
-			if distance <= light_towards(x, y) + EnemyTypes.RADIUS[type] * 0.5:
-				lit = 1
-		if lit == 0 and terrain.lamps > 0 and terrain.lamp_lit(x, y):
-			lit = 1
-		e_lit[index] = lit
-		if scorch > 0.0 and lit == 1 and distance > 0.001:
-			var strength: float = _cone((x * aim_x + y * aim_y) / distance)
-			if strength > 0.1:
-				e_hp[index] -= scorch * strength
-				e_hit[index] = maxf(e_hit[index], 0.3)
-		if distance <= LANTERN_CORE and e_hp[index] > 0.0:
-			var bite: float = EnemyTypes.BITE[type]
-			flame -= bite
-			ev_bite += bite
-			e_hp[index] = BITTEN
-	glooms_at_edge = glooms
-
-
 ## Where a gloom settles: just inside the edge the wind leaves on its side.
 func gloom_stop(x: float, y: float) -> float:
 	return light * base_at(atan2(y, x)) * GLOOM_EDGE
-
-
-## A settled gloom darkens the wedge of light it sits in.
-func _eat_light(x: float, y: float) -> void:
-	var middle: int = int(fposmod(atan2(y, x), TAU) / TAU * float(SECTORS) + 0.5) % SECTORS
-	for off: int in range(-5, 6):
-		var share: float = 1.0 - absf(float(off)) / 6.0
-		_wedge[posmod(middle + off, SECTORS)] += EnemyTypes.GLOOM_WEDGE * minf(share * 1.25, 1.0)
 
 
 ## Removes the dead: counts kills, drops embers, splits broods.
@@ -571,13 +501,14 @@ func _remove(index: int) -> void:
 		e_stun[index] = e_stun[last]
 		e_hit[index] = e_hit[last]
 		e_lit[index] = e_lit[last]
-		e_seed[index] = e_seed[last]
+		e_look[index] = e_look[last]
+		e_turn[index] = e_turn[last]
 		e_wet[index] = e_wet[last]
 	e_count = last
 
 
 func _grow(capacity: int) -> void:
-	_capacity = mini(maxi(capacity, 16), MAX_ENEMIES)
+	_capacity = mini(maxi(capacity, 256), MAX_ENEMIES)
 	e_type.resize(_capacity)
 	e_x.resize(_capacity)
 	e_y.resize(_capacity)
@@ -588,5 +519,6 @@ func _grow(capacity: int) -> void:
 	e_stun.resize(_capacity)
 	e_hit.resize(_capacity)
 	e_lit.resize(_capacity)
-	e_seed.resize(_capacity)
+	e_look.resize(_capacity)
+	e_turn.resize(_capacity)
 	e_wet.resize(_capacity)

@@ -132,7 +132,7 @@ func turn_sides(delta: float, sim: NightSim, idle_wind: Vector2, glare: float, s
 	var massing: float = 0.0
 	var turning: float = 0.0
 	if sim != null:
-		wind = Vector2.RIGHT.rotated(sim.wind_angle) * sim.params.wind_power
+		wind = Vector2.RIGHT.rotated(sim.wind_angle) * sim.wind_power
 		_look.set_shader_parameter("aim", Vector2.RIGHT.rotated(sim.aim_angle))
 		_look.set_shader_parameter("mirror", sim.mirror)
 		var director: SpawnDirector = sim.director

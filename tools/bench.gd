@@ -6,7 +6,8 @@ extends Node
 ## Works with --headless too (then only script time is measured, nothing is drawn).
 
 const WARMUP_FRAMES: int = 90
-const MEASURED_FRAMES: int = 480
+## Long enough for the night to settle: ten seconds of it.
+const MEASURED_STEPS: int = 600
 
 ## From --bench=N or --bench=N,place,lite: nightmares, place id, the cheap light.
 var argument: String = "3000"
@@ -22,6 +23,10 @@ var _frame: int = 0
 var _frame_usec: PackedInt64Array = PackedInt64Array()
 var _last_usec: int = 0
 var _sim_usec: int = 0
+var _bot_usec: int = 0
+## Frames in which the night moved on. At 60 frames per second every frame is one, so this
+## is the number a player feels. The plain average hides it between empty frames.
+var _tick_usec: PackedInt64Array = PackedInt64Array()
 var _sim_steps: int = 0
 var _gpu_ms: float = 0.0
 var _draw_ms: float = 0.0
@@ -69,8 +74,11 @@ func _process(delta: float) -> void:
 	var steps: int = mini(_ticker.advance(delta), 2)
 	for tick: int in steps:
 		var before: int = Time.get_ticks_usec()
-		_sim.step(_bot.decide(_sim))
-		_sim_usec += Time.get_ticks_usec() - before
+		var order: NightInput = _bot.decide(_sim)
+		var decided: int = Time.get_ticks_usec()
+		_sim.step(order)
+		_sim_usec += Time.get_ticks_usec() - decided
+		_bot_usec += decided - before
 		_sim_steps += 1
 		_view.consume_events(_sim)
 		_refill()
@@ -78,11 +86,13 @@ func _process(delta: float) -> void:
 	_frame += 1
 	if _frame > WARMUP_FRAMES:
 		_frame_usec.append(now - _last_usec)
+		if steps > 0:
+			_tick_usec.append(now - _last_usec)
 		var screen: RID = get_viewport().get_viewport_rid()
 		_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(screen)
 		_draw_ms += RenderingServer.viewport_get_measured_render_time_cpu(screen)
 	_last_usec = now
-	if _frame >= WARMUP_FRAMES + MEASURED_FRAMES:
+	if _tick_usec.size() >= MEASURED_STEPS:
 		_report()
 		get_tree().quit(0)
 
@@ -118,8 +128,23 @@ func _report() -> void:
 			]
 		)
 	)
-	print("BENCH sim step ms: avg=%.3f" % (float(_sim_usec) / float(_sim_steps) / 1000.0))
+	var steps: float = float(_sim_steps) * 1000.0
+	print("BENCH sim step ms: avg=%.3f bot=%.3f" % [_sim_usec / steps, _bot_usec / steps])
 	print("BENCH frame ms: avg=%.3f p95=%.3f max=%.3f" % [average_ms, p95 / 1000.0, worst / 1000.0])
+	_tick_usec.sort()
+	var ticks: int = _tick_usec.size()
+	var tick_total: int = 0
+	for value: int in _tick_usec:
+		tick_total += value
+	print(
+		(
+			"BENCH frame with a step ms: avg=%.3f p95=%.3f"
+			% [
+				tick_total / 1000.0 / maxf(ticks, 1.0),
+				_tick_usec[int(ticks * 0.95)] / 1000.0 if ticks > 0 else 0.0
+			]
+		)
+	)
 	var frames: float = float(_frame_usec.size())
 	print("BENCH render ms: gpu=%.3f cpu=%.3f" % [_gpu_ms / frames, _draw_ms / frames])
 	print("BENCH avg fps: %.1f" % (1000.0 / maxf(average_ms, 0.001)))

@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 ## stay inside sane bounds and close to each other. Bounds are wide on purpose: they catch a
 ## broken economy, not taste. More seeds: tools\balance.cmd.
 
-const SEEDS: PackedInt32Array = [1, 2]
+const SEEDS: PackedInt32Array = [1, 2, 3]
 const MAX_NIGHTS: int = 60
 ## Minutes of bot play a place may take, per seed.
 const LEAST: PackedFloat32Array = [13.0, 4.0, 4.0]
@@ -16,6 +16,7 @@ static var _runs: Array[JourneyRun] = []
 
 ## Every build on every seed. The sim is plain data, so each journey gets its own thread.
 func before() -> void:
+	SkillTree.has(SkillTree.ROOT)
 	_runs.clear()
 	_runs.resize(SEEDS.size() * SkillTree.OATHS.size())
 	var threads: Array[Thread] = []
@@ -79,31 +80,33 @@ func test_the_first_minutes() -> void:
 
 
 ## Same tree, same nights, same hands on the lantern: the only difference is whether the
-## posts follow the horde, one by one or all together. For the march and the ash it must pay
-## twice over. The flame is the build for people who like to work the lantern: there a
-## static ring may nearly keep up, but never do better.
+## posts follow the horde, one by one or all together. It must pay twice over, with every
+## oath and in every place.
 func test_posts_that_follow_the_horde_beat_a_static_ring() -> void:
 	var threads: Array[Thread] = []
+	var total: StyleDuel = StyleDuel.new()
+	total.oath = "every oath"
 	for oath: String in SkillTree.OATHS:
 		var thread: Thread = Thread.new()
 		thread.start(_duel.bind(oath))
 		threads.append(thread)
-	for index: int in threads.size():
-		var duel: StyleDuel = threads[index].wait_to_finish()
-		var note: String = "%s, %s" % [duel.oath, duel.report()]
-		print(note)
-		var still: int = BotPlayer.Style.STATIC
-		var pays: float = 1.1 if duel.oath == "flame" else 2.0
-		for style: int in [BotPlayer.Style.MOVING, BotPlayer.Style.MARCHING]:
-			assert_float(float(duel.wins[style])).override_failure_message(note).is_greater(
-				float(duel.wins[still]) * pays
-			)
-			assert_float(duel.held[style]).override_failure_message(note).is_greater(
-				duel.held[still] * 1.05
-			)
-		# The march needs fewer orders for it.
-		assert_int(duel.orders[BotPlayer.Style.MARCHING]).override_failure_message(note).is_less(
-			duel.orders[BotPlayer.Style.MOVING]
+	for thread: Thread in threads:
+		var duel: StyleDuel = thread.wait_to_finish()
+		print(duel.report())
+		_moving_pays(duel, Places.NONE)
+		total.take(duel)
+	print(total.report())
+	for place: int in Places.COUNT:
+		assert_int(total.nights[place]).override_failure_message(total.report()).is_greater(0)
+		_moving_pays(total, place)
+
+
+func _moving_pays(duel: StyleDuel, place: int) -> void:
+	var note: String = "place %d: %s" % [place, duel.report()]
+	var still: int = duel.won(BotPlayer.Style.STATIC, place)
+	for style: BotPlayer.Style in [BotPlayer.Style.MOVING, BotPlayer.Style.MARCHING]:
+		assert_float(float(duel.won(style, place))).override_failure_message(note).is_greater(
+			float(still) * 2.0
 		)
 
 

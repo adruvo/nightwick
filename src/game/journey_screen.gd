@@ -228,7 +228,9 @@ func _label(parent: Control, variation: StringName) -> Label:
 
 
 func _draw_road() -> void:
-	JourneyPainter.road(_road, progress, _time)
+	var pen: Pen = Pen.new(_road)
+	JourneyPainter.road(pen, _road.size, progress, _time)
+	pen.flush()
 
 
 func _draw_stop(button: Button, place: int) -> void:
@@ -237,4 +239,6 @@ func _draw_stop(button: Button, place: int) -> void:
 		look = JourneyPainter.Look.FOG
 	elif _has_dawn(place):
 		look = JourneyPainter.Look.DAWN
-	JourneyPainter.stop(button, place, look, place == _chosen, _time)
+	var pen: Pen = Pen.new(button)
+	JourneyPainter.stop(pen, button.size, place, look, place == _chosen, _time)
+	pen.flush()

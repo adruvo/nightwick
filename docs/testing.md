@@ -80,12 +80,12 @@ test/fixtures/       saves/v1.json ... one file per save version, broken files, 
 
 ### Balance and sound
 
-- `balance_test.gd` plays the whole journey with each of the three oaths on two seeds: every
+- `balance_test.gd` plays the whole journey with each of the three oaths on three seeds: every
   dawn inside its time, no build more than 1.5 times slower than another in any place. Then it
   plays the same nights with three kinds of hands: posts that move must win at least twice as
-  many nights as a static ring with the march and the ash, and more with the flame. Every run
+  many nights as a static ring, with every oath and in every place. Every run
   has its own thread; the suite takes two to three minutes. The numbers in `docs/gdd.md` come
-  from six seeds: `tools\balance.cmd flame 6`, `tools\balance.cmd duel 6 1 ash`.
+  from three seeds: `tools\balance.cmd all 3`, `tools\balance.cmd duel 3`.
 - `night_sound_test.gd` measures the generated samples: peak (no clipping), loudness, silent
   start and end, the seam of the loops, and that frequent sounds are quieter than rare ones.
 
@@ -162,14 +162,32 @@ firing, embers flying, everything drawn, vsync off. It prints the average, p95 a
 time, the time of one sim step, the processor and GPU time of drawing and the draw calls. A
 second and third argument choose the place and the ground: `tools\bench.cmd 3000 fen lite`.
 
-Measured 2026-12-13 at 1920x1080 with 3000 nightmares (the largest horde of a bot journey is
-about 1900) on a Ryzen 3700X and an RTX 3070 Ti that were busy with other work:
+Measured 2026-12-14 at 1920x1080 with 3000 nightmares (the largest horde of a bot journey is
+about 1900) on a Ryzen 5800X and an RTX 3070 Ti, processor 59 to 70 percent busy with other
+work:
 
 | Place | Frame avg | p95 | Sim step | GPU |
 | --- | --- | --- | --- | --- |
-| Stones | 8.0 ms | 15.8 ms | 8.5 ms | 1.3 ms |
-| Fen | 5.5 ms | 10.0 ms | 5.5 ms | 1.4 ms |
-| Bridge | 6.1 ms | 12.2 ms | 5.7 ms | 1.0 ms |
+| Stones | 2.2 ms | 5.2 ms | 2.6 ms | 1.7 ms |
+| Fen | 2.1 ms | 4.3 ms | 2.1 ms | 1.9 ms |
+| Bridge | 2.0 ms | 3.9 ms | 1.8 ms | 1.8 ms |
+
+The worst single frame was 8 to 11 ms, the picture takes 6 draw calls. On a quieter machine
+the stones ran at 1.7 ms, p95 3.3 ms.
+
+The step had doubled between the first place and the journey: every nightmare asked about
+stones, pools, planks and the burning cone in every tick, and every post, ember and stone was
+its own draw call. Same machine, same load (34 to 62 percent), one after the other:
+
+| Build | Sim step | Frame avg | p95 | Worst | Draw calls |
+| --- | --- | --- | --- | --- | --- |
+| One place (589dbc9) | 3.3 ms | 2.3 ms | 6.5 ms | 9.7 ms | 60 |
+| Three places (792fbcd) | 6.6 to 7.1 ms | 4.7 to 5.4 ms | 11.3 to 12.9 ms | 13.8 to 16.3 ms | 101 to 107 |
+| Now | 1.7 ms | 1.7 ms | 3.3 ms | 4.7 to 5.7 ms | 7 |
+
+What changed: a nightmare looks around every fourth tick (`NightHorde`), the shader reads the
+horde from one texture instead of one call per nightmare (`SwarmTexture`), and everything that
+is drawn by hand goes through one batch (`Pen`).
 
 The budget for 60 fps is 16.6 ms. With an almost empty field the ground is most of the GPU
 time and the lite version saves 20 percent of it in the stones (0.42 to 0.34 ms), 47 percent in

@@ -1,9 +1,13 @@
 class_name Toast
 extends Control
-## Short message low on the screen, above the HUD tray. Shown through Events.toast_requested.
+## Short message low on the screen. Shown through Events.toast_requested. During a night the
+## HUD takes the messages into its own lane, see lane.
 
 const VISIBLE_SECONDS: float = 2.6
 const BOTTOM_MARGIN: float = 250.0
+
+## Takes a message instead of the toast while it is set and its owner lives.
+static var lane: Callable = Callable()
 
 var _panel: PanelContainer
 var _label: Label
@@ -29,6 +33,9 @@ func current_text() -> String:
 
 ## text is a translation key or plain text.
 func show_message(text: String) -> void:
+	if lane.is_valid():
+		lane.call(text)
+		return
 	_label.text = text
 	_panel.visible = true
 	_panel.modulate.a = 0.0

@@ -4,6 +4,10 @@ extends RefCounted
 ## that throw shadows and can be kindled, pools that carry the light and throw the flare
 ## back, and a bridge with two ways in and loose planks. NONE is flat open ground.
 
+## The draught of a bridge is felt again every so many ticks, and it turns when the other end
+## is pressed this much harder.
+const DRAUGHT_TICKS: int = 20
+const DRAUGHT_TURNS: float = 1.35
 ## Extra room a post keeps from stone and water.
 const POST_ROOM: float = 13.0
 ## Light reaches this much further over water.
@@ -23,6 +27,10 @@ var place: int = Places.NONE
 var stones: PackedVector3Array = PackedVector3Array()
 var pools: PackedVector3Array = PackedVector3Array()
 var is_bridge: bool = false
+## Share of the radius the light leans towards the side the horde comes from.
+var draught: float = 0.0
+## Share of their reach that posts see here.
+var sight: float = 1.0
 ## Distance to the stone that stops the light, per direction. INF where nothing stands.
 var block: PackedFloat32Array = PackedFloat32Array()
 ## Share of extra reach per direction, from the water.
@@ -35,6 +43,7 @@ var lamps: int = 0
 ## Stones kindled in the last step.
 var ev_kindled: PackedInt32Array = PackedInt32Array()
 
+var _draught_side: float = EAST
 ## Ring around the lantern in which stones stand, to skip the loop for everything else.
 var _near: float = INF
 var _far: float = 0.0
@@ -47,6 +56,8 @@ func _init(place_id: int = Places.NONE, sectors: int = 64) -> void:
 	elif place == Places.FEN:
 		pools = Places.POOLS_AT
 	is_bridge = place == Places.BRIDGE
+	sight = Places.SIGHT[place] if Places.is_valid(place) else 1.0
+	draught = Places.DRAUGHT if is_bridge else 0.0
 	block.resize(sectors)
 	block.fill(INF)
 	stretch.resize(sectors)
@@ -90,6 +101,28 @@ func step(sim: NightSim) -> void:
 			heat[index] = maxf(heat[index] - sim.dt * 0.5, 0.0)
 		if shine[index] > 0.0:
 			lamps += 1
+
+
+## The end of the bridge the light leans to: where more of the horde is close.
+func draught_side(sim: NightSim) -> float:
+	if sim.ticks <= 1:
+		_draught_side = snap(sim.director.front_angle)
+	if sim.ticks % DRAUGHT_TICKS != 0:
+		return _draught_side
+	var east: float = 0.0
+	var west: float = 0.0
+	for index: int in sim.e_count:
+		var distance: float = sim.e_dist[index]
+		if distance > sim.light * 2.0 or distance < 1.0:
+			continue
+		if sim.e_x[index] > 0.0:
+			east += 1.0 / distance
+		else:
+			west += 1.0 / distance
+	var here: float = east if _draught_side == EAST else west
+	if east + west - here > here * DRAUGHT_TURNS:
+		_draught_side = WEST if _draught_side == EAST else EAST
+	return _draught_side
 
 
 ## True when a kindled stone lights the point.
@@ -156,9 +189,14 @@ func spawn_point(angle: float, radius: float, roll: float, flies: bool) -> Vecto
 	return Vector2.RIGHT.rotated(angle) * radius
 
 
-## True when something at this distance may touch a stone.
-func has_stone_at(distance: float) -> bool:
-	return distance > _near and distance < _far
+## Nearest and farthest distance from the lantern at which something may touch a stone. The
+## ring is empty where no stone stands.
+func stones_from() -> float:
+	return _near
+
+
+func stones_to() -> float:
+	return _far
 
 
 ## Pushes a point out of the stones and lets it slip around them.

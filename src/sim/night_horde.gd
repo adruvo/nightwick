@@ -1,0 +1,189 @@
+class_name NightHorde
+extends RefCounted
+## How the nightmares of a night walk and what they notice. Works on the enemy arrays of
+## NightSim.
+
+## A nightmare looks where it stands once in so many ticks, see _look_around.
+const LOOK_EVERY: int = 4
+## Strength of the burning cone of the flame oath without posts in it, what posts add
+## (with the square of their number: they must stand together), the most of it, and how close
+## to the aim they must stand, in radians.
+const BEAM_ALONE: float = 0.1
+const BEAM_FED: float = 0.18
+const BEAM_MOST: float = 1.3
+const BEAM_HEART: float = 0.65
+
+## Glooms that were seen at the edge per direction since the wedges were last built.
+var _settled: PackedInt32Array = PackedInt32Array()
+
+
+func _init() -> void:
+	_settled.resize(NightSim.SECTORS)
+
+
+## The hottest loop of the game. Every nightmare walks every tick; what it sees, whether it
+## is lit, wet, settled or scorched is asked once in LOOK_EVERY ticks, a part of the horde at
+## a time. Local names share the packed arrays of the sim and are much faster to read.
+func walk(sim: NightSim) -> void:
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var types: PackedInt32Array = sim.e_type
+	var speeds: PackedFloat32Array = sim.e_speed
+	var dists: PackedFloat32Array = sim.e_dist
+	var slows: PackedFloat32Array = sim.e_slow
+	var stuns: PackedFloat32Array = sim.e_stun
+	var hits: PackedFloat32Array = sim.e_hit
+	var wets: PackedByteArray = sim.e_wet
+	var tick: float = sim.dt
+	var push: float = sim.params.pulse_push * 2.0 / (NightSim.PULSE_STUN * NightSim.PULSE_STUN)
+	var hit_fade: float = tick * 6.0
+	var has_water: bool = not sim.terrain.pools.is_empty()
+	var stone_near: float = sim.terrain.stones_from()
+	var stone_far: float = sim.terrain.stones_to()
+	var look: int = sim.ticks % LOOK_EVERY
+	_look_around(sim, look)
+	for index: int in sim.e_count:
+		if hits[index] > 0.0:
+			hits[index] -= hit_fade
+		var type: int = types[index]
+		if type == EnemyTypes.MOTH:
+			continue
+		var distance: float = dists[index]
+		var stun: float = stuns[index]
+		if stun > 0.0:
+			stuns[index] = stun - tick
+			if distance > 0.001:
+				var grown: float = 1.0 + push * stun * tick / distance
+				xs[index] *= grown
+				ys[index] *= grown
+				dists[index] = distance * grown
+			continue
+		var advance: float = speeds[index] * tick
+		if slows[index] > 0.0:
+			slows[index] -= tick
+			advance *= TowerTypes.BELL_SLOW
+		if type == EnemyTypes.GLOOM:
+			if wets[index] == 1:
+				continue
+		elif has_water and wets[index] == 1 and type != EnemyTypes.SKITTER:
+			advance *= Terrain.WATER_SLOW
+		if distance <= advance:
+			continue
+		var left: float = 1.0 - advance / distance
+		xs[index] *= left
+		ys[index] *= left
+		distance -= advance
+		dists[index] = distance
+		if distance < NightSim.LANTERN_CORE:
+			_bite(sim, index)
+		elif distance < stone_far and distance > stone_near and type != EnemyTypes.GLOOM:
+			var free: Vector2 = sim.terrain.around_stones(
+				Vector2(xs[index], ys[index]), EnemyTypes.RADIUS[type], advance
+			)
+			xs[index] = free.x
+			ys[index] = free.y
+			dists[index] = free.length()
+
+
+## Every LOOK_EVERY-th nightmare, another one each tick, finds out where it stands: in the
+## light, in water, at the edge it wants to eat, in the burning cone.
+func _look_around(sim: NightSim, look: int) -> void:
+	if look == 0:
+		_darken(sim)
+	var types: PackedInt32Array = sim.e_type
+	var edge: PackedFloat32Array = sim.shape
+	var lit_reach: float = sim.light * sim.shape_max + 40.0
+	var lit_always: float = sim.light * sim.shape_min
+	var span: float = sim.dt * float(LOOK_EVERY)
+	var burn: float = (
+		sim.params.flare_power * NightSim.FLARE_BURN * sim.params.gloom_burn_mult * span
+	)
+	var scorch: float = 0.0
+	if sim.flaring and sim.params.cone_burn > 0.0:
+		_feed_beam(sim)
+		scorch = sim.params.cone_burn * sim.beam_feed * sim.params.damage_mult * span
+	var aim_x: float = cos(sim.aim_angle)
+	var aim_y: float = sin(sim.aim_angle)
+	var has_water: bool = not sim.terrain.pools.is_empty()
+	var per_radian: float = float(NightSim.SECTORS) / TAU
+	for index: int in range(look, sim.e_count, LOOK_EVERY):
+		var type: int = types[index]
+		if type == EnemyTypes.MOTH:
+			continue
+		var distance: float = sim.e_dist[index]
+		var x: float = sim.e_x[index]
+		var y: float = sim.e_y[index]
+		var lit: int = 0
+		if distance <= lit_always:
+			lit = 1
+		elif distance <= lit_reach:
+			var at: float = atan2(y, x) * per_radian + float(NightSim.SECTORS)
+			var first: int = int(at)
+			var here: float = edge[first % NightSim.SECTORS]
+			here += (edge[(first + 1) % NightSim.SECTORS] - here) * (at - float(first))
+			if distance <= sim.light * here + EnemyTypes.RADIUS[type] * 0.5:
+				lit = 1
+		if lit == 0 and sim.terrain.lamps > 0 and sim.terrain.lamp_lit(x, y):
+			lit = 1
+		sim.e_lit[index] = lit
+		if type == EnemyTypes.GLOOM:
+			_settle(sim, index, x, y, distance, burn)
+		elif has_water:
+			sim.e_wet[index] = 1 if sim.terrain.is_water(x, y) else 0
+		if scorch > 0.0 and lit == 1 and distance > 0.001:
+			# The cone that water throws back shines, but it does not burn.
+			var along: float = (x * aim_x + y * aim_y) / distance
+			var strength: float = along * along * along
+			if strength > 0.1:
+				sim.e_hp[index] -= scorch * strength
+				sim.e_hit[index] = maxf(sim.e_hit[index], 0.3)
+
+
+## Posts that stand in the cone feed it. Alone the beam only singes.
+func _feed_beam(sim: NightSim) -> void:
+	var inside: int = 0
+	for index: int in sim.towers.count:
+		var off: float = angle_difference(sim.aim_angle, sim.towers.position(index).angle())
+		if absf(off) < BEAM_HEART:
+			inside += 1
+	sim.beam_feed = minf(BEAM_ALONE + BEAM_FED * float(inside * inside), BEAM_MOST)
+
+
+func _bite(sim: NightSim, index: int) -> void:
+	if sim.e_hp[index] <= 0.0:
+		return
+	var bite: float = EnemyTypes.BITE[sim.e_type[index]]
+	sim.flame -= bite
+	sim.ev_bite += bite
+	sim.e_hp[index] = NightSim.BITTEN
+
+
+## A gloom that reached the edge stays there and eats the light, until the flare burns it.
+func _settle(sim: NightSim, index: int, x: float, y: float, distance: float, burn: float) -> void:
+	var angle: float = atan2(y, x)
+	if distance > sim.light * sim.base_at(angle) * NightSim.GLOOM_EDGE:
+		sim.e_wet[index] = 0
+		return
+	sim.e_wet[index] = 1
+	_settled[int(fposmod(angle, TAU) / TAU * float(NightSim.SECTORS) + 0.5) % NightSim.SECTORS] += 1
+	if sim.flaring:
+		var heat: float = sim.cone(cos(angle - sim.aim_angle))
+		if heat > 0.05:
+			sim.damage(index, burn * heat)
+
+
+## Turns the settled glooms counted during the last round of looks into dark wedges.
+func _darken(sim: NightSim) -> void:
+	sim.wedge.fill(0.0)
+	sim.glooms_at_edge = 0
+	for middle: int in NightSim.SECTORS:
+		var eating: int = _settled[middle]
+		if eating == 0:
+			continue
+		_settled[middle] = 0
+		sim.glooms_at_edge += eating
+		for off: int in range(-5, 6):
+			var share: float = minf((1.0 - absf(float(off)) / 6.0) * 1.25, 1.0)
+			sim.wedge[posmod(middle + off, NightSim.SECTORS)] += (
+				EnemyTypes.GLOOM_WEDGE * share * float(eating)
+			)

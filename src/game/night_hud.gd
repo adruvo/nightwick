@@ -1,7 +1,10 @@
 class_name NightHud
 extends Control
-## Everything on top of a night: night number and time to dawn, embers, tower tray, flare
-## and pulse buttons, the hint line. Reads the sim, sends what the player pressed as signals.
+## Everything on top of a night. It lives in two lanes at the sides, LANE wide, and nothing of
+## it ever stands between them, so the light, the horde and a boss are never covered:
+##   left   night, time, wind and twist at the top, the hint under them, the posts at the bottom
+##   right  purse, speed and pause at the top, then the boss, then announcements, then powers
+## Reads the sim, sends what the player pressed as signals.
 
 signal tower_selected(type: int)
 signal pulse_pressed
@@ -10,6 +13,11 @@ signal pause_pressed
 signal march_pressed
 signal speed_pressed
 
+## Width of a lane and the border of the screen next to it.
+const LANE: float = 372.0
+const BORDER: float = 32.0
+## Posts in one row of the tray.
+const TRAY_COLUMNS: int = 3
 ## How far a corner fades while nightmares walk under it, and how often that is checked.
 const FADED: float = 0.28
 const LOOK_EVERY: float = 0.15
@@ -22,11 +30,12 @@ var _wind_label: Label
 var _wind_angle: float = 0.0
 var _embers_label: Label
 var _embers_icon: Control
-var _tray: VBoxContainer
+var _tray: GridContainer
 var _march: HudButton
 var _speed: Button
 var _twist: Label
-var _boss: VBoxContainer
+var _boss: PanelContainer
+var _boss_name: Label
 var _boss_bar: Control
 var _boss_share: float = 1.0
 var _boss_bare: bool = false
@@ -39,11 +48,15 @@ var _tower_buttons: Array[HudButton] = []
 var _pulse: HudButton
 var _flare: HudButton
 var _hint: Label
+var _hint_card: PanelContainer
+var _hint_tween: Tween
+var _notes: NightNotes
 var _pause: Button
 var _hint_key: String = ""
 var _progress: float = 0.0
 var _last_night: bool = false
 var _shown_embers: int = -1
+var _shown_progress: float = -1.0
 var _shown_kills: int = -1
 
 
@@ -53,27 +66,27 @@ func _ready() -> void:
 	var margin: MarginContainer = MarginContainer.new()
 	SafeArea.keep(margin)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side: String in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 40)
-	margin.add_theme_constant_override("margin_top", 28)
-	margin.add_theme_constant_override("margin_bottom", 28)
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, int(BORDER))
 	add_child(margin)
-	var column: VBoxContainer = VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(column)
-	column.add_child(_build_top())
-	_hint = Label.new()
-	_hint.theme_type_variation = &"HintLabel"
-	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint.modulate.a = 0.0
-	column.add_child(_hint)
-	var space: Control = Control.new()
-	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_child(space)
-	column.add_child(_build_bottom())
+	var lanes: HBoxContainer = HBoxContainer.new()
+	lanes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_child(lanes)
+	var left: VBoxContainer = _lane(lanes)
+	var gap: Control = _space()
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lanes.add_child(gap)
+	var right: VBoxContainer = _lane(lanes)
+	left.add_child(_build_night())
+	left.add_child(_build_hint())
+	left.add_child(_space())
+	right.add_child(_build_purse())
+	right.add_child(_build_boss())
+	_notes = NightNotes.new()
+	right.add_child(_notes)
+	right.add_child(_space())
+	left.add_child(_build_posts())
+	right.add_child(_build_powers())
 	Events.input_device_changed.connect(_on_device_changed)
 
 
@@ -87,6 +100,7 @@ func setup(params: NightParams, night_number: int) -> void:
 	if _twist.visible:
 		_twist.text = tr(NightModifiers.name_key(params.modifier))
 	_boss.visible = false
+	_notes.clear()
 	for button: HudButton in _tower_buttons:
 		button.queue_free()
 	_tower_buttons.clear()
@@ -107,9 +121,12 @@ func setup(params: NightParams, night_number: int) -> void:
 	_pulse.visible = params.pulse_unlocked
 	_march.visible = params.tower_slots >= 2 and not params.rooted
 	_wind_angle = params.wind_angle
-	_wind.visible = params.wind_power > 0.0
+	var power: float = params.wind_power
+	if params.place == Places.BRIDGE:
+		power = maxf(power, Places.DRAUGHT)
+	_wind.visible = power > 0.0
 	_wind_label.visible = _wind.visible
-	_wind_label.text = tr("NIGHT_WIND_STRONG" if params.wind_power > 0.25 else "NIGHT_WIND")
+	_wind_label.text = tr("NIGHT_WIND_STRONG" if power > 0.25 else "NIGHT_WIND")
 	_wind.queue_redraw()
 	_shown_embers = -1
 	_shown_kills = -1
@@ -118,7 +135,9 @@ func setup(params: NightParams, night_number: int) -> void:
 
 func refresh(sim: NightSim, selected_type: int) -> void:
 	_progress = sim.progress()
-	_clock.queue_redraw()
+	if absf(_progress - _shown_progress) > 0.002:
+		_shown_progress = _progress
+		_clock.queue_redraw()
 	var embers: int = floori(sim.embers.bank + 0.5)
 	if embers != _shown_embers:
 		var grew: bool = embers > _shown_embers and _shown_embers >= 0
@@ -149,11 +168,17 @@ func refresh(sim: NightSim, selected_type: int) -> void:
 		var ready: bool = sim.towers.can_march(sim)
 		_march.fill = 1.0 - sim.towers.march_wait / NightTowers.MARCH_WAIT
 		_march.icon_color = Palette.ACCENT_BRIGHT if ready else Palette.TEXT_DIM
+	if absf(angle_difference(_wind_angle, sim.wind_angle)) > 0.02:
+		_wind_angle = sim.wind_angle
+		_wind.queue_redraw()
 	if sim.boss != null:
 		_boss.visible = sim.boss.is_awake()
-		_boss_share = sim.boss.hp / sim.boss.hp_max
-		_boss_bare = sim.boss.mood == NightBoss.Mood.BARE
-		_boss_bar.queue_redraw()
+		var share: float = snappedf(sim.boss.hp / sim.boss.hp_max, 0.004)
+		var bare: bool = sim.boss.mood == NightBoss.Mood.BARE
+		if share != _boss_share or bare != _boss_bare:
+			_boss_share = share
+			_boss_bare = bare
+			_boss_bar.queue_redraw()
 
 
 ## The player aims a march: its button stays lit until the order is given.
@@ -207,12 +232,33 @@ func set_hint(text: String) -> void:
 	if text == _hint_key:
 		return
 	_hint_key = text
-	var tween: Tween = _hint.create_tween()
+	if _hint_tween != null and _hint_tween.is_valid():
+		_hint_tween.kill()
+	_hint_tween = create_tween()
 	if text.is_empty():
-		tween.tween_property(_hint, "modulate:a", 0.0, 0.25)
+		_hint_tween.tween_property(_hint_card, "modulate:a", 0.0, 0.25)
 		return
 	_hint.text = text
-	tween.tween_property(_hint, "modulate:a", 1.0, 0.25)
+	_hint_tween.tween_property(_hint_card, "modulate:a", 1.0, 0.25)
+
+
+## An announcement in its own lane on the right. text is already translated.
+func note(text: String, strong: bool = false) -> void:
+	_notes.say(text, strong)
+
+
+func notes() -> NightNotes:
+	return _notes
+
+
+## Everything of the HUD that can be read, for the test that nothing overlaps.
+func areas() -> Array[Rect2]:
+	var found: Array[Rect2] = []
+	for part: Control in [_corners[0], _hint_card, _corners[2], _corners[1], _boss, _notes]:
+		if part.is_visible_in_tree():
+			found.append(part.get_global_rect())
+	found.append(_corners[3].get_global_rect())
+	return found
 
 
 func hint_text() -> String:
@@ -231,66 +277,89 @@ func tray_type(index: int) -> int:
 	return type
 
 
-func _build_top() -> Control:
-	var top: HBoxContainer = HBoxContainer.new()
-	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var left: PanelContainer = _panel()
-	var left_column: VBoxContainer = VBoxContainer.new()
-	left_column.add_theme_constant_override("separation", 2)
-	left.add_child(left_column)
+func _lane(parent: Control) -> VBoxContainer:
+	var lane: VBoxContainer = VBoxContainer.new()
+	lane.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lane.custom_minimum_size.x = LANE
+	lane.add_theme_constant_override("separation", 16)
+	parent.add_child(lane)
+	return lane
+
+
+func _space() -> Control:
+	var space: Control = Control.new()
+	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	space.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return space
+
+
+func _build_night() -> Control:
+	var panel: PanelContainer = _panel()
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override("separation", 2)
+	panel.add_child(column)
 	_night_label = _label(&"SubHeaderLabel")
-	left_column.add_child(_night_label)
+	column.add_child(_night_label)
 	_clock = Control.new()
 	_clock.custom_minimum_size = Vector2(300.0, 30.0)
 	_clock.draw.connect(_draw_clock)
-	left_column.add_child(_clock)
+	column.add_child(_clock)
 	_kills_label = _label(&"DimLabel")
-	left_column.add_child(_kills_label)
+	column.add_child(_kills_label)
 	_twist = _label(&"SectionLabel")
-	left_column.add_child(_twist)
+	column.add_child(_twist)
 	var wind_row: HBoxContainer = HBoxContainer.new()
 	wind_row.add_theme_constant_override("separation", 12)
-	left_column.add_child(wind_row)
+	column.add_child(wind_row)
 	_wind = Control.new()
 	_wind.custom_minimum_size = Vector2(36.0, 34.0)
 	_wind.draw.connect(_draw_wind)
 	wind_row.add_child(_wind)
 	_wind_label = _label(&"DimLabel")
 	wind_row.add_child(_wind_label)
-	_add_corner(left)
-	top.add_child(_side(left, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN))
-	var middle: PanelContainer = _panel()
-	var middle_row: HBoxContainer = HBoxContainer.new()
-	middle_row.add_theme_constant_override("separation", 10)
-	middle.add_child(middle_row)
+	_add_corner(panel)
+	return panel
+
+
+## One line of advice at a time, on a card under the night.
+func _build_hint() -> Control:
+	_hint_card = PanelContainer.new()
+	_hint_card.theme_type_variation = &"CoachPanel"
+	_hint_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hint_card.modulate.a = 0.0
+	_hint = _label(&"CoachLabel")
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_card.add_child(_hint)
+	return _hint_card
+
+
+func _build_purse() -> Control:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 12)
+	var purse: PanelContainer = _panel()
+	purse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var content: HBoxContainer = HBoxContainer.new()
+	content.add_theme_constant_override("separation", 8)
+	purse.add_child(content)
 	_embers_icon = Control.new()
-	_embers_icon.custom_minimum_size = Vector2(48.0, 48.0)
+	_embers_icon.custom_minimum_size = Vector2(36.0, 44.0)
 	_embers_icon.draw.connect(_draw_ember_icon)
-	middle_row.add_child(_embers_icon)
-	_embers_label = _label(&"ScoreLabel")
+	content.add_child(_embers_icon)
+	_embers_label = _label(&"PurseLabel")
 	_embers_label.text = "0"
-	middle_row.add_child(_embers_label)
-	var centre: VBoxContainer = VBoxContainer.new()
-	centre.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	middle.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	centre.add_child(middle)
-	centre.add_child(_build_boss())
-	_add_corner(centre)
-	top.add_child(_side(centre, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN))
-	var menu: HBoxContainer = HBoxContainer.new()
-	menu.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	menu.add_theme_constant_override("separation", 12)
+	content.add_child(_embers_label)
+	row.add_child(purse)
 	_speed = _small_button("SpeedButton", "1x")
 	_speed.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_speed.tooltip_text = "ACTION_SPEED"
 	_speed.pressed.connect(speed_pressed.emit)
-	menu.add_child(_speed)
+	row.add_child(_speed)
 	_pause = _small_button("PauseButton", "GAME_PAUSE")
 	_pause.pressed.connect(pause_pressed.emit)
-	menu.add_child(_pause)
-	_add_corner(menu)
-	top.add_child(_side(menu, Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN))
-	return top
+	row.add_child(_pause)
+	_add_corner(row)
+	return row
 
 
 func _small_button(button_name: String, text: String) -> Button:
@@ -299,25 +368,27 @@ func _small_button(button_name: String, text: String) -> Button:
 	button.theme_type_variation = &"SmallButton"
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(84.0, 64.0)
+	button.custom_minimum_size = Vector2(72.0, 64.0)
 	return button
 
 
-## Name and health of the moth under the purse.
+## Name and health of the boss.
 func _build_boss() -> Control:
-	_boss = VBoxContainer.new()
-	_boss.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_boss = _panel()
 	_boss.visible = false
-	var title: Label = Label.new()
-	title.theme_type_variation = &"SectionLabel"
-	title.text = EnemyTypes.NAME_KEYS[EnemyTypes.MOTH]
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_boss.add_child(title)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 4)
+	_boss.add_child(column)
+	_boss_name = _label(&"SectionLabel")
+	_boss_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	_boss_name.text = EnemyTypes.NAME_KEYS[EnemyTypes.MOTH]
+	column.add_child(_boss_name)
 	_boss_bar = Control.new()
-	_boss_bar.custom_minimum_size = Vector2(460.0, 22.0)
+	_boss_bar.custom_minimum_size = Vector2(0.0, 26.0)
 	_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_bar.draw.connect(_draw_boss_bar)
-	_boss.add_child(_boss_bar)
+	column.add_child(_boss_bar)
 	return _boss
 
 
@@ -326,42 +397,43 @@ func _add_corner(control: Control) -> void:
 	_corner_goal.append(1.0)
 
 
-func _build_bottom() -> Control:
-	var bottom: HBoxContainer = HBoxContainer.new()
-	bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
-	# The posts stand in the left corner: at the bottom centre they hid whatever came from
-	# below.
-	var left: VBoxContainer = VBoxContainer.new()
-	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	left.add_theme_constant_override("separation", 10)
+func _build_posts() -> Control:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	column.add_theme_constant_override("separation", 10)
+	column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	_slots_label = _label(&"AccentLabel")
-	left.add_child(_slots_label)
-	_tray = VBoxContainer.new()
+	column.add_child(_slots_label)
+	_tray = GridContainer.new()
+	_tray.columns = TRAY_COLUMNS
 	_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tray.add_theme_constant_override("separation", 10)
-	left.add_child(_tray)
-	_add_corner(left)
-	bottom.add_child(_side(left, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END))
-	var right: HBoxContainer = HBoxContainer.new()
-	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	right.add_theme_constant_override("separation", 12)
+	_tray.add_theme_constant_override("h_separation", 10)
+	_tray.add_theme_constant_override("v_separation", 10)
+	column.add_child(_tray)
+	_add_corner(column)
+	return column
+
+
+func _build_powers() -> Control:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 6)
 	_march = _power("MarchButton", "march", &"march")
 	_march.tooltip_text = "ACTION_MARCH"
 	_march.pressed.connect(march_pressed.emit)
-	right.add_child(_march)
+	row.add_child(_march)
 	_pulse = _power("PulseButton", "pulse", &"action_secondary")
 	_pulse.tooltip_text = "ACTION_ACTION_SECONDARY"
 	_pulse.pressed.connect(pulse_pressed.emit)
-	right.add_child(_pulse)
+	row.add_child(_pulse)
 	_flare = _power("FlareButton", "flame", &"flare")
 	_flare.fill = 1.0
 	_flare.button_down.connect(flare_changed.emit.bind(true))
 	_flare.button_up.connect(flare_changed.emit.bind(false))
-	right.add_child(_flare)
-	_add_corner(right)
-	bottom.add_child(_side(right, Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_END))
-	return bottom
+	row.add_child(_flare)
+	_add_corner(row)
+	return row
 
 
 func _power(button_name: String, icon: String, action: StringName) -> HudButton:
@@ -371,21 +443,6 @@ func _power(button_name: String, icon: String, action: StringName) -> HudButton:
 	button.action = action
 	button.custom_minimum_size = Vector2(120.0, 120.0)
 	return button
-
-
-## Wraps a control so three of them share a row as left, centre and right.
-func _side(control: Control, align: int, vertical: Control.SizeFlags) -> Control:
-	var holder: HBoxContainer = HBoxContainer.new()
-	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	holder.size_flags_vertical = vertical
-	match align:
-		Control.SIZE_SHRINK_CENTER:
-			holder.alignment = BoxContainer.ALIGNMENT_CENTER
-		Control.SIZE_SHRINK_END:
-			holder.alignment = BoxContainer.ALIGNMENT_END
-	holder.add_child(control)
-	return holder
 
 
 func _panel() -> PanelContainer:
@@ -405,53 +462,59 @@ func _label(variation: StringName) -> Label:
 
 ## Moon on the left, sun on the right, a wick burning down between them.
 func _draw_clock() -> void:
+	var pen: Pen = Pen.new(_clock)
 	var area: Vector2 = _clock.size
 	var from: Vector2 = Vector2(26.0, area.y * 0.5)
 	var to: Vector2 = Vector2(area.x - 26.0, area.y * 0.5)
-	_clock.draw_line(from, to, Palette.OUTLINE, 6.0, true)
+	pen.draw_line(from, to, Palette.OUTLINE, 6.0, true)
 	var now: Vector2 = from.lerp(to, _progress)
 	var color: Color = Palette.NIGHT.lerp(Palette.ACCENT, _progress)
-	_clock.draw_line(from, now, color, 6.0, true)
-	_clock.draw_circle(now, 8.0, Palette.ACCENT_BRIGHT, true, -1.0, true)
-	_clock.draw_circle(Vector2(10.0, area.y * 0.5), 9.0, Palette.NIGHT, true, -1.0, true)
-	_clock.draw_circle(
+	pen.draw_line(from, now, color, 6.0, true)
+	pen.draw_circle(now, 8.0, Palette.ACCENT_BRIGHT, true, -1.0, true)
+	pen.draw_circle(Vector2(10.0, area.y * 0.5), 9.0, Palette.NIGHT, true, -1.0, true)
+	pen.draw_circle(
 		Vector2(14.0, area.y * 0.5 - 3.0), 7.5, Palette.BACKGROUND_DEEP, true, -1.0, true
 	)
 	var sun: Color = Palette.EMBER if _last_night else Palette.ACCENT
-	NightPainter.icon(_clock, "dawn", Vector2(area.x - 10.0, area.y * 0.5 - 2.0), 24.0, sun)
+	NightPainter.icon(pen, "dawn", Vector2(area.x - 10.0, area.y * 0.5 - 2.0), 24.0, sun)
+	pen.flush()
 
 
 ## Arrow that points where the wind pushes the light.
 func _draw_wind() -> void:
+	var pen: Pen = Pen.new(_wind)
 	var middle: Vector2 = _wind.size * 0.5
 	var way: Vector2 = Vector2.RIGHT.rotated(_wind_angle)
 	var side: Vector2 = way.orthogonal()
-	_wind.draw_line(middle - way * 15.0, middle + way * 12.0, Palette.ACCENT, 4.0, true)
+	pen.draw_line(middle - way * 15.0, middle + way * 12.0, Palette.ACCENT, 4.0, true)
 	for turn: float in [-1.0, 1.0]:
 		var wing: Vector2 = middle + way * 4.0 + side * 9.0 * turn
-		_wind.draw_line(middle + way * 15.0, wing, Palette.ACCENT, 4.0, true)
+		pen.draw_line(middle + way * 15.0, wing, Palette.ACCENT, 4.0, true)
+	pen.flush()
 
 
 func _draw_boss_bar() -> void:
+	var pen: Pen = Pen.new(_boss_bar)
 	var area: Rect2 = Rect2(Vector2(0.0, 4.0), _boss_bar.size - Vector2(0.0, 8.0))
-	_boss_bar.draw_rect(area, Color(Palette.BACKGROUND_DEEP, 0.8))
+	pen.draw_rect(area, Color(Palette.BACKGROUND_DEEP, 0.8))
 	var left: Rect2 = Rect2(area.position, Vector2(area.size.x * _boss_share, area.size.y))
-	_boss_bar.draw_rect(left, Palette.EMBER if _boss_bare else Palette.NIGHT)
+	pen.draw_rect(left, Palette.EMBER if _boss_bare else Palette.NIGHT)
 	# Each fall can only take so much: the marks show the rounds that are left.
 	var mark: float = 1.0 - NightBoss.ROUND_SHARE
 	while mark > 0.0:
 		var x: float = area.size.x * mark
-		_boss_bar.draw_line(Vector2(x, 4.0), Vector2(x, area.end.y), Palette.BACKGROUND_DEEP, 3.0)
+		pen.draw_line(Vector2(x, 4.0), Vector2(x, area.end.y), Palette.BACKGROUND_DEEP, 3.0)
 		mark -= NightBoss.ROUND_SHARE
-	_boss_bar.draw_rect(area, Palette.OUTLINE_BRIGHT, false, 2.0)
+	pen.draw_rect(area, Palette.OUTLINE_BRIGHT, false, 2.0)
+	pen.flush()
 
 
 func _draw_ember_icon() -> void:
+	var pen: Pen = Pen.new(_embers_icon)
 	var middle: Vector2 = _embers_icon.size * 0.5
-	NightPainter.icon(_embers_icon, "ember", middle, 44.0, Palette.EMBER)
-	NightPainter.icon(
-		_embers_icon, "ember", middle + Vector2(0.0, -1.0), 30.0, Palette.ACCENT_BRIGHT
-	)
+	NightPainter.icon(pen, "ember", middle, 40.0, Palette.EMBER)
+	NightPainter.icon(pen, "ember", middle + Vector2(0.0, -1.0), 27.0, Palette.ACCENT_BRIGHT)
+	pen.flush()
 
 
 func _on_tower_pressed(type: int) -> void:

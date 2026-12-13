@@ -126,13 +126,15 @@ func _draw_night(line: Control) -> void:
 	var from: Vector2 = Vector2(34.0, middle)
 	var to: Vector2 = Vector2(line.size.x - 40.0, middle)
 	var now: Vector2 = from.lerp(to, clampf(result.held, 0.0, 1.0))
-	line.draw_line(from, to, Palette.OUTLINE, 8.0, true)
-	line.draw_line(from, now, Palette.NIGHT.lerp(Palette.ACCENT, result.held), 8.0, true)
-	line.draw_circle(now, 10.0, Palette.ACCENT_BRIGHT, true, -1.0, true)
-	line.draw_circle(Vector2(14.0, middle), 12.0, Palette.NIGHT, true, -1.0, true)
-	line.draw_circle(Vector2(19.0, middle - 4.0), 10.0, Palette.SURFACE, true, -1.0, true)
+	var pen: Pen = Pen.new(line)
+	pen.draw_line(from, to, Palette.OUTLINE, 8.0, true)
+	pen.draw_line(from, now, Palette.NIGHT.lerp(Palette.ACCENT, result.held), 8.0, true)
+	pen.draw_circle(now, 10.0, Palette.ACCENT_BRIGHT, true, -1.0, true)
+	pen.draw_circle(Vector2(14.0, middle), 12.0, Palette.NIGHT, true, -1.0, true)
+	pen.draw_circle(Vector2(19.0, middle - 4.0), 10.0, Palette.SURFACE, true, -1.0, true)
 	var sun: Color = Palette.ACCENT if result.survived else Palette.OUTLINE_BRIGHT
-	NightPainter.icon(line, "dawn", Vector2(line.size.x - 16.0, middle - 3.0), 32.0, sun)
+	NightPainter.icon(pen, "dawn", Vector2(line.size.x - 16.0, middle - 3.0), 32.0, sun)
+	pen.flush()
 
 
 ## A label with text that is already translated.

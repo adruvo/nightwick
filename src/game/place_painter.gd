@@ -39,7 +39,7 @@ static func dress(target: ShaderMaterial, place: int) -> void:
 
 ## Everything that stands in the place. day is the sunrise, 0 to 1.
 static func draw(
-	ci: CanvasItem, terrain: Terrain, light: float, time: float, day: float, still: bool
+	ci: Pen, terrain: Terrain, light: float, time: float, day: float, still: bool
 ) -> void:
 	for index: int in terrain.stones.size():
 		var stone: Vector3 = terrain.stones[index]
@@ -48,7 +48,7 @@ static func draw(
 		_stone(ci, stone, index, light, heat, time, day)
 	if not terrain.pools.is_empty():
 		for index: int in terrain.pools.size():
-			_reeds(ci, terrain.pools[index], index, light, 0.0 if still else time, day)
+			_reeds(ci, terrain.pools[index], index, light, 0.0 if still else 2.5, day)
 	if terrain.is_bridge:
 		_rails(ci, light, day)
 
@@ -60,7 +60,7 @@ static func _shade(at: Vector2, light: float, day: float) -> float:
 
 
 static func _stone(
-	ci: CanvasItem, stone: Vector3, index: int, light: float, heat: float, time: float, day: float
+	ci: Pen, stone: Vector3, index: int, light: float, heat: float, time: float, day: float
 ) -> void:
 	var at: Vector2 = Vector2(stone.x, stone.y)
 	var r: float = stone.z
@@ -111,7 +111,7 @@ static func _stone(
 
 
 static func _reeds(
-	ci: CanvasItem, pool: Vector3, seed_value: int, light: float, time: float, day: float
+	ci: Pen, pool: Vector3, seed_value: int, light: float, air: float, day: float
 ) -> void:
 	for index: int in 22:
 		var roll: float = fposmod(sin(float(index * 37 + seed_value * 101)) * 4375.5, 1.0)
@@ -126,17 +126,17 @@ static func _reeds(
 		)
 		var lit: float = _shade(foot, light, day)
 		var tint: Color = Color("1b2c2a").lerp(Color("a99a4c"), lit * 0.8)
-		var sway: float = sin(time * 1.3 + float(index)) * 2.5
 		for blade: int in 3:
 			var off: float = (float(blade) - 1.0) * 4.5
-			var tip: Vector2 = foot + Vector2(off * 1.8 + sway, -20.0 - roll * 16.0 + absf(off))
-			ci.draw_line(foot + Vector2(off * 0.4, 0.0), tip, tint, 1.8, true)
+			var tip: Vector2 = foot + Vector2(off * 1.8, -20.0 - roll * 16.0 + absf(off))
+			ci.draw_reed(foot + Vector2(off * 0.4, 0.0), tip, tint, 1.8, 0.0, air, float(index))
 			if blade == 1:
-				ci.draw_line(tip, tip + Vector2(0.4, 8.0), Color("3d2418").lerp(tint, 0.35), 4.2)
+				var cattail: Color = Color("3d2418").lerp(tint, 0.35)
+				ci.draw_reed(tip, tip + Vector2(0.4, 8.0), cattail, 4.2, air, air, float(index))
 
 
 static func _lily(
-	ci: CanvasItem, pool: Vector3, angle: float, roll: float, light: float, day: float
+	ci: Pen, pool: Vector3, angle: float, roll: float, light: float, day: float
 ) -> void:
 	var at: Vector2 = (
 		Vector2(pool.x, pool.y) + Vector2.RIGHT.rotated(angle) * pool.z * (0.35 + 0.45 * roll)
@@ -152,7 +152,7 @@ static func _lily(
 	ci.draw_set_transform(Vector2.ZERO)
 
 
-static func _rails(ci: CanvasItem, light: float, day: float) -> void:
+static func _rails(ci: Pen, light: float, day: float) -> void:
 	for side: float in [-1.0, 1.0]:
 		var y: float = side * (Places.DECK_HALF - 3.0)
 		var x: float = -690.0

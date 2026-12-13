@@ -17,6 +17,8 @@ const CIRCLE_SPEED: float = 0.34
 ## It circles this far out and falls this deep into the light when the shroud is gone.
 const CIRCLE_AT: float = 1.12
 const BARE_AT: float = 0.8
+## Never further out, so on every screen it stays between the lanes of the HUD.
+const FARTHEST: float = 330.0
 ## It may not lose more than this share of its health in one fall, so the fight has at
 ## least three rounds and every round asks for the flare again.
 const ROUND_SHARE: float = 0.36
@@ -97,7 +99,8 @@ func _wake(sim: NightSim) -> void:
 	if mood == Mood.ASLEEP:
 		hp_max = EnemyTypes.HP[EnemyTypes.MOTH] * sim.params.hp_scale()
 		hp = hp_max * (1.0 - sim.params.boss_wounds)
-		angle = sim.director.front_angle + PI * 0.5
+		# From above or from below, the sides of the screen belong to the HUD.
+		angle = PI * 0.5 if sim.director.front_angle < PI else PI * 1.5
 		_distance = sim.spawn_radius * 0.8
 		mood = Mood.CIRCLE
 	var at: Vector2 = position()
@@ -137,7 +140,7 @@ func _circle(sim: NightSim) -> void:
 	if sim.flaring:
 		# The cone must be able to reach it, so it does not flee from its own light.
 		wanted = minf(wanted, sim.light * 1.4)
-	_distance = move_toward(_distance, wanted, 120.0 * sim.dt)
+	_distance = move_toward(_distance, minf(wanted, FARTHEST), 120.0 * sim.dt)
 	_call_in -= sim.dt
 	if _call_in <= 0.0:
 		_call_in = CALL_EVERY
@@ -178,7 +181,7 @@ func _back_to_circle(sim: NightSim) -> void:
 	_turn = -_turn
 	# It opens its wings on another side, never where the flare already points.
 	angle = fposmod(angle + sim.rng.range_float(1.6, 3.2) * _turn, TAU)
-	_distance = sim.light * CIRCLE_AT + 160.0
+	_distance = minf(sim.light * CIRCLE_AT + 160.0, FARTHEST)
 
 
 func _write(sim: NightSim) -> void:

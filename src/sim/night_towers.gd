@@ -22,6 +22,8 @@ const GUARD_FROM: int = 3
 const WARM_REACH: float = 125.0
 const WARM_HASTE: float = 0.4
 const WARM_MOST: int = 2
+## The draught of the gorge fans every post that stands at the end it blows to.
+const DRAUGHT_HASTE: float = 1.2
 ## Sparks jump this far.
 const JUMP_REACH: float = 95.0
 const JUMP_SHARE: float = 1.0
@@ -310,7 +312,16 @@ func position(index: int) -> Vector2:
 
 
 func reach(sim: NightSim, index: int) -> float:
-	return TowerTypes.RANGE[type[index]] * sim.params.range_mult
+	var far: float = reach_of(sim, type[index])
+	if rush[index] > 0.0 and sim.params.march_haste > 0.0:
+		# With the oath of the march a post that just moved looks over the mist.
+		far /= sim.terrain.sight
+	return far
+
+
+## Reach of a kind of post on this ground.
+static func reach_of(sim: NightSim, tower_type: int) -> float:
+	return TowerTypes.RANGE[tower_type] * sim.params.range_mult * sim.terrain.sight
 
 
 ## Layout as x, y, type triples, for the save file.
@@ -346,6 +357,8 @@ func step(sim: NightSim) -> void:
 			rush[index] -= dt
 			haste += MARCH_RUSH
 		haste += float(warm[index]) * WARM_HASTE
+		if sim.terrain.draught > 0.0 and sim.base_at(atan2(y[index], x[index])) > 1.0:
+			haste += DRAUGHT_HASTE
 		if sim.flaring:
 			var glare: float = sim.flare_at(atan2(y[index], x[index]))
 			haste += sim.params.flare_power * NightSim.FLARE_HASTE * glare
@@ -403,25 +416,31 @@ func _target(sim: NightSim, index: int, mode: int) -> int:
 	var own_squared: float = range_squared * sim.params.own_light * sim.params.own_light
 	var best: int = -1
 	var best_score: float = INF
+	var hps: PackedFloat32Array = sim.e_hp
+	var lits: PackedByteArray = sim.e_lit
+	var dists: PackedFloat32Array = sim.e_dist
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var types: PackedInt32Array = sim.e_type
 	for enemy: int in sim.e_count:
-		if sim.e_hp[enemy] <= 0.0:
+		if hps[enemy] <= 0.0:
 			continue
-		if sim.e_lit[enemy] == 0 and own_squared <= 0.0:
+		if lits[enemy] == 0 and own_squared <= 0.0:
 			continue
-		var to_lantern: float = sim.e_dist[enemy]
-		var dx: float = sim.e_x[enemy] - tower_x
-		var dy: float = sim.e_y[enemy] - tower_y
+		var to_lantern: float = dists[enemy]
+		var dx: float = xs[enemy] - tower_x
+		var dy: float = ys[enemy] - tower_y
 		var squared: float = dx * dx + dy * dy
-		if squared > range_squared or (sim.e_lit[enemy] == 0 and squared > own_squared):
+		if squared > range_squared or (lits[enemy] == 0 and squared > own_squared):
 			continue
-		if sim.e_lit[enemy] == 0 and sim.e_type[enemy] == EnemyTypes.MOTH:
+		if lits[enemy] == 0 and types[enemy] == EnemyTypes.MOTH:
 			continue
 		var score: float = to_lantern
 		if mode == 1:
 			score = squared
 		elif mode == 2:
 			score = -to_lantern
-		if sim.e_type[enemy] == EnemyTypes.MOTH:
+		if types[enemy] == EnemyTypes.MOTH:
 			# It is bare for a few seconds only: every post in reach turns to it.
 			score = -INF
 		if score < best_score or best < 0:
@@ -453,13 +472,17 @@ func _jump(sim: NightSim, first: int, from: int, amount: float) -> int:
 	var best_squared: float = JUMP_REACH * JUMP_REACH
 	var from_x: float = sim.e_x[from]
 	var from_y: float = sim.e_y[from]
+	var hps: PackedFloat32Array = sim.e_hp
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var types: PackedInt32Array = sim.e_type
 	for enemy: int in sim.e_count:
-		if enemy == from or enemy == first or sim.e_hp[enemy] <= 0.0:
+		if enemy == from or enemy == first or hps[enemy] <= 0.0:
 			continue
-		var dx: float = sim.e_x[enemy] - from_x
-		var dy: float = sim.e_y[enemy] - from_y
+		var dx: float = xs[enemy] - from_x
+		var dy: float = ys[enemy] - from_y
 		var squared: float = dx * dx + dy * dy
-		if squared < best_squared and sim.e_type[enemy] != EnemyTypes.MOTH:
+		if squared < best_squared and types[enemy] != EnemyTypes.MOTH:
 			best = enemy
 			best_squared = squared
 	if best < 0:
@@ -477,11 +500,14 @@ func _fire_bell(sim: NightSim, index: int) -> bool:
 	var tower_y: float = y[index]
 	var range_squared: float = reach(sim, index) ** 2
 	var slowed: int = 0
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var slows: PackedFloat32Array = sim.e_slow
 	for enemy: int in sim.e_count:
-		var dx: float = sim.e_x[enemy] - tower_x
-		var dy: float = sim.e_y[enemy] - tower_y
+		var dx: float = xs[enemy] - tower_x
+		var dy: float = ys[enemy] - tower_y
 		if dx * dx + dy * dy <= range_squared:
-			sim.e_slow[enemy] = TowerTypes.BELL_SECONDS
+			slows[enemy] = TowerTypes.BELL_SECONDS
 			slowed += 1
 	return slowed > 0
 
@@ -503,16 +529,20 @@ func _fire_beam(sim: NightSim, index: int) -> bool:
 	aim_x[index] = tower_x + dx * range_now
 	aim_y[index] = tower_y + dy * range_now
 	var amount: float = TowerTypes.DAMAGE[TowerTypes.BEAM] * sim.params.damage_mult
+	var lits: PackedByteArray = sim.e_lit
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var types: PackedInt32Array = sim.e_type
 	for enemy: int in sim.e_count:
-		if sim.e_lit[enemy] == 0:
+		if lits[enemy] == 0:
 			continue
-		var ex: float = sim.e_x[enemy] - tower_x
-		var ey: float = sim.e_y[enemy] - tower_y
+		var ex: float = xs[enemy] - tower_x
+		var ey: float = ys[enemy] - tower_y
 		var along: float = ex * dx + ey * dy
 		if along < 0.0 or along > range_now:
 			continue
 		var across: float = absf(ex * dy - ey * dx)
-		if across <= TowerTypes.BEAM_WIDTH + EnemyTypes.RADIUS[sim.e_type[enemy]] * 0.5:
+		if across <= TowerTypes.BEAM_WIDTH + EnemyTypes.RADIUS[types[enemy]] * 0.5:
 			sim.damage(enemy, amount)
 	return true
 
@@ -559,8 +589,10 @@ func _blast(sim: NightSim, at_x: float, at_y: float) -> void:
 	ev_blasts.append(at_y)
 	var amount: float = TowerTypes.DAMAGE[TowerTypes.MORTAR] * sim.params.damage_mult
 	var blast_squared: float = TowerTypes.MORTAR_BLAST * TowerTypes.MORTAR_BLAST
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
 	for enemy: int in sim.e_count:
-		var dx: float = sim.e_x[enemy] - at_x
-		var dy: float = sim.e_y[enemy] - at_y
+		var dx: float = xs[enemy] - at_x
+		var dy: float = ys[enemy] - at_y
 		if dx * dx + dy * dy <= blast_squared:
 			sim.damage(enemy, amount)

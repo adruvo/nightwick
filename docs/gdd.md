@@ -68,8 +68,8 @@ own way, so the tree grows over the whole road and the habits of the last place 
 | Place | Terrain and rule | Last night | Starts at depth |
 | --- | --- | --- | --- |
 | The Standing Stones | Four stones throw shadows: a post behind one sleeps and the horde walks around it. A flare held on a stone for 0.7 s kindles it: it shines for 14 s and lights its own shadow | the great wave | 0 |
-| The Mirror Fen | Pools carry the light 32 percent further and slow whoever wades to 62 percent, but no post can stand in them. A flare at a pool is thrown back to the opposite side at 65 percent | the Shroudmoth | 5 |
-| The Broken Bridge | A deck over a gorge with two ends. The horde may come from either, with a quarter of it on the other end. A backdraft throws whoever stands on the loose planks into the gorge | the great wave | 9 |
+| The Mirror Fen | Pools carry the light 32 percent further and slow whoever wades to 62 percent, but no post can stand in them. A flare at a pool is thrown back to the opposite side at 65 percent. Posts see 23 percent less far in the mist, so they have to be where the horde is | the Shroudmoth | 5 |
+| The Broken Bridge | A deck over a gorge with two ends. The horde may come from either, with a quarter of it on the other end. A backdraft throws whoever stands on the loose planks into the gorge. The horde drags the air along: the light leans 46 percent towards the end that is pressed harder and leaves the other end dark | the great wave | 9 |
 
 The demo holds the first two places. The third waits behind a gate: wishlist in the demo, the
 single unlock on mobile.
@@ -117,21 +117,31 @@ per night in the bot runs: right, and a chore. What was chosen:
   that never moves held the night as well as posts that were walked around.
 - **The eyes** open 4 s ahead of the turn, 7 s with the node Night Watch. The node Drill makes a
   march free and quick to set up.
-- **Nobody is forced.** With the Oath of the Flame the lantern does the work and a static
-  ring nearly keeps up.
+- **Every oath and every place asks for it.** The burning cone of the Oath of the Flame is fed
+  by the posts that stand in it, with the square of their number: alone it hardly hurts. In
+  the fen posts see less far, and with the Oath of the March a post that just moved looks over
+  the mist. On the bridge the light goes to the end that is pressed, and posts in the dark sleep.
 
 Rejected: an automatic march (it plays itself) and a slower front (then nothing happens).
 
-Nights survived with the same tree by three kinds of hands, stones and fen, 6 seeds:
+Nights survived with the same tree by three kinds of hands, 3 seeds (2026-12-14,
+`tools\balance.cmd duel 3`). The test asks for more than two to one for every oath over the
+journey and in every place over the oaths:
 
-| Oath | Nights | Static ring | One by one | March | Orders per night, one by one and march |
+| Oath | Place | Nights | Static ring | One by one | March |
 | --- | --- | --- | --- | --- | --- |
-| Flame | 166 | 71 | 89 | 95 | 33 and 23 |
-| March | 149 | 11 | 84 | 76 | 32 and 23 |
-| Ash | 186 | 29 | 82 | 98 | 27 and 24 |
+| Flame | Stones | 67 | 7 | 30 | 23 |
+| Flame | Fen | 34 | 8 | 15 | 19 |
+| Flame | Bridge | 21 | 0 | 10 | 18 |
+| March | Stones | 51 | 2 | 32 | 22 |
+| March | Fen | 29 | 0 | 12 | 18 |
+| March | Bridge | 24 | 0 | 14 | 20 |
+| Ash | Stones | 64 | 4 | 32 | 22 |
+| Ash | Fen | 25 | 0 | 7 | 20 |
+| Ash | Bridge | 27 | 0 | 8 | 18 |
 
-On the bridge it is different: holding both ends with two warm groups works as well as
-moving. That is the answer to that place, and a weak spot if it should ask for more.
+One by one costs 8 to 50 orders a night, marching 11 to 32. The closest call is the flame in
+the fen, one by one, with 1.9 to 1.
 
 ## Light and placement: the four pressures
 
@@ -210,22 +220,22 @@ player likes. Trying another oath costs nothing.
 
 The bot plays whole journeys on fixed seeds with each oath. It is a plain player: posts
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
-first and then the cheapest node. Minutes of night time per place, 6 seeds (2026-12-13):
+first and then the cheapest node. Minutes of night time per place, 3 seeds (2026-12-14):
 
 | Build | Standing Stones | Mirror Fen | Broken Bridge |
 | --- | --- | --- | --- |
-| Flame | 20.1 | 9.6 | 11.0 |
-| March | 17.0 | 11.5 | 12.5 |
-| Ash | 19.8 | 10.3 | 12.0 |
-| Slowest against fastest (limit 1.5) | 1.18 | 1.20 | 1.14 |
+| Flame | 23.0 | 15.4 | 11.1 |
+| March | 16.7 | 13.2 | 12.4 |
+| Ash | 20.6 | 11.9 | 12.9 |
+| Slowest against fastest (limit 1.5) | 1.38 | 1.29 | 1.16 |
 
-A journey is 25 to 48 nights and about 41 minutes of night time, without the time spent in
+A journey is 25 to 48 nights and about 46 minutes of night time, without the time spent in
 the tree and on the map. Night 1 is lost after about 30 seconds with 24 to 27 embers (the
 first node costs 8), the first survived night is night 3 or 4 after 109 to 150 seconds of
 play, the largest horde on screen is about 1400 to 1900 nightmares.
 
-The goal for moving posts is at least two to one against a static ring for the march and the
-ash, and not worse than the ring for the flame.
+Moving posts must win at least twice as many nights as a static ring, with every oath and in
+every place.
 
 ## Onboarding
 
