@@ -23,6 +23,8 @@ var _frame_usec: PackedInt64Array = PackedInt64Array()
 var _last_usec: int = 0
 var _sim_usec: int = 0
 var _sim_steps: int = 0
+var _gpu_ms: float = 0.0
+var _draw_ms: float = 0.0
 
 
 func _ready() -> void:
@@ -60,6 +62,7 @@ func _ready() -> void:
 	_view.frame_light(params.light_radius)
 	_refill()
 	_last_usec = Time.get_ticks_usec()
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
 func _process(delta: float) -> void:
@@ -75,6 +78,9 @@ func _process(delta: float) -> void:
 	_frame += 1
 	if _frame > WARMUP_FRAMES:
 		_frame_usec.append(now - _last_usec)
+		var screen: RID = get_viewport().get_viewport_rid()
+		_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(screen)
+		_draw_ms += RenderingServer.viewport_get_measured_render_time_cpu(screen)
 	_last_usec = now
 	if _frame >= WARMUP_FRAMES + MEASURED_FRAMES:
 		_report()
@@ -114,6 +120,8 @@ func _report() -> void:
 	)
 	print("BENCH sim step ms: avg=%.3f" % (float(_sim_usec) / float(_sim_steps) / 1000.0))
 	print("BENCH frame ms: avg=%.3f p95=%.3f max=%.3f" % [average_ms, p95 / 1000.0, worst / 1000.0])
+	var frames: float = float(_frame_usec.size())
+	print("BENCH render ms: gpu=%.3f cpu=%.3f" % [_gpu_ms / frames, _draw_ms / frames])
 	print("BENCH avg fps: %.1f" % (1000.0 / maxf(average_ms, 0.001)))
 	print(
 		(

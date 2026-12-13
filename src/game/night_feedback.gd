@@ -94,7 +94,7 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		Audio.play_sfx(&"kill_gloom")
 		_shake.add_trauma(0.3)
 		_view.pop_text(
-			_view.tr("NIGHT_MOTH_BARE"), sim.boss.position(), Palette.ACCENT_BRIGHT, true
+			_view.tr("NIGHT_MOTH_BARE"), sim.boss.position() * 0.55, Palette.ACCENT_BRIGHT, true
 		)
 
 
