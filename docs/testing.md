@@ -80,10 +80,12 @@ test/fixtures/       saves/v1.json ... one file per save version, broken files, 
 
 ### Balance and sound
 
-- `balance_test.gd` plays 8 campaigns with the moving bot (dawn in 15 to 45 minutes, first
-  survived night 2 to 6) and lets a static ring play the very same nights with the same
-  tree: moving posts must survive at least twice as many. The printed lines are the numbers
-  in `docs/gdd.md`.
+- `balance_test.gd` plays the whole journey with each of the three oaths on two seeds: every
+  dawn inside its time, no build more than 1.5 times slower than another in any place. Then it
+  plays the same nights with three kinds of hands: posts that move must win at least twice as
+  many nights as a static ring with the march and the ash, and more with the flame. Every run
+  has its own thread; the suite takes two to three minutes. The numbers in `docs/gdd.md` come
+  from six seeds: `tools\balance.cmd flame 6`, `tools\balance.cmd duel 6 1 ash`.
 - `night_sound_test.gd` measures the generated samples: peak (no clipping), loudness, silent
   start and end, the seam of the loops, and that frequent sounds are quieter than rare ones.
 
@@ -120,6 +122,8 @@ a floor, not a proof: it shows that a test exists, not that the test is good.
 ```
 tools\autoplay.cmd                 1920x1080, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800        Steam Deck size
+tools\autoplay.cmd places [WxH]    every place: night, march, twist, last night, dawn, map
+tools\autoplay.cmd flash           flashes measured with the no-flash mode off and on
 tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
 
@@ -127,13 +131,25 @@ tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\scree
 real key and gamepad events, checks the expected screen after each step and saves a PNG
 with `get_viewport().get_texture().get_image()` after `RenderingServer.frame_post_draw`.
 It needs a real window (not `--headless`). It uses its own settings and save files. Exit
-code 0 and the line `AUTOPLAY OK` mean every step saw the screen it expected.
+code 0 and the line `AUTOPLAY OK` mean every step saw the screen it expected and no script
+error was printed on the way.
 
 The screenshots are for looking at. After any visible change open them and check: nothing
 clipped or overlapping at 1280x800, focus ring visible, text readable, hints match the
 device. `out/` is ignored by git and by Godot (`out/.gdignore`).
 
-To cover a new screen add steps to `_smoke()` or a new scenario function.
+To cover a new screen add steps to `_smoke()` in `tools/autoplay.gd` or to
+`tools/autoplay_places.gd`. The helpers are in `tools/autoplay_hands.gd`.
+
+### Flashes
+
+`tools\autoplay.cmd flash` plays the same night twice at a fixed 60 frames per second with
+flares, backdrafts, hits and a dawn, and measures every captured frame on a grid. A flash is a
+pair of opposite changes of at least 10 percent of the full luminance with the darker side
+below 0.8 (the definition of WCAG 2.3.1). Measured 2026-12-13 over 682 frames: with the mode
+off 2.4 percent of the picture flashes more than three times a second; with it on 0.0 percent,
+and no cell changes faster than 0.53 per second during flares and the dawn. Opening a screen
+is the one quick change that is allowed (4.5 per second, once).
 
 ## Performance bench
 
@@ -141,12 +157,23 @@ To cover a new screen add steps to `_smoke()` or a new scenario function.
 tools\bench.cmd 3000
 ```
 
-`tools/bench.gd` runs the real hot path: one night with N nightmares kept alive, five
-posts firing, embers flying, everything drawn, vsync off. It prints the average, p95 and
-worst frame time, the time of one sim step and the draw calls. Measured on the development
-machine at 1920x1080 with 3000 nightmares (about eight times the largest horde of the
-slice): average 1.8 ms, p95 3.4 ms, worst 8.4 ms per frame, 2.3 ms per sim step (60 steps
-per second, so most frames have none), 57 draw calls. The budget for 60 fps is 16.6 ms.
+`tools/bench.gd` runs the real hot path: one night with N nightmares kept alive, five posts
+firing, embers flying, everything drawn, vsync off. It prints the average, p95 and worst frame
+time, the time of one sim step, the processor and GPU time of drawing and the draw calls. A
+second and third argument choose the place and the ground: `tools\bench.cmd 3000 fen lite`.
+
+Measured 2026-12-13 at 1920x1080 with 3000 nightmares (the largest horde of a bot journey is
+about 1900) on a Ryzen 3700X and an RTX 3070 Ti that were busy with other work:
+
+| Place | Frame avg | p95 | Sim step | GPU |
+| --- | --- | --- | --- | --- |
+| Stones | 8.0 ms | 15.8 ms | 8.5 ms | 1.3 ms |
+| Fen | 5.5 ms | 10.0 ms | 5.5 ms | 1.4 ms |
+| Bridge | 6.1 ms | 12.2 ms | 5.7 ms | 1.0 ms |
+
+The budget for 60 fps is 16.6 ms. With an almost empty field the ground is most of the GPU
+time and the lite version saves 20 percent of it in the stones (0.42 to 0.34 ms), 47 percent in
+the fen (0.46 to 0.24 ms) and 35 percent on the bridge (0.40 to 0.26 ms).
 
 ## CI
 

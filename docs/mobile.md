@@ -42,6 +42,19 @@ UI and `--safe-area=0,90,0,40` pretends a notch (left, top, right, bottom in pix
 The Gradle project in `android/` is generated and not in git. Minimum SDK 24, target 36:
 Google Play asks for 36 in new apps and updates since 2026-08-31.
 
+## The ground on phones
+
+Phones use the lite ground (`src/game/shaders/ground_lite.gdshader`): the bare ground of a
+place is painted into a texture once, and the noise comes from a texture too. The light, its
+edge and the shadows are the same code as on the desktop. The setting "Light quality" overrides
+it. On a desktop GPU it saves 20 to 47 percent of the GPU time, see `docs/testing.md`.
+
+On the Android emulator (API 36, 2400x1080, menu night, 2026-12-13) both grounds ran at 22 to 26
+frames per second once the system had settled, and a quarter of the pixels changed nothing:
+the GL thread used a whole core, so the 110 to 170 draw calls are the limit there, not the
+light. Right after a boot the same build shows 10 to 17. Wait a minute before measuring. A
+real phone is still to be measured.
+
 ## Android signing
 
 No key is in the repository and none was made for this game. The build reads the standard

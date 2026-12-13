@@ -12,7 +12,11 @@ landscape touch later. English and Slovak.
 
 ![The Ember Tree](docs/screenshots/tree.png)
 
-Status: first playable vertical slice. See [docs/gdd.md](docs/gdd.md) for the design and
+![The Broken Bridge](docs/screenshots/bridge.png)
+
+![The road](docs/screenshots/map.png)
+
+Status: three of eight planned places are playable. See [docs/gdd.md](docs/gdd.md) for the design and
 [docs/plan.md](docs/plan.md) for what is done and what comes next.
 
 ## The loop
@@ -22,10 +26,11 @@ Status: first playable vertical slice. See [docs/gdd.md](docs/gdd.md) for the de
    light and light-eaters bite wedges out of it. Point and hold the flare to throw the light
    where you need it, tap the backdraft to throw the horde back, sweep the embers that fall.
 2. The night ends when the flame dies or the morning comes. Embers are kept either way.
-3. Spend embers in the Ember Tree: 37 nodes in the slice (new post types, light radius,
-   flame, oil, backdraft, auto-collect, more posts, louder nights that pay more).
-4. Light the First Dawn node and survive one last, long night. The sun rises: that is the
-   end of the demo. The full game goes on into the deep night.
+3. Spend embers in the Ember Tree: 50 nodes, three oaths that change how you play, and every
+   node can be put out again for a full refund.
+4. A night you have tried before comes back changed: choose one of two twists for more embers.
+5. Survive the last night of a place and its sun rises. The road leads on: standing stones that
+   throw shadows, a fen whose water carries the light, a broken bridge with two ends.
 
 ## Controls
 
@@ -35,6 +40,8 @@ Status: first playable vertical slice. See [docs/gdd.md](docs/gdd.md) for the de
 | Choose post type | `1`-`4`, `Tab`, `Shift` | `RB` / `LB` | tap the tray |
 | Flare | point and hold `Space` or right mouse | hold `RT` or `Y` | hold the flame button |
 | Backdraft | `Q` | `X` | tap the ring button |
+| March all posts | hold `R`, point, let go | hold `LT`, point, let go | tap the arrows, then a side |
+| Speed 1x or 2x | `F` | press the right stick | tap the speed button |
 | Sweep embers | move the pointer over them | left stick | drag |
 | Pause | `Esc` | `Start` | pause button |
 
@@ -56,6 +63,9 @@ tools\run_tests.cmd --headless    all tests (exit code 0 = green)
 tools\coverage_report.cmd         every non-view class has a test
 tools\autoplay.cmd                scripted playtest, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800       the same at Steam Deck size
+tools\autoplay.cmd places         every place, its last night, its dawn and the map
+tools\autoplay.cmd flash          measures flashes with the no-flash mode off and on
+tools\balance.cmd flame 6         bot journeys with one build, minutes per place
 tools\bench.cmd 3000              a night with 3000 nightmares, frame times
 tools\android.cmd debug           Android debug APK, then: tools\android.cmd run
 tools\export.cmd                  Windows + Linux builds in build\
@@ -70,7 +80,7 @@ repository root.
 ## Documentation
 
 - [docs/gdd.md](docs/gdd.md): game design, numbers, demo and full game
-- [docs/plan.md](docs/plan.md): state of the slice, known weak spots, road to 1.0
+- [docs/plan.md](docs/plan.md): state, known weak spots, road to 1.0
 - [docs/architecture.md](docs/architecture.md): layers, rules, how the pieces connect
 - [docs/testing.md](docs/testing.md): tests, lint, visual playtest, bench, CI
 - [docs/release.md](docs/release.md): Steam demo and DLC, SteamPipe, what needs the

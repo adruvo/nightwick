@@ -41,22 +41,34 @@ tests run thousands of ticks in milliseconds.
   saved state: embers, lit nodes, depth, records, post layout) builds it from
   `SkillTree`, and takes the `NightResult` back.
 - `NightSim` is one night: lantern, light, oil, nightmares in packed arrays with
-  swap-remove. The edge of the light is 32 directions (`shape_at`, `light_towards`) made of
-  wind, Gloom wedges and the flare cone; the shaders get the same 32 numbers, so what the
-  player sees is what the rules use. Its helpers take the sim as an argument:
+  swap-remove. The edge of the light is 64 directions (`shape_at`, `light_towards`) made of
+  wind, terrain, Gloom wedges and the flare cone; the shaders get the same 64 numbers, so what
+  the player sees is what the rules use. Its helpers take the sim as an argument:
   `SpawnDirector` (rate, the front and its turns, surges, the last wave), `NightTowers`
-  (posts and shells), `NightEmbers`. After every `step()` the
+  (posts, shells, warmth, the march), `NightEmbers`, `Terrain` (shadows, kindled stones, water,
+  the bridge), `NightBoss` (the Shroudmoth) and `EnemyGrid` (neighbours without a full search). After every `step()` the
   `ev_*` fields say what happened in that tick; the view reads them and never decides.
-- `BotPlayer` plays a night through the same `NightInput` a person gives, with posts that
-  follow the horde (`MOVING`) or a fixed ring (`STATIC`, only for the balance test). It
+- `Progress` keeps depth, tries, dawn and post layout per place, `travel` changes the place,
+  `unlight` refunds a node. `NightModifiers` are the twists: `Progress.choices` offers two,
+  `build_params` puts the chosen one into `NightParams`.
+- `BotPlayer` plays a night through the same `NightInput` a person gives, with posts moved one
+  by one (`MOVING`), together (`MARCHING`) or never (`STATIC`). `JourneyRun` plays a whole
+  journey with one oath, `StyleDuel` the same nights with all three kinds of hands. It
   drives the balance test, the autoplay, the bench and the night behind the main menu.
 - `NightMix` decides how loud the three loops are and how high an ember chain climbs;
   `Audio` only plays what it says. `NightSigns` draws the warnings in the dark.
-- `src/game/game.gd` is the only controller: night -> ending -> summary -> tree -> night,
-  or the end screen after the last night. `NightView` draws the world (ground shader, one
+- `src/game/game.gd` is the only controller: night -> ending -> summary -> tree -> twist
+  cards -> night, or the end screen and the journey map after the last night. `NightView` draws the world (ground shader, one
   MultiMesh for nightmares, one for embers, one for effects), `NightHud`, `TreeScreen`,
-  `SummaryPanel` and `EndScreen` are plain Controls built in code.
-- Data tables: `src/data/enemy_types.gd`, `tower_types.gd`, `skill_tree.gd`.
+  `JourneyScreen`, `TwistPanel`, `SummaryPanel` and `EndScreen` are plain Controls built in code.
+- `GroundLayer` draws the lit ground. The full shader computes every stone per pixel; the lite
+  one bakes the bare ground of a place into a texture once and only lights it. Both include
+  the same light code. `Settings.wants_cheap_light()` decides: phones by default.
+- `FlashGuard` is the no-flash mode: a layer over everything that keeps the last picture and
+  lets the new one in only as fast as the limit allows. `FlashMeter` measures captured frames.
+  Code that opens a full screen calls `FlashGuard.screen_changes()` (`UiOverlay` does it).
+- Data tables: `src/data/places.gd`, `night_modifiers.gd`, `enemy_types.gd`, `tower_types.gd`,
+  `skill_tree.gd`.
 
 ## Autoloads
 
@@ -163,5 +175,5 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 ## Dev tools
 
 `DevTools` reads arguments after `--` and attaches a tool node from `tools/`:
-`--autoplay=smoke` (scripted playtest with screenshots) and `--bench=N` (a night with N nightmares).
+`--autoplay=smoke`, `places` or `flash` (scripted playtests) and `--bench=N` (a night with N nightmares).
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.

@@ -1,55 +1,51 @@
 # Nightwick: state and plan
 
-## State (first playable vertical slice, 0.1.0)
+## State (milestone 2: the journey)
 
-Playable from the main menu to the sunrise and on:
+Playable from the main menu over three places to the dawn over the gorge:
 
-- Main menu with a night that plays itself behind it; Continue shows the next night,
-  New game asks first.
-- Nights with four post types, an aimed flare, backdraft, ember sweeping, five kinds of
-  nightmares, a horde that changes sides, wind that bends the light, light-eaters, surges
-  and the last wave.
-- Summary after each night with records, the Ember Tree with 37 nodes, save after every
-  night and every purchase, resume from the save.
-- The last night, the sunrise, the end screen (demo: wishlist screen), play on afterwards.
-- Keyboard and mouse, gamepad, touch buttons; remapping; English and Slovak; reduced
-  motion and screen shake settings.
-- GodotSteam 4.24 is set up (`docs/steam-integration.md`). The app id is still Valve's test
-  app 480, so the game writes no stats, achievements or scores to Steam until the own app id
-  is in `GameConfig`.
-- Demo and full game split through `Entitlements` and the `demo` feature tag.
+- A journey map with the Standing Stones, the Mirror Fen and the Broken Bridge, each with its
+  own ground, terrain that bends the light and the horde, a rule, a last night and a dawn.
+- The Shroudmoth, a boss that only the aimed flare can uncover.
+- An Ember Tree with 50 nodes. Three oaths make three builds, 14 nodes change behaviour,
+  every node can be put out for a full refund.
+- Six twists: a night that was tried before is never repeated as it was.
+- The march: all posts move with one order, with a preview. Posts that stand together warm
+  each other.
+- 1x and 2x speed, a no-flash mode for the whole picture, an interface that fades when
+  nightmares are below it, a cheaper ground for phones.
+- The demo holds the first two places. Save version 2, version 1 is migrated.
+- Keyboard and mouse, gamepad, touch buttons; English and Slovak.
+- The Steam app id is still Valve's test app 480, so nothing is written to Steam.
 
-Checks: unit tests for every rule class, a bot balance test over 8 seeded campaigns
-and a duel between moving posts and a static ring,
-scene-runner tests for the game flow and the menu, an autoplay that plays the whole loop
-and takes 29 screenshots, a bench of the hot path. Numbers are in `docs/testing.md`.
+Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 
 ## Known weak spots (honest list)
 
-1. **Depth is proven by a bot, not by people.** Moving posts survives about three times as
-   many nights as a static ring in the balance test. Whether walking posts around every 22
-   seconds is fun or a chore needs playtests. On a gamepad a move takes longer than with the
-   mouse and has not been balanced on its own.
-2. **Sound was measured, not heard.** Levels, clipping and loop seams are tested, but nobody
-   has listened to the mix on speakers yet. It is still all synthesis, there is no score.
-3. **The dawn is now far for a careless player.** A static ring needs more than 50 nights.
-   That is the point of the rules, but a person who never moves a post needs stronger help
-   than one line of text.
-4. Nightmares are shader silhouettes: five clear shapes with their own motion, still far
-   from hand-drawn art. No death animation beyond a puff and the ember. The bottom tray
-   covers a part of the horde when it comes from below.
-5. Touch works through the same buttons and taps but was only tested with the mouse. No
-   phone layout pass, no safe-area handling.
-6. Not measured on weak hardware. The bench was run on a desktop GPU only.
+1. **Everything was proven by bots, not by people.** Build parity, the length of a place and
+   the worth of a march are bot numbers. Nobody outside has played it.
+2. **The bridge does not need marches.** Two warm groups that hold both ends do as well there.
+3. **The flame oath lets a static ring nearly keep up.** That is on purpose, but if most
+   players pick the flame first, they may miss the best part of the game.
+4. **Length.** Three places are about 41 minutes of night time for the bot, so one to two
+   hours for a person. 8 to 10 hours need the other five places.
+5. **Phones.** On the Android emulator the menu night runs at 22 to 26 frames per second with
+   both grounds. The processor is the limit there, not the light. No real phone was measured.
+6. Sound was measured, not heard, and there is no music yet.
+7. The last wave of the bridge is so dense that single nightmares cannot be told apart.
 
-## Next steps toward 1.0
+## Road to 1.0
 
-1. Playtests with three to five people on the slice; tune the turn of the front and the hints.
-2. More content: 3 more nightmare kinds, 2 more post types, post upgrades inside a night, terrain
-   that shapes the horde.
-3. Tree from 37 to about 80 nodes: the deep night after the first dawn, the true dawn as
-   the real ending, 5 to 6 hours.
-4. Sound and music pass. Art pass on nightmares and posts.
-5. Steam page, demo build on Steam (needs the owner's Steamworks account, see
-   `docs/release.md`), `GameConfig.STORE_URL`.
-6. Mobile: landscape touch layout, performance on a mid phone, one unlock purchase.
+Target: 8 places, 90 nodes (at least 35 that change behaviour), 8 posts, 12 nightmares, 4
+bosses, 12 twists, endless mode; 8 to 10 hours plus completionists; $7.99 to $9.99 on Steam,
+free with one unlock on mobile. Not planned: idle or offline income, and stretching the length
+by raising costs.
+
+1. **Milestone 3**: playtests with three to five people. Places 4 and 5, two posts, three
+   nightmares, the second boss, 15 nodes. A reason to march on the bridge. Fewer draw calls
+   per frame, measured on a real phone.
+2. **Milestone 4**: places 6 to 8, the last two bosses, the rest of the tree, posts,
+   nightmares and twists.
+3. **Milestone 5**: endless mode, achievements, music and a sound pass, art pass.
+4. **Release**: Steam page and demo (needs the owner's account, see `docs/release.md`),
+   `GameConfig.STORE_URL`, the unlock on mobile.
