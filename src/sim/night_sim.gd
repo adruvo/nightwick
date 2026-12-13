@@ -186,6 +186,8 @@ func step(input: NightInput) -> void:
 func spawn_enemy(type: int, x: float, y: float) -> int:
 	if e_count >= MAX_ENEMIES or type < 0 or type >= EnemyTypes.COUNT:
 		return -1
+	if type == EnemyTypes.MOTH and boss == null:
+		return -1
 	if e_count >= _capacity:
 		_grow(_capacity * 2)
 	var index: int = e_count

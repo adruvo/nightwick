@@ -60,7 +60,7 @@ func _smoke() -> void:
 	await _bot_nights()
 	await _last_night()
 	await _resume_from_save()
-	if _failed:
+	if has_failed():
 		return
 	print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, OUT_DIR])
 	await key(KEY_ESCAPE)
@@ -215,7 +215,7 @@ func _dark_tricks(game: Game) -> void:
 	await wait(0.45)
 	await shot("night_flare_cone")
 	Input.action_release(&"flare")
-	for type: int in EnemyTypes.COUNT:
+	for type: int in EnemyTypes.COMMON:
 		for copy: int in 2:
 			var at: Vector2 = Vector2(-170.0 + 85.0 * float(type), 95.0 + 55.0 * float(copy))
 			var index: int = sim.spawn_enemy(type, at.x, at.y)

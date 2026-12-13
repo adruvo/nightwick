@@ -11,10 +11,31 @@ var argument: String = "smoke"
 
 var _shot_index: int = 0
 var _failed: bool = false
+var _errors: ErrorWatch = ErrorWatch.new()
+
+
+## Counts script errors: a walk that reaches its end over broken code has not passed.
+class ErrorWatch:
+	extends Logger
+	var count: int = 0
+
+	func _log_error(
+		_function: String,
+		_file: String,
+		_line: int,
+		_code: String,
+		_rationale: String,
+		_editor_notify: bool,
+		error_type: int,
+		_backtraces: Array[ScriptBacktrace]
+	) -> void:
+		if error_type == ERROR_TYPE_SCRIPT:
+			count += 1
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	OS.add_logger(_errors)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
 	# Keeps Godot from importing the screenshots as project assets.
 	FileAccess.open("res://out/.gdignore", FileAccess.WRITE).close()
@@ -26,7 +47,7 @@ func _ready() -> void:
 	Settings.set_language("en")
 	Save.use_path(SAVE_PATH)
 	await _play(argument)
-	if _failed:
+	if has_failed():
 		get_tree().quit(1)
 
 
@@ -36,6 +57,9 @@ func _play(_scenario: String) -> void:
 
 
 func has_failed() -> bool:
+	if _errors.count > 0:
+		fail("%d script errors, see the log" % _errors.count)
+		_errors.count = 0
 	return _failed
 
 
