@@ -1,9 +1,12 @@
 @echo off
 rem Performance bench of a night with N nightmares (default 3000). Prints frame times.
+rem   tools\bench.cmd 3000 fen lite    in a place, with the cheap light of phones
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
 set "COUNT=%~1"
 if "%COUNT%"=="" set "COUNT=3000"
+if not "%~2"=="" set "COUNT=%COUNT%,%~2"
+if not "%~3"=="" set "COUNT=%COUNT%,%~3"
 "%GODOT_BIN%" --path . -- --bench=%COUNT%
 exit /b %ERRORLEVEL%

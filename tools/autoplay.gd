@@ -1,70 +1,60 @@
-extends Node
+extends "res://tools/autoplay_hands.gd"
 ## Scripted visual playtest. Walks the menu and settings, plays night 1 by mouse, spends
 ## embers in the tree, lets the bot win a night and the last night, sees the dawn, then
 ## resumes from the save. A PNG of every screen goes to out/autoplay/.
 ## Needs a real window (not --headless), screenshots come from the rendered viewport.
 ##
 ## Run: tools\autoplay.cmd            (or: godot --path . -- --autoplay=smoke)
+##      tools\autoplay.cmd places     every place, its trick, its last night and dawn
+##      tools\autoplay.cmd flash      measures flashes with the no flash setting off and on
 ## Exit code 0 means every step saw the screen it expected.
 
-const OUT_DIR: String = "res://out/autoplay"
-const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
-const SAVE_PATH: String = "user://autoplay_save.json"
-
-## Scenario name from --autoplay=NAME. Only "smoke" exists; add more as functions.
-var argument: String = "smoke"
-
-var _shot_index: int = 0
-var _failed: bool = false
+const PlacesWalk: GDScript = preload("res://tools/autoplay_places.gd")
+const FlashWalk: GDScript = preload("res://tools/autoplay_flash.gd")
 
 
-func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
-	# Keeps Godot from importing the screenshots as project assets.
-	FileAccess.open("res://out/.gdignore", FileAccess.WRITE).close()
-	# Never touch the developer's real settings and save.
-	for path: String in [SETTINGS_PATH, SAVE_PATH, SAVE_PATH + ".bak"]:
-		if FileAccess.file_exists(path):
-			DirAccess.remove_absolute(path)
-	Settings.use_path(SETTINGS_PATH)
-	Settings.set_language("en")
-	Save.use_path(SAVE_PATH)
-	await _smoke()
-	if _failed:
-		get_tree().quit(1)
+func _play(scenario: String) -> void:
+	match scenario:
+		"places":
+			var places: PlacesWalk = PlacesWalk.new(self)
+			await places.play()
+		"flash":
+			var flash: FlashWalk = FlashWalk.new(self)
+			await flash.play()
+		_:
+			await _smoke()
 
 
 func _smoke() -> void:
-	await _wait(2.5)
-	_expect_scene("MainMenu")
-	await _shot("menu")
-	await _key(KEY_DOWN)
-	await _pad(JOY_BUTTON_DPAD_DOWN)
-	await _shot("menu_gamepad_hints")
-	await _key(KEY_UP)
-	await _key(KEY_UP)
-	await _key(KEY_DOWN)
-	await _key(KEY_ENTER)
-	await _wait(0.5)
-	_expect_node("SettingsScreen")
-	await _shot("settings")
-	for step: int in 6:
-		await _key(KEY_DOWN)
-	await _key(KEY_RIGHT)
-	await _wait(0.3)
-	await _shot("settings_slovak")
-	await _key(KEY_LEFT)
+	await wait(2.5)
+	expect_scene("MainMenu")
+	await shot("menu")
+	await key(KEY_DOWN)
+	await pad(JOY_BUTTON_DPAD_DOWN)
+	await shot("menu_gamepad_hints")
+	await key(KEY_UP)
+	await key(KEY_UP)
+	await key(KEY_DOWN)
+	await key(KEY_ENTER)
+	await wait(0.5)
+	expect_node("SettingsScreen")
+	await shot("settings")
 	for step: int in 7:
-		await _key(KEY_DOWN)
-	await _wait(0.3)
-	await _shot("settings_controls")
-	await _key(KEY_ESCAPE)
-	await _wait(0.5)
-	await _key(KEY_UP)
-	await _key(KEY_ENTER)
-	await _wait(1.2)
-	_expect_scene("Game")
+		await key(KEY_DOWN)
+	await key(KEY_RIGHT)
+	await wait(0.3)
+	await shot("settings_slovak")
+	await key(KEY_LEFT)
+	for step: int in 7:
+		await key(KEY_DOWN)
+	await wait(0.3)
+	await shot("settings_controls")
+	await key(KEY_ESCAPE)
+	await wait(0.5)
+	await key(KEY_UP)
+	await key(KEY_ENTER)
+	await wait(1.2)
+	expect_scene("Game")
 	await _first_night()
 	await _first_tree()
 	await _bot_nights()
@@ -73,154 +63,143 @@ func _smoke() -> void:
 	if _failed:
 		return
 	print("AUTOPLAY OK: %d screenshots in %s" % [_shot_index, OUT_DIR])
-	await _key(KEY_ESCAPE)
-	await _wait(0.5)
-	_expect_node("ConfirmDialog")
-	await _shot("quit_confirm")
-	await _key(KEY_RIGHT)
-	await _key(KEY_ENTER)
-
-
-func _game() -> Game:
-	var scene: Node = get_tree().current_scene
-	if scene is Game:
-		var game: Game = scene
-		return game
-	_fail("the game scene is not open")
-	return null
+	await key(KEY_ESCAPE)
+	await wait(0.5)
+	expect_node("ConfirmDialog")
+	await shot("quit_confirm")
+	await key(KEY_RIGHT)
+	await key(KEY_ENTER)
 
 
 ## Night 1 by hand: place a post with the mouse, flare, lose, read the summary.
 func _first_night() -> void:
-	var game: Game = _game()
+	var game: Game = current_game()
 	if game == null:
 		return
-	await _wait(0.6)
-	await _mouse_move(game.view().to_screen(Vector2(104.0, -48.0)))
-	await _shot("night1_place_hint")
-	await _mouse_click(game.view().to_screen(Vector2(104.0, -48.0)))
-	await _wait(0.4)
+	await wait(0.6)
+	await mouse_move(game.view().to_screen(Vector2(104.0, -48.0)))
+	await shot("night1_place_hint")
+	await mouse_click(game.view().to_screen(Vector2(104.0, -48.0)))
+	await wait(0.4)
 	if game.sim.towers.count != 1:
-		_fail("the click did not place a post")
-	await _shot("night1_post_placed")
-	await _mouse_move(game.view().to_screen(Vector2(-120.0, 60.0)))
+		fail("the click did not place a post")
+	await shot("night1_post_placed")
+	await mouse_move(game.view().to_screen(Vector2(-120.0, 60.0)))
 	Engine.time_scale = 2.0
-	await _wait_until(func() -> bool: return game.sim == null or game.sim.lit_count() >= 3, 40.0)
+	await wait_until(func() -> bool: return game.sim == null or game.sim.lit_count() >= 3, 40.0)
 	Engine.time_scale = 1.0
-	await _shot("night1_first_nightmares")
+	await shot("night1_first_nightmares")
 	Input.action_press(&"flare")
-	await _wait(0.8)
-	await _shot("night1_flare")
-	await _wait(1.0)
+	await wait(0.8)
+	await shot("night1_flare")
+	await wait(1.0)
 	Input.action_release(&"flare")
-	await _key(KEY_ESCAPE)
-	await _wait(0.5)
-	_expect_node("PauseMenu")
-	await _shot("pause")
-	await _key(KEY_ESCAPE)
-	await _wait(0.3)
+	await key(KEY_ESCAPE)
+	await wait(0.5)
+	expect_node("PauseMenu")
+	await shot("pause")
+	await key(KEY_ESCAPE)
+	await wait(0.3)
 	Engine.time_scale = 4.0
-	await _wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 120.0)
+	await wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 120.0)
 	Engine.time_scale = 1.0
-	await _wait(1.4)
-	_expect_node("SummaryPanel")
-	await _shot("summary_lost")
-	await _mouse_move(Vector2(1900.0, 20.0))
-	await _key(KEY_ENTER)
-	await _wait(0.6)
+	await wait(1.4)
+	expect_node("SummaryPanel")
+	await shot("summary_lost")
+	await mouse_move(Vector2(1900.0, 20.0))
+	await key(KEY_ENTER)
+	await wait(0.6)
 
 
 ## Spend the first embers with the keyboard and start night 2.
 func _first_tree() -> void:
-	var game: Game = _game()
+	var game: Game = current_game()
 	if game == null:
 		return
-	_expect_node("TreeScreen")
-	await _shot("tree_first_visit")
+	expect_node("TreeScreen")
+	await shot("tree_first_visit")
 	var before: int = game.progress.owned_count()
-	await _key(KEY_ENTER)
-	await _wait(0.5)
+	await key(KEY_ENTER)
+	await wait(0.5)
 	if game.progress.owned_count() != before + 1:
-		_fail("Enter on the focused node did not light it")
-	await _shot("tree_first_light")
-	await _key(KEY_Q)
-	await _key(KEY_ENTER)
-	await _wait(0.8)
+		fail("Enter on the focused node did not light it")
+	await shot("tree_first_light")
+	await key(KEY_Q)
+	await key(KEY_ENTER)
+	await wait(0.8)
 	if game.state != Game.State.NIGHT:
-		_fail("the next night did not start")
+		fail("the next night did not start")
 
 
 ## Let the bot play with a rich tree to see the late game: a win and the busiest moment.
 func _bot_nights() -> void:
-	var game: Game = _game()
+	var game: Game = current_game()
 	if game == null:
 		return
 	game.bot = BotPlayer.new()
 	Engine.time_scale = 4.0
-	await _wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 120.0)
+	await wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 120.0)
 	Engine.time_scale = 1.0
-	await _key(KEY_ENTER)
-	await _wait(0.6)
+	await key(KEY_ENTER)
+	await wait(0.6)
 	var tree: TreeScreen = game.overlay()
 	game.progress.embers = 40000
 	for id: String in SkillTree.ids():
-		if id != SkillTree.DAWN and not SkillTree.full_only(id):
+		if not SkillTree.full_only(id) and SkillTree.oath(id) in ["", "flame"]:
 			for needed: String in SkillTree.requires(id):
 				tree.buy(needed)
 			tree.buy(id)
 	game.progress.embers = 7000
 	tree.refresh()
-	tree.node_button("beam").grab_focus()
-	await _wait(0.6)
-	await _shot("tree_grown")
-	tree.begin_button().pressed.emit()
-	await _wait(0.5)
+	tree.node_button("oath_flame").grab_focus()
+	await wait(0.6)
+	await shot("tree_grown")
+	await _begin(game)
 	Engine.time_scale = 4.0
-	await _wait_until(func() -> bool: return game.sim != null and game.sim.time > 30.0, 60.0)
+	await wait_until(func() -> bool: return game.sim != null and game.sim.time > 30.0, 60.0)
 	Engine.time_scale = 1.0
-	await _shot("night_towers_working")
+	await shot("night_towers_working")
 	Engine.time_scale = 4.0
-	await _wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 60.0)
+	await wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 60.0)
 	Engine.time_scale = 1.0
-	await _wait(1.4)
+	await wait(1.4)
 	if game.progress.depth < 1:
-		_fail("the bot with a full tree did not survive a night")
-	await _shot("summary_survived")
-	await _key(KEY_ENTER)
-	await _wait(0.6)
+		fail("the bot with a full tree did not survive a night")
+	await shot("summary_survived")
+	await key(KEY_ENTER)
+	await wait(0.6)
 	# A deep night for the biggest horde of the slice.
-	game.progress.depth = 5
+	game.progress.depth = 4
 	tree = game.overlay()
-	tree.begin_button().pressed.emit()
-	await _wait(0.5)
+	await _begin(game)
 	await _dark_tricks(game)
 	Engine.time_scale = 4.0
-	await _wait_until(
+	await wait_until(
 		func() -> bool: return game.state != Game.State.NIGHT or game.sim.time > 70.0, 60.0
 	)
 	Engine.time_scale = 1.0
-	await _wait(0.3)
+	await wait(0.3)
 	if game.sim != null:
 		print("AUTOPLAY busiest moment: %d nightmares" % game.sim.e_count)
-	await _shot("night_busiest")
+	await shot("night_busiest")
 	Engine.time_scale = 4.0
-	await _wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 60.0)
+	await wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 60.0)
 	Engine.time_scale = 1.0
-	await _wait(0.5)
-	await _key(KEY_ENTER)
-	await _wait(0.6)
+	await wait(0.5)
+	await key(KEY_ENTER)
+	await wait(0.6)
 
 
 ## The decisions of a deep night: the eyes of the next front, a wedge eaten by a gloom, the
 ## aimed flare, and all five kinds side by side in the light.
 func _dark_tricks(game: Game) -> void:
 	Engine.time_scale = 3.0
-	await _wait_until(func() -> bool: return _night_is(game, _front_turns), 40.0)
+	await wait_until(func() -> bool: return night_is(game, front_turns), 40.0)
 	Engine.time_scale = 1.0
-	await _wait(0.9)
-	await _shot("night_front_turns")
+	await wait(0.9)
+	await shot("nightfront_turns")
 	if game.sim == null or game.sim.over:
-		_fail("the deep night ended too soon")
+		fail("the deep night ended too soon")
 		return
 	var sim: NightSim = game.sim
 	# Nobody works the lantern for a moment, so the light-eaters can settle.
@@ -229,12 +208,12 @@ func _dark_tricks(game: Game) -> void:
 	var away: float = sim.light * 0.96
 	for angle: float in [-2.5, -2.3]:
 		sim.spawn_enemy(EnemyTypes.GLOOM, cos(angle) * away, sin(angle) * away)
-	await _mouse_move(game.view().to_screen(Vector2(-150.0, -125.0)))
-	await _wait(1.6)
-	await _shot("night_gloom_wedge")
+	await mouse_move(game.view().to_screen(Vector2(-150.0, -125.0)))
+	await wait(1.6)
+	await shot("night_gloom_wedge")
 	Input.action_press(&"flare")
-	await _wait(0.45)
-	await _shot("night_flare_cone")
+	await wait(0.45)
+	await shot("night_flare_cone")
 	Input.action_release(&"flare")
 	for type: int in EnemyTypes.COUNT:
 		for copy: int in 2:
@@ -242,209 +221,130 @@ func _dark_tricks(game: Game) -> void:
 			var index: int = sim.spawn_enemy(type, at.x, at.y)
 			sim.e_speed[index] = 0.0
 			sim.e_hp[index] = 100000.0
-	await _wait(0.4)
-	await _shot("night_all_kinds")
+	await wait(0.4)
+	await shot("night_all_kinds")
 	for index: int in sim.e_count:
 		sim.e_hp[index] = minf(sim.e_hp[index], 1.0)
 	game.bot = bot
 
 
-func _night_is(game: Game, check: Callable) -> bool:
+func night_is(game: Game, check: Callable) -> bool:
 	if game.sim == null or game.state != Game.State.NIGHT:
 		return true
 	var answer: bool = check.call(game.sim)
 	return answer
 
 
-func _front_turns(sim: NightSim) -> bool:
+func front_turns(sim: NightSim) -> bool:
 	return sim.time > 30.0 and sim.director.front_warning
 
 
-## Buy the dawn and play the last night until it is won, then the ending screens.
+## Presses Begin like a player would and takes the last twist card when one is asked for.
+func _begin(game: Game) -> void:
+	var tree: TreeScreen = game.overlay()
+	tree.begin_button().pressed.emit()
+	await wait(0.5)
+	if game.twists() != null:
+		await shot("twists")
+		await key(KEY_ENTER)
+		await wait(0.5)
+
+
+## Play the last night until it is won, then the ending screens and the road.
 func _last_night() -> void:
-	var game: Game = _game()
+	var game: Game = current_game()
 	if game == null:
 		return
 	for attempt: int in 8:
 		var tree: TreeScreen = game.overlay()
 		if tree == null:
-			_fail("expected the tree before the last night")
+			fail("expected the tree before the last night")
 			return
-		if not game.progress.has_node(SkillTree.DAWN):
-			game.progress.embers = maxi(game.progress.embers, SkillTree.cost(SkillTree.DAWN))
-			tree.buy(SkillTree.DAWN)
-			await _wait(0.5)
-			await _shot("tree_dawn_lit")
-		tree.begin_button().pressed.emit()
-		await _wait(0.5)
+		game.progress.depth = maxi(game.progress.depth, Places.NIGHTS_TO_DAWN[0])
+		tree.refresh()
+		await _begin(game)
 		if attempt == 0:
-			await _wait(1.5)
-			await _shot("last_night_start")
+			await wait(1.5)
+			await shot("last_night_start")
 		Engine.time_scale = 4.0
-		await _wait_until(func() -> bool: return game.state != Game.State.NIGHT, 90.0)
+		await wait_until(func() -> bool: return game.state != Game.State.NIGHT, 90.0)
 		Engine.time_scale = 1.0
 		if game.progress.dawn_reached:
 			break
-		await _wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 10.0)
-		await _key(KEY_ENTER)
-		await _wait(0.6)
+		await wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 10.0)
+		await key(KEY_ENTER)
+		await wait(0.6)
 	if not game.progress.dawn_reached:
-		_fail("the last night was not won in 8 tries")
+		fail("the last night was not won in 8 tries")
 		return
-	await _wait(2.5)
-	await _shot("dawn_rising")
-	await _wait_until(func() -> bool: return game.state == Game.State.END, 10.0)
-	await _wait(1.2)
-	_expect_node("EndScreen")
-	await _shot("dawn_end_full_game")
+	await wait(2.5)
+	await shot("dawn_rising")
+	await wait_until(func() -> bool: return game.state == Game.State.END, 10.0)
+	await wait(1.2)
+	expect_node("EndScreen")
+	await shot("dawn_end_full_game")
 	# The demo build shows the same screen with the wishlist button.
 	var demo: EndScreen = EndScreen.new()
 	demo.progress = game.progress
 	demo.demo = true
+	demo.full_game = false
+	game.progress.place = Places.FEN
 	game.overlay().visible = false
 	game.add_child(demo)
-	await _wait(1.2)
-	await _shot("dawn_end_demo")
+	await wait(1.2)
+	await shot("dawn_end_demo")
 	demo.queue_free()
+	game.progress.place = Places.STONES
 	game.overlay().visible = true
 	var end: EndScreen = game.overlay()
 	end.continue_button().pressed.emit()
-	await _wait(0.8)
-	_expect_node("TreeScreen")
-	await _shot("tree_after_dawn")
+	await wait(0.8)
+	expect_node("JourneyScreen")
+	await shot("map_after_dawn")
+	await key(KEY_ENTER)
+	await wait(0.8)
+	expect_node("TreeScreen")
+	if game.progress.place != Places.FEN:
+		fail("Enter on the map did not walk to the next place")
+	await shot("tree_after_dawn")
 
 
 ## Back to the menu and in again: the save brings the tree back.
 func _resume_from_save() -> void:
-	var game: Game = _game()
+	var game: Game = current_game()
 	if game == null:
 		return
 	var nights: int = game.progress.nights
 	var lit: int = game.progress.owned_count()
-	await _key(KEY_ESCAPE)
-	await _wait(0.4)
-	await _key(KEY_DOWN)
-	await _key(KEY_DOWN)
-	await _key(KEY_ENTER)
-	await _wait(0.4)
-	await _key(KEY_RIGHT)
-	await _key(KEY_ENTER)
-	await _wait(1.5)
-	_expect_scene("MainMenu")
-	await _shot("menu_continue")
+	await key(KEY_ESCAPE)
+	await wait(0.4)
+	await key(KEY_DOWN)
+	await key(KEY_DOWN)
+	await key(KEY_ENTER)
+	await wait(0.4)
+	await key(KEY_RIGHT)
+	await key(KEY_ENTER)
+	await wait(1.5)
+	expect_scene("MainMenu")
+	await shot("menu_continue")
 	Save.load_game()
-	await _key(KEY_ENTER)
-	await _wait(1.5)
-	_expect_scene("Game")
-	game = _game()
+	await key(KEY_ENTER)
+	await wait(1.5)
+	expect_scene("Game")
+	game = current_game()
 	if game == null:
 		return
 	if game.progress.nights != nights or game.progress.owned_count() != lit:
-		_fail("the save did not bring the progress back")
-	_expect_node("TreeScreen")
-	await _shot("resumed_tree")
-	await _key(KEY_ESCAPE)
-	await _wait(0.4)
-	await _key(KEY_DOWN)
-	await _key(KEY_DOWN)
-	await _key(KEY_ENTER)
-	await _wait(0.4)
-	await _key(KEY_RIGHT)
-	await _key(KEY_ENTER)
-	await _wait(1.5)
-	_expect_scene("MainMenu")
-
-
-## Waits until the check is true or real seconds run out.
-func _wait_until(check: Callable, real_seconds: float) -> void:
-	# Slow machines (software rendering in CI) get four times the patience.
-	var deadline: int = Time.get_ticks_msec() + int(real_seconds * 4000.0)
-	while Time.get_ticks_msec() < deadline:
-		var done: bool = check.call()
-		if done:
-			return
-		await get_tree().process_frame
-	_fail("timed out waiting")
-
-
-## Canvas position to the window position mouse events use.
-func _window_point(canvas_point: Vector2) -> Vector2:
-	return get_tree().root.get_final_transform() * canvas_point
-
-
-func _mouse_move(canvas_point: Vector2) -> void:
-	var event: InputEventMouseMotion = InputEventMouseMotion.new()
-	event.position = _window_point(canvas_point)
-	event.global_position = event.position
-	Input.parse_input_event(event)
-	await _wait(0.1)
-
-
-func _mouse_click(canvas_point: Vector2) -> void:
-	for pressed: bool in [true, false]:
-		var event: InputEventMouseButton = InputEventMouseButton.new()
-		event.button_index = MOUSE_BUTTON_LEFT
-		event.pressed = pressed
-		event.position = _window_point(canvas_point)
-		event.global_position = event.position
-		Input.parse_input_event(event)
-		await _wait(0.06)
-
-
-## Real seconds, whatever the time scale is.
-func _wait(seconds: float) -> void:
-	await get_tree().create_timer(seconds, true, false, true).timeout
-
-
-func _key(keycode: Key) -> void:
-	for pressed: bool in [true, false]:
-		var event: InputEventKey = InputEventKey.new()
-		event.keycode = keycode
-		event.physical_keycode = keycode
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await _wait(0.06)
-	await _wait(0.12)
-
-
-func _pad(button: JoyButton) -> void:
-	for pressed: bool in [true, false]:
-		var event: InputEventJoypadButton = InputEventJoypadButton.new()
-		event.button_index = button
-		event.pressed = pressed
-		Input.parse_input_event(event)
-		await _wait(0.06)
-	await _wait(0.12)
-
-
-func _hold(action: StringName, seconds: float) -> void:
-	Input.action_press(action)
-	await _wait(seconds)
-	Input.action_release(action)
-
-
-func _shot(label: String) -> void:
-	await RenderingServer.frame_post_draw
-	var image: Image = get_viewport().get_texture().get_image()
-	_shot_index += 1
-	var file: String = "%s/%02d_%s.png" % [OUT_DIR, _shot_index, label]
-	var error: Error = image.save_png(ProjectSettings.globalize_path(file))
-	if error != OK:
-		_fail("cannot save %s" % file)
-
-
-func _expect_scene(scene_name: String) -> void:
-	var scene: Node = get_tree().current_scene
-	if scene == null or scene.name != scene_name:
-		_fail("expected scene %s, got %s" % [scene_name, scene.name if scene != null else "null"])
-
-
-func _expect_node(node_name: String) -> void:
-	var scene: Node = get_tree().current_scene
-	if scene == null or scene.find_child(node_name, true, false) == null:
-		_fail("expected node %s on screen" % node_name)
-
-
-func _fail(message: String) -> void:
-	_failed = true
-	printerr("AUTOPLAY FAIL: %s" % message)
+		fail("the save did not bring the progress back")
+	expect_node("TreeScreen")
+	await shot("resumed_tree")
+	await key(KEY_ESCAPE)
+	await wait(0.4)
+	await key(KEY_DOWN)
+	await key(KEY_DOWN)
+	await key(KEY_ENTER)
+	await wait(0.4)
+	await key(KEY_RIGHT)
+	await key(KEY_ENTER)
+	await wait(1.5)
+	expect_scene("MainMenu")

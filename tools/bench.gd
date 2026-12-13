@@ -8,10 +8,11 @@ extends Node
 const WARMUP_FRAMES: int = 90
 const MEASURED_FRAMES: int = 480
 
-## Nightmare count from --bench=N.
+## From --bench=N or --bench=N,place,lite: nightmares, place id, the cheap light.
 var argument: String = "3000"
 
 var _count: int = 3000
+var _place: int = Places.STONES
 var _sim: NightSim
 var _view: NightView
 var _bot: BotPlayer = BotPlayer.new()
@@ -25,7 +26,11 @@ var _sim_steps: int = 0
 
 
 func _ready() -> void:
-	_count = clampi(argument.to_int(), 1, NightSim.MAX_ENEMIES - 100)
+	var words: PackedStringArray = argument.split(",")
+	_place = Places.IDS.find(words[1]) if words.size() > 1 else Places.STONES
+	if words.size() > 2 and words[2] == "lite":
+		Settings.data.light_quality = SettingsData.LightQuality.LOW
+	_count = clampi(words[0].to_int(), 1, NightSim.MAX_ENEMIES - 100)
 	var scene: Node = get_tree().current_scene
 	if scene is CanvasItem:
 		var canvas: CanvasItem = scene
@@ -37,6 +42,7 @@ func _ready() -> void:
 	var params: NightParams = NightParams.new()
 	params.seed_value = 42
 	params.depth = 4
+	params.place = _place
 	params.duration = 100000.0
 	params.flame_max = 1000000000.0
 	params.light_radius = 300.0
@@ -50,6 +56,7 @@ func _ready() -> void:
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.sim = _sim
 	add_child(_view)
+	_view.show_place(_place)
 	_view.frame_light(params.light_radius)
 	_refill()
 	_last_usec = Time.get_ticks_usec()
@@ -77,7 +84,7 @@ func _process(delta: float) -> void:
 ## Keeps the horde at full size: every killed nightmare is replaced.
 func _refill() -> void:
 	while _sim.e_count < _count:
-		var type: int = _rng.range_int(0, EnemyTypes.COUNT - 1)
+		var type: int = _rng.range_int(0, EnemyTypes.COMMON - 1)
 		var angle: float = _rng.range_float(0.0, TAU)
 		var far: float = _rng.range_float(200.0, NightSim.SPAWN_RADIUS)
 		_sim.spawn_enemy(type, cos(angle) * far, sin(angle) * far)
@@ -94,8 +101,15 @@ func _report() -> void:
 	var worst: int = sorted[sorted.size() - 1]
 	print(
 		(
-			"BENCH nightmares=%d embers=%d towers=%d frames=%d"
-			% [_sim.e_count, _sim.embers.count, _sim.towers.count, _frame_usec.size()]
+			"BENCH place=%s light=%s nightmares=%d embers=%d towers=%d frames=%d"
+			% [
+				Places.IDS[_place],
+				"lite" if Settings.wants_cheap_light() else "full",
+				_sim.e_count,
+				_sim.embers.count,
+				_sim.towers.count,
+				_frame_usec.size()
+			]
 		)
 	)
 	print("BENCH sim step ms: avg=%.3f" % (float(_sim_usec) / float(_sim_steps) / 1000.0))
