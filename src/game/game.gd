@@ -126,7 +126,8 @@ func _notification(what: int) -> void:
 	# Pause when the window loses focus or the app goes to the background.
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
 		if is_node_ready() and state == State.NIGHT and not DevTools.is_automated():
-			open_pause()
+			# Deferred: the tree cannot take the menu while it passes the notification on.
+			open_pause.call_deferred()
 
 
 func view() -> NightView:

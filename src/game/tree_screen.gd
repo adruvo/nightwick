@@ -31,10 +31,11 @@ var _icon: Control
 
 func _ready() -> void:
 	name = "TreeScreen"
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeArea.keep(self)
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(Palette.BACKGROUND_DEEP, 0.62)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	# Wider than the screen, so it also covers the strip beside a notch.
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -400)
 	add_child(dim)
 	_graph = Control.new()
 	_graph.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

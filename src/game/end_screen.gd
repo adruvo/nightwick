@@ -16,7 +16,7 @@ func _ready() -> void:
 	name = "EndScreen"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var center: CenterContainer = CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	SafeArea.keep(center)
 	add_child(center)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(900.0, 0.0)

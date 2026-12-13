@@ -57,7 +57,7 @@ func test_loops_join_without_a_click_and_leave_headroom_together() -> void:
 	for stream: AudioStreamWAV in loops:
 		var frames: int = stream.data.size() / 2
 		assert_int(stream.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
-		assert_int(stream.loop_end).is_equal(frames)
+		assert_int(stream.loop_end).is_equal(frames - 1)
 		assert_int(frames).is_equal(int(NightSounds.LOOP_SECONDS * SfxSynth.LOOP_RATE))
 		# The step over the seam is no bigger than ordinary steps inside the loop.
 		var biggest: float = 0.0

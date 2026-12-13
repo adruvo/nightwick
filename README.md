@@ -57,6 +57,7 @@ tools\coverage_report.cmd         every non-view class has a test
 tools\autoplay.cmd                scripted playtest, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800       the same at Steam Deck size
 tools\bench.cmd 3000              a night with 3000 nightmares, frame times
+tools\android.cmd debug           Android debug APK, then: tools\android.cmd run
 tools\export.cmd                  Windows + Linux builds in build\
 tools\export.cmd demo             demo builds (feature tag "demo")
 tools\fetch_godotsteam.cmd       GodotSteam binaries, once per clone (optional: without them
@@ -74,6 +75,7 @@ repository root.
 - [docs/testing.md](docs/testing.md): tests, lint, visual playtest, bench, CI
 - [docs/release.md](docs/release.md): Steam demo and DLC, SteamPipe, what needs the
   owner's accounts
+- [docs/mobile.md](docs/mobile.md): Android and iOS builds, signing, the purchase
 - [docs/steam-integration.md](docs/steam-integration.md): GodotSteam setup and what was
   verified
 - [CLAUDE.md](CLAUDE.md): conventions for coding agents
