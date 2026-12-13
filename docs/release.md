@@ -1,9 +1,10 @@
 # Release
 
 How a game made from this template is sold, and what in that process needs the owner's
-accounts. Nothing here has been run against real store accounts yet: the Steam adapter is
-tested against a fake of the GodotSteam API (`test/fixtures/fake_steam.gd`), not against
-Steam itself. Treat the first real integration as a task with its own testing.
+accounts. The Steam adapter was checked in the project template against the real Steam
+client with Valve's test app 480; `docs/steam-integration.md` lists what that proved and
+what still needs an own app. While `GameConfig.STEAM_APP_ID` is 480 this game writes no
+stats, achievements or scores.
 
 ## Model
 
@@ -49,21 +50,25 @@ official `.tpz` from the Godot GitHub release). CI installs them itself.
 
 ### GodotSteam
 
-The template contains only the adapter (`src/platform/steam_backend.gd`). To make a Steam
-build:
+The GodotSteam 4.24 GDExtension is set up in `addons/godotsteam/`. Its binaries are not in
+git (they contain Valve's Steamworks redistributables); `tools\fetch_godotsteam.cmd`
+downloads the pinned release, and `tools\export.cmd` and CI call it. See
+`docs/steam-integration.md` for the license reasoning, the verified calls and the update
+steps.
 
-1. Download the GodotSteam GDExtension that matches the Godot version from godotsteam.com
-   and put it in `addons/godotsteam/`. Check its license terms and the Steamworks SDK terms
-   before committing binaries; the usual choice is to commit the addon.
-2. Set `GameConfig.STEAM_APP_ID`.
-3. For local runs outside Steam put a `steam_appid.txt` with the app id next to the Godot
-   executable or the project (it is in `.gitignore`; never ship it).
-4. Start the game with Steam running. The log line must say `Platform: steam`.
+To make a Steam build:
 
-If the extension is missing or Steam is not running, the game uses `NullBackend` and still
-works. Method names used by the adapter (`steamInitEx`, `setAchievement`, `findLeaderboard`,
-`startPurchase`, ...) follow GodotSteam 4.x; verify them against the installed version, the
-fake mirrors them one to one.
+1. `tools\fetch_godotsteam.cmd` (once per clone).
+2. Set `GameConfig.STEAM_APP_ID`. No `steam_appid.txt` is needed: the adapter passes the id
+   to `steamInitEx`, and keeps the id Steam itself set when Steam starts the game.
+3. Start the game with Steam running. The log line must say `Platform: steam`.
+4. `tools\steam_check.cmd` must end with 0 failed (adjust the names at the top of
+   `tools\steam_check.gd` to the game's stats, achievement and leaderboard first).
+5. `tools\export.cmd` puts the GodotSteam library and `steam_api64.dll` /
+   `libsteam_api.so` next to the executable. They must be in the depot.
+
+If the extension is missing, Steam is not running, or the game is started with
+`--no-steam` (or `NO_STEAM=1`), the game uses `NullBackend` and still works.
 
 ### Demo
 

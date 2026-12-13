@@ -24,7 +24,7 @@ const NODES: Array[Dictionary] = [
 		"id": "flame_2",
 		"x": -0.6,
 		"y": -2.3,
-		"cost": 180,
+		"cost": 120,
 		"req": ["flame_1"],
 		"fx": {"radius_add": 30.0},
 		"icon": "flame"
@@ -79,7 +79,7 @@ const NODES: Array[Dictionary] = [
 		"id": "pulse_2",
 		"x": -2.35,
 		"y": -0.25,
-		"cost": 150,
+		"cost": 110,
 		"req": ["pulse"],
 		"fx": {"pulse_cooldown_mult": 0.65},
 		"icon": "pulse"
@@ -106,7 +106,7 @@ const NODES: Array[Dictionary] = [
 		"id": "oil_2",
 		"x": -3.35,
 		"y": 0.6,
-		"cost": 240,
+		"cost": 170,
 		"req": ["oil_1"],
 		"fx": {"flare_drain_mult": 0.7},
 		"icon": "oil"
@@ -143,7 +143,7 @@ const NODES: Array[Dictionary] = [
 		"id": "auto",
 		"x": -1.5,
 		"y": 3.1,
-		"cost": 220,
+		"cost": 160,
 		"req": ["draft_1"],
 		"fx": {"auto_collect": 1.0},
 		"icon": "ember"
@@ -152,7 +152,7 @@ const NODES: Array[Dictionary] = [
 		"id": "ember_2",
 		"x": -0.3,
 		"y": 2.35,
-		"cost": 110,
+		"cost": 80,
 		"req": ["ember_1"],
 		"fx": {"ember_mult": 1.25},
 		"icon": "ember"
@@ -171,7 +171,7 @@ const NODES: Array[Dictionary] = [
 		"id": "horde_1",
 		"x": 0.85,
 		"y": 1.3,
-		"cost": 55,
+		"cost": 70,
 		"req": ["wick"],
 		"fx": {"horde_mult": 1.3, "ember_mult": 1.1},
 		"icon": "horde"
@@ -208,7 +208,7 @@ const NODES: Array[Dictionary] = [
 		"id": "bell",
 		"x": 2.25,
 		"y": 1.05,
-		"cost": 80,
+		"cost": 60,
 		"req": ["slot_2"],
 		"fx": {"unlock_tower": 1.0},
 		"icon": "bell"
@@ -217,7 +217,7 @@ const NODES: Array[Dictionary] = [
 		"id": "slot_3",
 		"x": 2.35,
 		"y": 0.0,
-		"cost": 130,
+		"cost": 90,
 		"req": ["slot_2"],
 		"fx": {"slots_add": 1.0},
 		"icon": "slot"
@@ -226,7 +226,7 @@ const NODES: Array[Dictionary] = [
 		"id": "beam",
 		"x": 3.45,
 		"y": 0.5,
-		"cost": 260,
+		"cost": 200,
 		"req": ["slot_3"],
 		"fx": {"unlock_tower": 2.0},
 		"icon": "beam"
@@ -262,7 +262,7 @@ const NODES: Array[Dictionary] = [
 		"id": "dmg_1",
 		"x": 1.6,
 		"y": -1.0,
-		"cost": 45,
+		"cost": 35,
 		"req": ["slot_2"],
 		"fx": {"damage_mult": 1.3},
 		"icon": "damage"
@@ -280,7 +280,7 @@ const NODES: Array[Dictionary] = [
 		"id": "rate_1",
 		"x": 1.6,
 		"y": -2.15,
-		"cost": 70,
+		"cost": 48,
 		"req": ["dmg_1"],
 		"fx": {"rate_mult": 1.25},
 		"icon": "rate"

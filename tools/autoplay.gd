@@ -96,9 +96,9 @@ func _first_night() -> void:
 	if game == null:
 		return
 	await _wait(0.6)
-	await _mouse_move(game.view().to_screen(Vector2(70.0, -40.0)))
+	await _mouse_move(game.view().to_screen(Vector2(104.0, -48.0)))
 	await _shot("night1_place_hint")
-	await _mouse_click(game.view().to_screen(Vector2(70.0, -40.0)))
+	await _mouse_click(game.view().to_screen(Vector2(104.0, -48.0)))
 	await _wait(0.4)
 	if game.sim.towers.count != 1:
 		_fail("the click did not place a post")
@@ -193,6 +193,7 @@ func _bot_nights() -> void:
 	tree = game.overlay()
 	tree.begin_button().pressed.emit()
 	await _wait(0.5)
+	await _dark_tricks(game)
 	Engine.time_scale = 4.0
 	await _wait_until(
 		func() -> bool: return game.state != Game.State.NIGHT or game.sim.time > 70.0, 60.0
@@ -208,6 +209,55 @@ func _bot_nights() -> void:
 	await _wait(0.5)
 	await _key(KEY_ENTER)
 	await _wait(0.6)
+
+
+## The decisions of a deep night: the eyes of the next front, a wedge eaten by a gloom, the
+## aimed flare, and all five kinds side by side in the light.
+func _dark_tricks(game: Game) -> void:
+	Engine.time_scale = 3.0
+	await _wait_until(func() -> bool: return _night_is(game, _front_turns), 40.0)
+	Engine.time_scale = 1.0
+	await _wait(0.9)
+	await _shot("night_front_turns")
+	if game.sim == null or game.sim.over:
+		_fail("the deep night ended too soon")
+		return
+	var sim: NightSim = game.sim
+	# Nobody works the lantern for a moment, so the light-eaters can settle.
+	var bot: BotPlayer = game.bot
+	game.bot = null
+	var away: float = sim.light * 0.96
+	for angle: float in [-2.5, -2.3]:
+		sim.spawn_enemy(EnemyTypes.GLOOM, cos(angle) * away, sin(angle) * away)
+	await _mouse_move(game.view().to_screen(Vector2(-150.0, -125.0)))
+	await _wait(1.6)
+	await _shot("night_gloom_wedge")
+	Input.action_press(&"flare")
+	await _wait(0.45)
+	await _shot("night_flare_cone")
+	Input.action_release(&"flare")
+	for type: int in EnemyTypes.COUNT:
+		for copy: int in 2:
+			var at: Vector2 = Vector2(-170.0 + 85.0 * float(type), 95.0 + 55.0 * float(copy))
+			var index: int = sim.spawn_enemy(type, at.x, at.y)
+			sim.e_speed[index] = 0.0
+			sim.e_hp[index] = 100000.0
+	await _wait(0.4)
+	await _shot("night_all_kinds")
+	for index: int in sim.e_count:
+		sim.e_hp[index] = minf(sim.e_hp[index], 1.0)
+	game.bot = bot
+
+
+func _night_is(game: Game, check: Callable) -> bool:
+	if game.sim == null or game.state != Game.State.NIGHT:
+		return true
+	var answer: bool = check.call(game.sim)
+	return answer
+
+
+func _front_turns(sim: NightSim) -> bool:
+	return sim.time > 30.0 and sim.director.front_warning
 
 
 ## Buy the dawn and play the last night until it is won, then the ending screens.

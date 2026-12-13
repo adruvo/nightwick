@@ -9,6 +9,7 @@ enum State { NIGHT, ENDING, SUMMARY, TREE, END }
 const TICKS_PER_SECOND: int = 60
 const CURSOR_SPEED: float = 430.0
 const ENDING_SECONDS: float = 1.7
+const DRAG_DISTANCE: float = 26.0
 const DAWN_SECONDS: float = 4.5
 
 var progress: Progress
@@ -30,10 +31,12 @@ var _leaving: bool = false
 var _cursor: Vector2 = Vector2(0.0, -90.0)
 var _pad_cursor: bool = false
 var _held: int = -1
+var _press_at: Vector2 = Vector2.ZERO
 var _flare_key: bool = false
 var _flare_button: bool = false
 var _flare_mouse: bool = false
 var _pulse_asked: bool = false
+var _lit_posts: int = 0
 var _ending: float = 0.0
 var _has_flared: bool = false
 var _has_pulsed: bool = false
@@ -65,7 +68,7 @@ func _ready() -> void:
 	_hud.pulse_pressed.connect(ask_pulse)
 	_hud.flare_changed.connect(_on_flare_button)
 	_hud.pause_pressed.connect(open_pause)
-	Audio.play_music(NightSounds.music())
+	Audio.play_night_loops()
 	if progress.nights == 0:
 		start_night()
 	else:
@@ -99,8 +102,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var button: InputEventMouseButton = event
 		_pad_cursor = false
 		_cursor = _view.to_world(button.position)
-		if button.button_index == MOUSE_BUTTON_LEFT and button.pressed:
-			click(_cursor)
+		if button.button_index == MOUSE_BUTTON_LEFT:
+			_press(button.pressed)
 		elif button.button_index == MOUSE_BUTTON_RIGHT:
 			_flare_mouse = button.pressed
 	elif event.is_action_pressed(&"action_primary"):
@@ -148,7 +151,7 @@ func start_night() -> void:
 	var params: NightParams = progress.build_params()
 	sim = NightSim.new(params, 1.0 / float(TICKS_PER_SECOND))
 	for saved: Vector3 in progress.towers:
-		sim.towers.place(sim, int(saved.z), Vector2(saved.x, saved.y))
+		sim.towers.restore(sim, int(saved.z), Vector2(saved.x, saved.y))
 	for index: int in sim.towers.count:
 		sim.towers.cooldown[index] = 0.0
 	if not params.tower_unlocked[selected_type]:
@@ -163,6 +166,7 @@ func start_night() -> void:
 	_hud.visible = true
 	_ticker.reset()
 	_held = -1
+	_lit_posts = 0
 	_flare_key = false
 	_flare_button = false
 	_flare_mouse = false
@@ -171,6 +175,17 @@ func start_night() -> void:
 	state = State.NIGHT
 	if bot != null:
 		bot.place_towers(sim)
+
+
+## A post can be moved with two clicks or dragged in one go.
+func _press(pressed: bool) -> void:
+	if pressed:
+		click(_cursor)
+		_press_at = _cursor
+		return
+	if _held >= 0 and _cursor.distance_to(_press_at) > DRAG_DISTANCE:
+		if not click(_cursor):
+			_held = -1
 
 
 ## Places, picks up or drops a tower at a world position. Returns true when it did.
@@ -225,9 +240,9 @@ func open_tree() -> void:
 	_view.anchor = TreeScreen.lantern_anchor(_view.size)
 	_view.dawn = 0.0
 	_view.out_amount = 0.0
-	_view.idle_light = progress.build_params().light_radius
-	_view.frame_light(_view.idle_light)
+	_show_next_night()
 	_view.ghost_type = -1
+	_view.glare = 0.0
 	_view.cursor_visible = false
 	_hud.visible = false
 	var tree: TreeScreen = TreeScreen.new()
@@ -283,6 +298,7 @@ func _run_night(delta: float) -> void:
 		_view.pop_text("+%d" % int(_collect_pop), Vector2(0.0, -62.0), Palette.ACCENT_BRIGHT)
 		_collect_pop = 0.0
 		_collect_timer = 0.0
+	Audio.follow_night(delta, sim.e_count, sim.flame / sim.params.flame_max, sim.flaring)
 	_hud.refresh(sim, selected_type)
 	_hud.set_hint(_hint())
 	_update_ghost()
@@ -292,9 +308,9 @@ func _run_night(delta: float) -> void:
 func _react(was_flaring: bool) -> void:
 	var kills: int = sim.ev_kills.size() / 3
 	if kills > 0:
-		Audio.play_sfx_limited(&"kill", 0.05, 0.25)
 		for index: int in range(2, sim.ev_kills.size(), 3):
 			var type: int = int(sim.ev_kills[index])
+			Audio.play_sfx_limited(NightSounds.KILLS[type], 0.05, 0.18)
 			if type == EnemyTypes.HULK:
 				var at: Vector2 = Vector2(sim.ev_kills[index - 2], sim.ev_kills[index - 1])
 				_shake.add_trauma(0.3)
@@ -312,7 +328,7 @@ func _react(was_flaring: bool) -> void:
 		_shake.add_trauma(0.25 + 0.06 * sim.ev_bite)
 	if sim.embers.ev_collected > 0.0:
 		_collect_pop += sim.embers.ev_collected
-		Audio.play_sfx_limited(&"ember", 0.045, 0.3)
+		Audio.play_ember()
 	if sim.ev_pulse:
 		_has_pulsed = true
 		Audio.play_sfx(&"pulse")
@@ -323,11 +339,28 @@ func _react(was_flaring: bool) -> void:
 		Audio.play_sfx_limited(&"flare", 0.3)
 	if sim.ev_surge:
 		Audio.play_sfx(&"surge")
+	if sim.ev_front and sim.time > 1.0:
+		Audio.play_sfx(&"turn")
+	_watch_posts()
 	var fresh: int = progress.meet_types(sim.ev_new_types)
 	for type: int in range(1, EnemyTypes.COUNT):
 		if fresh & (1 << type) != 0:
 			var who: String = tr(EnemyTypes.NAME_KEYS[type])
 			Events.toast_requested.emit(tr("TOAST_NEW_ENEMY").format({"name": who}))
+
+
+## A post that loses the light says so once.
+func _watch_posts() -> void:
+	var towers: NightTowers = sim.towers
+	var lit: int = 0
+	for index: int in towers.count:
+		lit += towers.active[index]
+	if lit < _lit_posts:
+		Audio.play_sfx_limited(&"dark", 0.6)
+		for index: int in towers.count:
+			if towers.active[index] == 0:
+				_view.spawn_fx(NightView.FX_PUFF, towers.position(index), 70.0)
+	_lit_posts = lit
 
 
 func _update_cursor(delta: float) -> void:
@@ -347,6 +380,7 @@ func _update_ghost() -> void:
 	_view.held_tower = _held
 	_view.hover_tower = -1
 	_view.ghost_type = -1
+	_view.glare = 0.0
 	if bot != null:
 		return
 	if _held >= 0:
@@ -360,27 +394,20 @@ func _update_ghost() -> void:
 		_view.ghost_ok = towers.can_place(sim, selected_type, _cursor)
 		_view.ghost_range = TowerTypes.RANGE[selected_type] * sim.params.range_mult
 	_view.ghost_at = _cursor
+	if _view.ghost_type >= 0:
+		_view.glare = towers.nearest(sim)
 
 
 ## The one hint that matters most right now, already translated. "" for none.
 func _hint() -> String:
 	if bot != null:
 		return ""
-	var touch: bool = InputHints.device == InputGlyphs.Device.TOUCH
-	var key: String = ""
-	if _held >= 0:
-		key = "TUTORIAL_DROP"
-	elif sim.towers.count == 0:
-		key = "TUTORIAL_PLACE_TOUCH" if touch else "TUTORIAL_PLACE"
-	elif sim.towers.slots_free(sim) > 0 and sim.time < 20.0:
-		key = "TUTORIAL_SLOT"
+	var key: String = _post_hint()
 	if not key.is_empty():
 		return tr(key)
-	if progress.nights <= 1 and not _has_flared and sim.lit_count() >= 3:
-		return _with_key("TUTORIAL_FLARE", &"flare")
-	if sim.params.pulse_unlocked and not _has_pulsed and sim.pulse_ready():
-		if sim.count_within(sim.light * 0.6) >= 3:
-			return _with_key("TUTORIAL_PULSE", &"action_secondary")
+	var lantern: Array[StringName] = _lantern_hint()
+	if not lantern.is_empty():
+		return _with_key(String(lantern[0]), lantern[1])
 	if progress.nights == 0 and sim.time < 14.0:
 		return tr("TUTORIAL_LIGHT")
 	if progress.nights <= 1 and sim.embers.count >= 4 and not sim.params.auto_collect:
@@ -388,6 +415,36 @@ func _hint() -> String:
 	if sim.params.final_night and sim.time < 8.0:
 		return tr("TUTORIAL_LAST_NIGHT")
 	return ""
+
+
+## Hints about posts, the side of the horde and the wind.
+func _post_hint() -> String:
+	if _held >= 0:
+		return "TUTORIAL_DROP"
+	if sim.towers.count == 0:
+		var touch: bool = InputHints.device == InputGlyphs.Device.TOUCH
+		return "TUTORIAL_PLACE_TOUCH" if touch else "TUTORIAL_PLACE"
+	if sim.towers.slots_free(sim) > 0 and sim.time < 20.0:
+		return "TUTORIAL_SLOT"
+	if progress.nights <= 2 and sim.director.front_warning:
+		return "TUTORIAL_TURN"
+	if progress.nights <= 2 and sim.lit_count() >= 2 and sim.towers.side_is_empty(sim):
+		return "TUTORIAL_SIDE"
+	if progress.depth == NightParams.WIND_DEPTH and sim.time < 7.0:
+		return "TUTORIAL_WIND"
+	return ""
+
+
+## Hints that name a lantern control: the text key and the action, or nothing.
+func _lantern_hint() -> Array[StringName]:
+	if sim.glooms_at_edge > 0 and sim.kills_by_type[EnemyTypes.GLOOM] == 0:
+		return [&"TUTORIAL_GLOOM", &"flare"]
+	if progress.nights <= 1 and not _has_flared and sim.lit_count() >= 3:
+		return [&"TUTORIAL_FLARE", &"flare"]
+	if sim.params.pulse_unlocked and not _has_pulsed and sim.pulse_ready():
+		if sim.count_within(sim.light * 0.6) >= 3:
+			return [&"TUTORIAL_PULSE", &"action_secondary"]
+	return []
 
 
 func _with_key(key: String, action: StringName) -> String:
@@ -416,6 +473,7 @@ func _begin_ending() -> void:
 	_ending = 0.0
 	_view.ghost_type = -1
 	_view.held_tower = -1
+	_view.glare = 0.0
 	_hud.set_hint("")
 	progress.set_towers(sim.towers.layout())
 	_last_result = sim.result()
@@ -452,11 +510,14 @@ func _show_outcome() -> void:
 	summary.result = _last_result
 	summary.records = _last_records
 	summary.night_number = progress.nights
+	summary.embers_to_next = progress.embers_to_next(Platform.entitlements.is_full_game())
 	summary.continued.connect(open_tree)
 	_set_overlay(summary)
 
 
 func _report_platform(result: NightResult) -> void:
+	if not GameConfig.may_write_to_platform(Platform.backend.backend_name()):
+		return
 	Platform.backend.add_stat_int(GameConfig.STAT_KILLS, result.kills)
 	Platform.backend.add_stat_int(GameConfig.STAT_NIGHTS, 1)
 	if result.survived:
@@ -481,7 +542,14 @@ func _close_overlay() -> void:
 
 func _on_bought(_id: String) -> void:
 	save_progress()
-	_view.idle_light = progress.build_params().light_radius
+	_show_next_night()
+
+
+## The lantern under the tree already burns in the light and the wind of the next night.
+func _show_next_night() -> void:
+	var params: NightParams = progress.build_params()
+	_view.idle_light = params.light_radius
+	_view.idle_wind = Vector2.RIGHT.rotated(params.wind_angle) * params.wind_power
 	_view.frame_light(_view.idle_light)
 
 

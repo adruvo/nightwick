@@ -17,9 +17,10 @@ Status: first playable vertical slice. See [docs/gdd.md](docs/gdd.md) for the de
 
 ## The loop
 
-1. A night lasts 90 seconds. Raise posts inside the light, move them at any time, hold the
-   flare to widen the light and speed the posts up while it burns oil, tap the backdraft to
-   throw the horde back, sweep the embers that fall.
+1. A night lasts 45 to 90 seconds. The horde comes from one side and changes it: raise posts
+   inside the light and walk them over when the eyes open somewhere else. Wind bends the
+   light and light-eaters bite wedges out of it. Point and hold the flare to throw the light
+   where you need it, tap the backdraft to throw the horde back, sweep the embers that fall.
 2. The night ends when the flame dies or the morning comes. Embers are kept either way.
 3. Spend embers in the Ember Tree: 37 nodes in the slice (new post types, light radius,
    flame, oil, backdraft, auto-collect, more posts, louder nights that pay more).
@@ -30,9 +31,9 @@ Status: first playable vertical slice. See [docs/gdd.md](docs/gdd.md) for the de
 
 | | Keyboard and mouse | Gamepad | Touch |
 | --- | --- | --- | --- |
-| Raise or move a post | left click, or `E` at the pointer | left stick + `A` | tap |
+| Raise or move a post | left click or drag, or `E` at the pointer | left stick + `A` | tap |
 | Choose post type | `1`-`4`, `Tab`, `Shift` | `RB` / `LB` | tap the tray |
-| Flare | hold `Space` or right mouse | hold `RT` or `Y` | hold the flame button |
+| Flare | point and hold `Space` or right mouse | hold `RT` or `Y` | hold the flame button |
 | Backdraft | `Q` | `X` | tap the ring button |
 | Sweep embers | move the pointer over them | left stick | drag |
 | Pause | `Esc` | `Start` | pause button |
@@ -58,6 +59,8 @@ tools\autoplay.cmd 1280x800       the same at Steam Deck size
 tools\bench.cmd 3000              a night with 3000 nightmares, frame times
 tools\export.cmd                  Windows + Linux builds in build\
 tools\export.cmd demo             demo builds (feature tag "demo")
+tools\fetch_godotsteam.cmd       GodotSteam binaries, once per clone (optional: without them
+                                  the game runs without Steam)
 ```
 
 Run the game: open the project in Godot and press F5, or `godot --path .` from the
@@ -71,10 +74,14 @@ repository root.
 - [docs/testing.md](docs/testing.md): tests, lint, visual playtest, bench, CI
 - [docs/release.md](docs/release.md): Steam demo and DLC, SteamPipe, what needs the
   owner's accounts
+- [docs/steam-integration.md](docs/steam-integration.md): GodotSteam setup and what was
+  verified
 - [CLAUDE.md](CLAUDE.md): conventions for coding agents
 
 ## Third party
 
+- [GodotSteam](https://godotsteam.com) 4.24, MIT, in `addons/godotsteam`; the binaries with
+  Valve's Steamworks redistributables are fetched, not part of this repository
 - [gdUnit4](https://github.com/godot-gdunit-labs/gdUnit4) 6.2.3, MIT, in `addons/gdUnit4`
 - [Outfit](https://github.com/Outfitio/Outfit-Fonts) font, SIL Open Font License 1.1,
   license in `assets/fonts/OFL.txt`

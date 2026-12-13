@@ -1,6 +1,6 @@
 class_name NightView
 extends Control
-## Draws a night: the lit ground, nightmares and embers as MultiMeshes, towers, the lantern
+## Draws a night: lit ground, nightmares and embers as MultiMeshes, towers, the lantern
 ## and short effects. It only reads the sim. Without a sim it shows a quiet lantern.
 
 const GROUND_SHADER: Shader = preload("res://src/game/shaders/ground.gdshader")
@@ -29,12 +29,16 @@ var dawn: float = 0.0
 var out_amount: float = 0.0
 ## Light radius shown when there is no sim.
 var idle_light: float = NightParams.BASE_RADIUS
+## Wind shown when there is no sim: the direction times the strength.
+var idle_wind: Vector2 = Vector2.ZERO
 ## Where the lantern sits in the control, as a share of its size.
 var anchor: Vector2 = Vector2(0.5, 0.5)
 var ghost_type: int = -1
 var ghost_at: Vector2 = Vector2.ZERO
 var ghost_ok: bool = false
 var ghost_range: float = 0.0
+## Ring around the lantern where posts are blinded, 0 when nothing is carried.
+var glare: float = 0.0
 ## Tower being carried: not drawn at its old place.
 var held_tower: int = -1
 var hover_tower: int = -1
@@ -71,9 +75,16 @@ var _pulse_age: float = 2.0
 var _pulse_reach: float = 200.0
 var _surge_age: float = SURGE_SECONDS
 var _surge_angle: float = 0.0
+var _turn_age: float = NightSigns.SECONDS
+var _turn_angle: float = 0.0
 var _flare: float = 0.0
 var _danger: float = 0.0
 var _tower_lights: PackedVector3Array = PackedVector3Array()
+var _shape: PackedFloat32Array = PackedFloat32Array()
+var _glare_amount: float = 0.0
+var _glare_shown: float = 0.0
+var _front_amount: float = 0.0
+var _next_amount: float = 0.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -82,6 +93,8 @@ func _ready() -> void:
 	clip_contents = true
 	_rng.seed = 7
 	_tower_lights.resize(NightTowers.MAX_TOWERS)
+	_shape.resize(NightSim.SECTORS)
+	_shape.fill(1.0)
 	_ground = ColorRect.new()
 	_ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -135,10 +148,14 @@ func _process(delta: float) -> void:
 		_ember_mesh.visible_instance_count = 0
 	_flare = move_toward(_flare, flare_target, delta * 6.0)
 	_danger = move_toward(_danger, danger_target, delta * 2.0)
+	_update_shape()
 	_update_ground(lantern, light)
+	_update_sides(delta)
 	_enemy_material.set_shader_parameter("origin", _world.global_position)
 	_enemy_material.set_shader_parameter("zoom", zoom)
 	_enemy_material.set_shader_parameter("light", light * (1.0 - out_amount))
+	_enemy_material.set_shader_parameter("shape", _shape)
+	_enemy_material.set_shader_parameter("far_fade", sim.spawn_radius if sim != null else 780.0)
 	_enemy_material.set_shader_parameter("time", _time)
 	_enemy_material.set_shader_parameter("dawn", dawn)
 	_ember_material.set_shader_parameter("time", _time)
@@ -175,6 +192,7 @@ func clear_effects() -> void:
 	_ring_reach.clear()
 	_pulse_age = 2.0
 	_surge_age = SURGE_SECONDS
+	_turn_age = NightSigns.SECONDS
 	for index: int in FX_COUNT:
 		_fx_mesh.set_instance_custom_data(index, Color(-1.0, 0.0, 0.0, 0.0))
 
@@ -215,6 +233,9 @@ func consume_events(night: NightSim) -> void:
 	if night.ev_pulse:
 		_pulse_age = 0.0
 		_pulse_reach = night.light * 1.15
+	if night.ev_front and night.time > 1.0:
+		_turn_age = 0.0
+		_turn_angle = night.ev_front_angle
 	if night.ev_surge:
 		_surge_age = 0.0
 		_surge_angle = night.ev_surge_angle
@@ -378,6 +399,7 @@ func _update_ground(lantern: Vector2, light: float) -> void:
 	_ground_material.set_shader_parameter("center", lantern)
 	_ground_material.set_shader_parameter("zoom", zoom)
 	_ground_material.set_shader_parameter("light", light)
+	_ground_material.set_shader_parameter("shape", _shape)
 	_ground_material.set_shader_parameter("flare", _flare)
 	_ground_material.set_shader_parameter("danger", _danger)
 	_ground_material.set_shader_parameter("dawn", dawn)
@@ -389,9 +411,55 @@ func _update_ground(lantern: Vector2, light: float) -> void:
 	_ground_material.set_shader_parameter("towers", _tower_lights)
 
 
+## How the light is bent: by the sim, or by the wind of the next night when there is none.
+func _update_shape() -> void:
+	if sim != null:
+		_shape = sim.shape
+		return
+	for sector: int in NightSim.SECTORS:
+		var way: Vector2 = Vector2.RIGHT.rotated(float(sector) * TAU / float(NightSim.SECTORS))
+		_shape[sector] = lerpf(_shape[sector], 1.0 + way.dot(idle_wind), 0.12)
+
+
+## Wind, flare aim, the side of the horde and the ring where posts are blinded.
+func _update_sides(delta: float) -> void:
+	var wind: Vector2 = idle_wind
+	var massing: float = 0.0
+	var turning: float = 0.0
+	if sim != null:
+		wind = Vector2.RIGHT.rotated(sim.params.wind_angle) * sim.params.wind_power
+		_ground_material.set_shader_parameter("aim", Vector2.RIGHT.rotated(sim.aim_angle))
+		var director: SpawnDirector = sim.director
+		if not sim.over and show_gauges:
+			massing = 1.0
+			turning = 1.0 if director.front_warning else 0.0
+		var front: Vector2 = Vector2.RIGHT.rotated(director.front_angle)
+		var next: Vector2 = Vector2.RIGHT.rotated(director.next_front_angle)
+		_ground_material.set_shader_parameter("front", front)
+		_ground_material.set_shader_parameter("next_front", next)
+	_front_amount = move_toward(_front_amount, massing, delta * 1.5)
+	_next_amount = move_toward(_next_amount, turning, delta * 3.0)
+	_ground_material.set_shader_parameter("wind", wind)
+	_ground_material.set_shader_parameter("front_amount", _front_amount)
+	_ground_material.set_shader_parameter("next_amount", _next_amount)
+	if glare > 0.0:
+		_glare_shown = glare
+	_glare_amount = move_toward(_glare_amount, 1.0 if glare > 0.0 else 0.0, delta * 6.0)
+	_ground_material.set_shader_parameter("glare", _glare_shown)
+	_ground_material.set_shader_parameter("glare_amount", _glare_amount)
+
+
+## Distance from the lantern to the edge of the light in a direction.
+func edge_at(angle: float) -> float:
+	if sim != null:
+		return sim.light * sim.shape_at(angle)
+	return idle_light
+
+
 func _age_effects(delta: float) -> void:
 	_pulse_age += delta / 0.55
 	_surge_age += delta
+	_turn_age += delta
 	var index: int = _zap_age.size() - 1
 	while index >= 0:
 		_zap_age[index] += delta
@@ -460,7 +528,12 @@ func _draw_glow() -> void:
 	NightPainter.glow(_glow, Vector2(0.0, -6.0), (64.0 + 34.0 * _flare) * flick, warm)
 	NightPainter.glow(_glow, Vector2(0.0, -6.0), 26.0 * flick, Color(1.0, 0.9, 0.7, 0.8 * heat))
 	if _surge_age < SURGE_SECONDS:
-		_draw_surge()
+		NightSigns.surge(
+			_glow, edge_at(_surge_angle) + 22.0, _surge_angle, _surge_age, SURGE_SECONDS
+		)
+	if _turn_age < NightSigns.SECONDS and show_gauges:
+		var room: Vector2 = (size * 0.5 - NightSigns.MARGIN) / zoom
+		NightSigns.turn(_glow, edge_at(_turn_angle) + 62.0, _turn_angle, _turn_age, room)
 	if sim == null:
 		return
 	var towers: NightTowers = sim.towers
@@ -478,7 +551,7 @@ func _draw_glow() -> void:
 			_glow.draw_line(top, aim, Color(1.0, 0.5, 0.2, 0.4), 9.0)
 			_glow.draw_line(top, aim, Color(1.0, 0.92, 0.75, 0.9), 2.6)
 	for index: int in _zap_age.size():
-		_draw_zap(_zap_from[index], _zap_to[index], 1.0 - _zap_age[index] / ZAP_SECONDS)
+		_zap(_zap_from[index], _zap_to[index], 1.0 - _zap_age[index] / ZAP_SECONDS)
 	for index: int in _rings.size():
 		var ring: Vector3 = _rings[index]
 		var faded: Color = Color(1.0, 0.85, 0.55, (1.0 - ring.z) * 0.5)
@@ -499,7 +572,7 @@ func _draw_glow() -> void:
 			_glow.draw_arc(cursor_at, cursor_reach, 0.0, TAU, 40, Color(1.0, 0.7, 0.3, 0.16), 1.5)
 
 
-func _draw_zap(from: Vector2, to: Vector2, strength: float) -> void:
+func _zap(from: Vector2, to: Vector2, strength: float) -> void:
 	var points: PackedVector2Array = PackedVector2Array([from])
 	var side: Vector2 = (to - from).orthogonal().normalized()
 	for step: int in [1, 2, 3]:
@@ -509,24 +582,6 @@ func _draw_zap(from: Vector2, to: Vector2, strength: float) -> void:
 	_glow.draw_polyline(points, Color(1.0, 0.6, 0.25, 0.5 * strength), 5.0)
 	_glow.draw_polyline(points, Color(1.0, 0.95, 0.8, strength), 1.8)
 	NightPainter.glow(_glow, to, 12.0, Color(1.0, 0.85, 0.6, strength))
-
-
-## Cold arc at the edge of the light on the side a surge comes from.
-func _draw_surge() -> void:
-	var fade: float = 1.0 - _surge_age / SURGE_SECONDS
-	var blink: float = 0.55 + 0.45 * sin(_surge_age * 14.0)
-	var light: float = (sim.light if sim != null else idle_light) + 22.0
-	var color: Color = Color(0.56, 0.6, 1.0, fade * blink)
-	_glow.draw_arc(
-		Vector2.ZERO, light, _surge_angle - 0.4, _surge_angle + 0.4, 24, color, 4.0, true
-	)
-	var forward: Vector2 = Vector2.RIGHT.rotated(_surge_angle)
-	var side: Vector2 = forward.orthogonal()
-	for step: int in 3:
-		var tip: Vector2 = forward * (light + 16.0 + float(step) * 16.0)
-		var wing: Vector2 = forward * 11.0
-		_glow.draw_line(tip + wing + side * 11.0, tip, color, 3.5, true)
-		_glow.draw_line(tip + wing - side * 11.0, tip, color, 3.5, true)
 
 
 func _draw_ghost() -> void:

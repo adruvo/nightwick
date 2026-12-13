@@ -1,10 +1,15 @@
 class_name NightSounds
 extends RefCounted
-## Every game sound, generated in code. register_all() gives them to the Audio autoload.
+## Every game sound, generated in code. register_all() gives the short ones to the Audio
+## autoload, loops() are the three layers NightMix balances during a night.
 
 const NAMES: Array[StringName] = [
 	&"shot",
-	&"kill",
+	&"kill_mite",
+	&"kill_skitter",
+	&"kill_brood",
+	&"kill_hulk",
+	&"kill_gloom",
 	&"ember",
 	&"bite",
 	&"pulse",
@@ -12,54 +17,208 @@ const NAMES: Array[StringName] = [
 	&"blast",
 	&"bell",
 	&"surge",
+	&"turn",
+	&"dark",
 	&"place",
 	&"buy",
 	&"night_won",
 	&"night_lost",
 	&"dawn",
 ]
+## Kill sound per EnemyTypes id.
+const KILLS: Array[StringName] = [
+	&"kill_mite", &"kill_skitter", &"kill_brood", &"kill_hulk", &"kill_gloom"
+]
+const LOOP_SECONDS: float = 8.0
 
-static var _music: AudioStreamWAV
+static var _loops: Array[AudioStreamWAV] = []
 
 
 static func make(sound: StringName) -> AudioStreamWAV:
 	match sound:
 		&"shot":
-			return SfxSynth.tone(1500.0, 620.0, 0.05, 0.1, 0.1)
-		&"kill":
-			return SfxSynth.tone(280.0, 80.0, 0.1, 0.2, 0.4, 3)
+			# A dry electric snap.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(2300.0, 480.0, 0.06, 0.3, 0.15, 3),
+						SfxSynth.noise(0.05, 5200.0, 1600.0, 0.5, 5),
+					],
+					0.2
+				)
+			)
+		&"kill_mite":
+			# A small shell cracks.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.noise(0.05, 3200.0, 900.0, 0.9, 21),
+						SfxSynth.tone(520.0, 170.0, 0.09, 0.5, 0.1),
+					],
+					0.26
+				)
+			)
+		&"kill_skitter":
+			# A blade whips past and snaps.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(1500.0, 300.0, 0.12, 0.5, 0.1, 4),
+						SfxSynth.noise(0.14, 6000.0, 700.0, 0.6, 22),
+					],
+					0.26
+				)
+			)
+		&"kill_brood":
+			# A wet burst with three drops after it.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.noise(0.24, 900.0, 180.0, 1.0, 23),
+						SfxSynth.tone(210.0, 60.0, 0.22, 0.7, 0.1, 5),
+						SfxSynth.chord([620.0, 490.0, 390.0], 0.3, 0.6, 0.07),
+					],
+					0.4
+				)
+			)
+		&"kill_hulk":
+			# The ground takes the weight, then the bones settle.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(95.0, 30.0, 0.8, 1.0, 0.05, 6),
+						SfxSynth.noise(0.6, 700.0, 70.0, 1.0, 24),
+						SfxSynth.noise(0.06, 3000.0, 1200.0, 0.5, 25),
+					],
+					0.62
+				)
+			)
+		&"kill_gloom":
+			# Light rushes back in: a rising shimmer.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(240.0, 980.0, 0.7, 0.4, 0.0),
+						SfxSynth.tone(242.0, 1470.0, 0.7, 0.25, 0.0),
+						SfxSynth.noise(0.7, 400.0, 5200.0, 0.35, 26),
+					],
+					0.42
+				)
+			)
 		&"ember":
-			return SfxSynth.tone(980.0, 1480.0, 0.08, 0.13)
+			# A glass tick: it must survive being played twenty times a second and pitched up.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.chord([660.0, 1320.0, 1986.0], 0.22, 0.5),
+						SfxSynth.noise(0.015, 7000.0, 3000.0, 0.2, 27),
+					],
+					0.17
+				)
+			)
 		&"bite":
-			return SfxSynth.tone(130.0, 45.0, 0.24, 0.5, 0.3, 5)
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(150.0, 42.0, 0.3, 1.0, 0.1, 5),
+						SfxSynth.noise(0.2, 2200.0, 250.0, 0.7, 28),
+					],
+					0.6
+				)
+			)
 		&"pulse":
-			return SfxSynth.tone(110.0, 32.0, 0.55, 0.6, 0.25, 9)
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(120.0, 28.0, 0.8, 1.0, 0.05, 9),
+						SfxSynth.noise(0.75, 4200.0, 120.0, 0.9, 29),
+					],
+					0.68
+				)
+			)
 		&"flare":
-			return SfxSynth.tone(180.0, 460.0, 0.4, 0.2, 0.6, 13)
+			# A breath, then the flame roars up.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.noise(0.65, 260.0, 3800.0, 1.0, 13),
+						SfxSynth.tone(70.0, 150.0, 0.55, 0.6, 0.1, 14),
+					],
+					0.44
+				)
+			)
 		&"blast":
-			return SfxSynth.tone(170.0, 38.0, 0.32, 0.5, 0.5, 17)
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(130.0, 32.0, 0.45, 1.0, 0.1, 17),
+						SfxSynth.noise(0.4, 2600.0, 160.0, 0.9, 30),
+					],
+					0.5
+				)
+			)
 		&"bell":
-			return SfxSynth.chord([587.0, 880.0, 1174.0, 1760.0], 0.7, 0.16)
+			return SfxSynth.chord([293.0, 587.0, 880.0, 1174.0, 1763.0], 1.1, 0.2)
 		&"surge":
-			return SfxSynth.chord([73.0, 110.0, 146.0], 1.3, 0.5)
+			# The horde calls: a horn made of beating fifths.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.chord([73.0, 74.2, 110.0, 146.0, 219.0], 1.6, 1.0),
+						SfxSynth.noise(1.2, 300.0, 900.0, 0.4, 31),
+					],
+					0.52
+				)
+			)
+		&"turn":
+			# The eyes open somewhere else: two low notes, the second one wrong.
+			return SfxSynth.chord([196.0, 138.6, 277.5], 1.0, 0.42, 0.14)
+		&"dark":
+			# A post loses the light.
+			return SfxSynth.tone(420.0, 90.0, 0.35, 0.28, 0.12, 33)
 		&"place":
-			return SfxSynth.tone(260.0, 520.0, 0.12, 0.3, 0.05)
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(170.0, 90.0, 0.12, 1.0, 0.1, 34),
+						SfxSynth.chord([523.0, 784.0], 0.25, 0.5, 0.05),
+					],
+					0.42
+				)
+			)
 		&"buy":
-			return SfxSynth.chord([523.0, 659.0, 784.0, 1046.0], 0.6, 0.3, 0.06)
+			return SfxSynth.chord([523.0, 659.0, 784.0, 1046.0], 0.6, 0.5, 0.06)
 		&"night_won":
-			return SfxSynth.chord([392.0, 523.0, 659.0, 784.0, 1046.0], 1.4, 0.34, 0.12)
+			return SfxSynth.chord([392.0, 523.0, 659.0, 784.0, 1046.0], 1.6, 0.55, 0.12)
 		&"night_lost":
-			return SfxSynth.chord([330.0, 262.0, 196.0, 147.0], 1.3, 0.34, 0.16)
+			return SfxSynth.chord([330.0, 262.0, 196.0, 147.0], 1.5, 0.55, 0.16)
 		&"dawn":
-			return SfxSynth.chord([196.0, 294.0, 392.0, 494.0, 587.0, 784.0], 4.0, 0.42, 0.35)
+			return SfxSynth.chord([196.0, 294.0, 392.0, 494.0, 587.0, 784.0], 4.0, 0.7, 0.35)
 	return SfxSynth.click()
 
 
-## The night ambience loop. Built once, it takes a moment.
-static func music() -> AudioStreamWAV:
-	if _music == null:
-		_music = SfxSynth.drone(12.0, [55.0, 82.5, 110.0, 164.9, 220.3], 0.34)
-	return _music
+## The three loops of a night, in NightMix.Layer order. Built once.
+static func loops() -> Array[AudioStreamWAV]:
+	if _loops.is_empty():
+		_loops = [
+			SfxSynth.fire_loop(LOOP_SECONDS, 0.4),
+			SfxSynth.drone(LOOP_SECONDS, [55.0, 82.5, 110.0, 164.75, 220.25], 0.3),
+			SfxSynth.horde_loop(LOOP_SECONDS, 0.42),
+		]
+	return _loops
 
 
 static func register_all(register: Callable) -> void:

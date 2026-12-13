@@ -74,18 +74,18 @@ func test_click_places_a_post_and_a_second_click_moves_it() -> void:
 	var runner: GdUnitSceneRunner = await _open()
 	var game: Game = _game(runner)
 	assert_bool(game.click(Vector2(5.0, 0.0))).is_false()
-	assert_bool(game.click(Vector2(80.0, 0.0))).is_true()
+	assert_bool(game.click(Vector2(110.0, 0.0))).is_true()
 	assert_int(game.sim.towers.count).is_equal(1)
-	assert_bool(game.click(Vector2(0.0, 90.0))).is_false()
-	assert_bool(game.click(Vector2(80.0, 0.0))).is_true()
-	assert_bool(game.click(Vector2(0.0, 90.0))).is_true()
-	assert_vector(game.sim.towers.position(0)).is_equal(Vector2(0.0, 90.0))
+	assert_bool(game.click(Vector2(0.0, 115.0))).is_false()
+	assert_bool(game.click(Vector2(110.0, 0.0))).is_true()
+	assert_bool(game.click(Vector2(0.0, 115.0))).is_true()
+	assert_vector(game.sim.towers.position(0)).is_equal(Vector2(0.0, 115.0))
 
 
 func test_mouse_click_on_the_field_places_a_post() -> void:
 	var runner: GdUnitSceneRunner = await _open()
 	var game: Game = _game(runner)
-	var at: Vector2 = game.view().to_screen(Vector2(-70.0, 40.0))
+	var at: Vector2 = game.view().to_screen(Vector2(-100.0, 45.0))
 	var event: InputEventMouseButton = InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.pressed = true
@@ -94,7 +94,7 @@ func test_mouse_click_on_the_field_places_a_post() -> void:
 	get_viewport().push_input(event, true)
 	await runner.simulate_frames(2)
 	assert_int(game.sim.towers.count).is_equal(1)
-	assert_float(game.sim.towers.position(0).distance_to(Vector2(-70.0, 40.0))).is_less(3.0)
+	assert_float(game.sim.towers.position(0).distance_to(Vector2(-100.0, 45.0))).is_less(3.0)
 
 
 func test_flare_key_and_tower_keys() -> void:
@@ -169,7 +169,7 @@ func test_pause_menu_opens_settings_and_main_menu_asks_first() -> void:
 func test_lost_night_shows_summary_saves_and_opens_the_tree() -> void:
 	var runner: GdUnitSceneRunner = await _open()
 	var game: Game = _game(runner)
-	game.click(Vector2(80.0, 0.0))
+	game.click(Vector2(110.0, 0.0))
 	game.sim.embers.bank = 40.0
 	game.sim.flame = 0.5
 	game.sim.spawn_enemy(EnemyTypes.HULK, 30.0, 0.0)

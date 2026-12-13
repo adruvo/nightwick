@@ -11,7 +11,8 @@ src/sim/        Pure rules. RefCounted only. No Node, no singletons, no engine t
 src/data/       Plain data and file formats: GameConfig, save store + migrations, settings data.
 src/core/       Engine helpers without game rules: object pool, juice, screen shake, hit-stop,
                 input glyphs, procedural sounds, dev tool hook.
-src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter).
+src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
+                PlatformLobby with LocalLobby and SteamLobby (from the template, not used here).
 src/store/      Entitlements and the IapBackend interface (NullIap, PlatformInventoryIap).
 src/autoload/   Thin singletons that connect the layers to the engine.
 src/ui/         Theme, screens and widgets.
@@ -20,7 +21,8 @@ src/game/       The game view. Reads input, steps the sim, draws, adds juice.
 
 Allowed direction of dependencies: `game` and `ui` may use everything. `autoload` may use
 `core`, `data`, `platform`, `store`. `sim` may use only `sim` (and plain data classes).
-Nothing outside `src/platform/steam_backend.gd` may mention Steam.
+Nothing outside `src/platform/steam_backend.gd` and `src/platform/steam_lobby.gd` may call
+Steam. `tools/steam_check.gd` is the one tool that does, to check the adapter.
 
 ## The sim rule
 
@@ -39,11 +41,17 @@ tests run thousands of ticks in milliseconds.
   saved state: embers, lit nodes, depth, records, post layout) builds it from
   `SkillTree`, and takes the `NightResult` back.
 - `NightSim` is one night: lantern, light, oil, nightmares in packed arrays with
-  swap-remove. Its helpers take the sim as an argument: `SpawnDirector` (rate, surges, the
-  last wave), `NightTowers` (posts and shells), `NightEmbers`. After every `step()` the
+  swap-remove. The edge of the light is 32 directions (`shape_at`, `light_towards`) made of
+  wind, Gloom wedges and the flare cone; the shaders get the same 32 numbers, so what the
+  player sees is what the rules use. Its helpers take the sim as an argument:
+  `SpawnDirector` (rate, the front and its turns, surges, the last wave), `NightTowers`
+  (posts and shells), `NightEmbers`. After every `step()` the
   `ev_*` fields say what happened in that tick; the view reads them and never decides.
-- `BotPlayer` plays a night through the same `NightInput` a person gives. It drives the
-  balance test, the autoplay, the bench and the night behind the main menu.
+- `BotPlayer` plays a night through the same `NightInput` a person gives, with posts that
+  follow the horde (`MOVING`) or a fixed ring (`STATIC`, only for the balance test). It
+  drives the balance test, the autoplay, the bench and the night behind the main menu.
+- `NightMix` decides how loud the three loops are and how high an ember chain climbs;
+  `Audio` only plays what it says. `NightSigns` draws the warnings in the dark.
 - `src/game/game.gd` is the only controller: night -> ending -> summary -> tree -> night,
   or the end screen after the last night. `NightView` draws the world (ground shader, one
   MultiMesh for nightmares, one for embers, one for effects), `NightHud`, `TreeScreen`,
@@ -86,8 +94,13 @@ PlatformBackend <-----------------------------------/
 ```
 
 - `PlatformFactory.create()` uses `SteamBackend` only when `ClassDB.class_exists("Steam")`,
-  the singleton exists and `steamInitEx` reports success. Otherwise `NullBackend`.
-  GodotSteam binaries are not in this repository.
+  the singleton exists, Steam was not switched off (`--no-steam` or `NO_STEAM=1`) and
+  `steamInitEx` reports success. Otherwise `NullBackend`.
+- The GodotSteam 4.24 GDExtension is in `addons/godotsteam/`; its binaries are fetched by
+  `tools\fetch_godotsteam.cmd`, not committed. Details: `docs/steam-integration.md`.
+- Every tool script runs with `NO_STEAM=1`, so tests never touch a real Steam account.
+- `GameConfig.may_write_to_platform()` is false on Steam while the app id is Valve's test app
+  480. Ask it before writing stats, achievements or scores.
 - `PlatformBackend` covers: achievements, stats (int and float), DLC ownership,
   leaderboards (`submit_score`, `fetch_top`, `fetch_around_player`) and the hosted item store
   (`list_store_items`, `start_purchase`, `owned_items`). Answers that need the network arrive

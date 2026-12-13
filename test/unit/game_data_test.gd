@@ -144,3 +144,12 @@ func test_game_config_names() -> void:
 	assert_str(GameConfig.ACHIEVEMENT_FIRST_DAWN).is_not_empty()
 	assert_str(GameConfig.ACHIEVEMENT_FIRST_NIGHT).is_not_empty()
 	assert_str(GameConfig.STAT_KILLS).is_not_equal(GameConfig.STAT_NIGHTS)
+
+
+func test_nothing_is_written_to_the_shared_steam_test_app() -> void:
+	var test_app: int = GameConfig.STEAM_TEST_APP_ID
+	assert_bool(GameConfig.may_write_to_platform("steam", test_app)).is_false()
+	assert_bool(GameConfig.may_write_to_platform("steam", 1234560)).is_true()
+	assert_bool(GameConfig.may_write_to_platform("null", test_app)).is_true()
+	var ours: bool = GameConfig.STEAM_APP_ID != test_app
+	assert_bool(GameConfig.may_write_to_platform("steam")).is_equal(ours)

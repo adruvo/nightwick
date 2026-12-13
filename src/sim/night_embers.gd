@@ -86,7 +86,7 @@ func step(sim: NightSim, input: NightInput) -> void:
 		elif lived >= LIFETIME:
 			gone = true
 			expired += 1
-		elif distance <= sim.light:
+		elif sim.is_point_lit(ember_x, ember_y):
 			x[index] = ember_x - ember_x / distance * draft
 			y[index] = ember_y - ember_y / distance * draft
 		if gone:

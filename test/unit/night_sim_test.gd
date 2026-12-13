@@ -25,10 +25,12 @@ func _run(sim: NightSim, ticks: int, input: NightInput = null) -> void:
 func test_same_seed_gives_the_same_night() -> void:
 	var a: NightSim = NightSim.new(_params(9))
 	var b: NightSim = NightSim.new(_params(9))
-	a.towers.place(a, TowerTypes.SPARK, Vector2(80.0, 0.0))
-	b.towers.place(b, TowerTypes.SPARK, Vector2(80.0, 0.0))
-	_run(a, 1500)
-	_run(b, 1500)
+	a.towers.place(a, TowerTypes.SPARK, Vector2(110.0, 0.0))
+	b.towers.place(b, TowerTypes.SPARK, Vector2(110.0, 0.0))
+	a.flame = 1000.0
+	b.flame = 1000.0
+	_run(a, 2600)
+	_run(b, 2600)
 	assert_int(a.e_count).is_equal(b.e_count)
 	assert_int(a.kills).is_equal(b.kills)
 	assert_float(a.flame).is_equal(b.flame)
@@ -87,20 +89,71 @@ func test_night_is_survived_when_time_runs_out() -> void:
 	assert_float(result.seconds).is_equal(1.0)
 
 
-func test_flare_widens_the_light_and_burns_oil() -> void:
+func test_flare_is_a_cone_towards_the_pointer_and_burns_oil() -> void:
 	var sim: NightSim = _quiet()
 	var input: NightInput = NightInput.new()
 	input.flare = true
+	input.cursor_active = true
+	input.cursor = Vector2(0.0, 300.0)
 	_run(sim, 60, input)
 	assert_bool(sim.flaring).is_true()
-	assert_float(sim.light).is_greater(sim.params.light_radius * 1.2)
+	assert_float(sim.flare_at(PI * 0.5)).is_equal_approx(1.0, 0.001)
+	assert_float(sim.flare_at(-PI * 0.5)).is_equal(0.0)
+	assert_float(sim.light_towards(0.0, 1.0)).is_greater(sim.params.light_radius * 1.4)
+	assert_float(sim.light_towards(0.0, -1.0)).is_equal_approx(sim.params.light_radius, 1.0)
+	assert_bool(sim.is_point_lit(0.0, 220.0)).is_true()
+	assert_bool(sim.is_point_lit(0.0, -220.0)).is_false()
 	assert_float(sim.oil).is_less(sim.params.oil_max - 20.0)
 	_run(sim, 600, input)
 	assert_bool(sim.flaring).is_false()
+	assert_float(sim.flare_at(PI * 0.5)).is_equal(0.0)
 	assert_float(sim.oil).is_less(NightSim.FLARE_MIN_OIL + 1.0)
 	_run(sim, 600)
 	assert_float(sim.oil).is_greater(50.0)
-	assert_float(sim.light).is_equal_approx(sim.params.light_radius, 1.0)
+	assert_float(sim.light_towards(0.0, 1.0)).is_equal_approx(sim.params.light_radius, 1.0)
+
+
+func test_wind_bends_the_light_from_the_first_tick() -> void:
+	var params: NightParams = _params()
+	params.horde_mult = 0.0
+	params.wind_power = 0.3
+	params.wind_angle = 0.0
+	var sim: NightSim = NightSim.new(params)
+	var radius: float = params.light_radius
+	assert_float(sim.light_towards(1.0, 0.0)).is_equal_approx(radius * 1.3, 0.5)
+	assert_float(sim.light_towards(-1.0, 0.0)).is_equal_approx(radius * 0.7, 0.5)
+	assert_float(sim.light_towards(0.0, 1.0)).is_equal_approx(radius, 0.5)
+	_run(sim, 120)
+	assert_float(sim.light_towards(-1.0, 0.0)).is_equal_approx(radius * 0.7, 0.5)
+	sim.spawn_enemy(EnemyTypes.HULK, 200.0, 0.0)
+	sim.spawn_enemy(EnemyTypes.HULK, -200.0, 0.0)
+	sim.step(_idle)
+	assert_bool(sim.is_lit(0)).is_true()
+	assert_bool(sim.is_lit(1)).is_false()
+
+
+func test_wind_and_length_grow_with_the_depth() -> void:
+	assert_float(NightParams.wind_at(0)).is_equal(0.0)
+	assert_float(NightParams.wind_at(1)).is_equal(NightParams.WIND_FIRST)
+	assert_float(NightParams.wind_at(50)).is_equal(NightParams.WIND_MAX)
+	assert_float(NightParams.seconds_at(0)).is_equal(NightParams.FIRST_NIGHT_SECONDS)
+	assert_float(NightParams.seconds_at(2)).is_greater(NightParams.seconds_at(1))
+	assert_float(NightParams.seconds_at(50)).is_equal(NightParams.NIGHT_SECONDS)
+
+
+func test_a_lost_night_pays_for_holding_on() -> void:
+	var sim: NightSim = _quiet()
+	sim.time = sim.params.duration * 0.5
+	sim.flame = 1.0
+	sim.spawn_enemy(EnemyTypes.HULK, 10.0, 0.0)
+	sim.step(_idle)
+	var result: NightResult = sim.result()
+	assert_bool(result.survived).is_false()
+	assert_float(result.held).is_equal_approx(0.5, 0.01)
+	assert_int(result.hold_embers).is_equal(floori(NightParams.HOLD_EMBERS * 0.5))
+	assert_int(result.embers).is_equal(result.hold_embers)
+	# Even the shortest first night buys the first node.
+	assert_int(floori(NightParams.HOLD_EMBERS * 0.5)).is_greater_equal(SkillTree.cost("ember_1"))
 
 
 func test_pulse_needs_the_node_and_has_a_cooldown() -> void:
@@ -124,20 +177,44 @@ func test_pulse_needs_the_node_and_has_a_cooldown() -> void:
 	assert_bool(sim.pulse_ready()).is_true()
 
 
-func test_gloom_stops_at_the_edge_and_eats_the_light() -> void:
+func test_gloom_carves_a_dark_wedge_on_its_side_only() -> void:
 	var sim: NightSim = _quiet()
+	var radius: float = sim.params.light_radius
 	sim.spawn_enemy(EnemyTypes.GLOOM, 200.0, 0.0)
-	sim.spawn_enemy(EnemyTypes.GLOOM, -200.0, 0.0)
 	_run(sim, 600)
-	assert_int(sim.glooms_at_edge).is_equal(2)
-	var expected: float = sim.params.light_radius * (1.0 - 2.0 * EnemyTypes.GLOOM_SHRINK)
-	assert_float(sim.light).is_equal_approx(expected, 2.0)
+	assert_int(sim.glooms_at_edge).is_equal(1)
+	var bitten: float = radius * (1.0 - EnemyTypes.GLOOM_WEDGE)
+	assert_float(sim.light_towards(1.0, 0.0)).is_equal_approx(bitten, 2.0)
+	assert_float(sim.light_towards(-1.0, 0.0)).is_equal_approx(radius, 1.0)
+	assert_float(sim.light_towards(0.0, 1.0)).is_equal_approx(radius, 1.0)
+	# It hides in its own dark and leaves the flame alone.
+	assert_bool(sim.is_lit(0)).is_false()
 	assert_float(sim.flame).is_equal(sim.params.flame_max)
 	for index: int in 12:
-		sim.spawn_enemy(EnemyTypes.GLOOM, 0.0, 180.0 + float(index))
+		sim.spawn_enemy(EnemyTypes.GLOOM, 180.0 + float(index), 0.0)
 	_run(sim, 900)
-	var floor_light: float = sim.params.light_radius * (1.0 - EnemyTypes.GLOOM_SHRINK_MAX)
-	assert_float(sim.light).is_greater_equal(floor_light - 1.0)
+	var darkest: float = radius * (1.0 - EnemyTypes.GLOOM_WEDGE_MAX)
+	assert_float(sim.light_towards(1.0, 0.0)).is_equal_approx(darkest, 2.0)
+
+
+func test_an_aimed_flare_burns_a_gloom_and_brings_the_light_back() -> void:
+	var away: NightInput = NightInput.new()
+	away.flare = true
+	away.cursor_active = true
+	away.cursor = Vector2(-200.0, 0.0)
+	var aimed: NightInput = NightInput.new()
+	aimed.flare = true
+	aimed.cursor_active = true
+	aimed.cursor = Vector2(200.0, 0.0)
+	var kills: Array[int] = []
+	for input: NightInput in [away, aimed]:
+		var sim: NightSim = _quiet()
+		sim.spawn_enemy(EnemyTypes.GLOOM, 148.0, 0.0)
+		_run(sim, 60)
+		assert_int(sim.glooms_at_edge).is_equal(1)
+		_run(sim, 150, input)
+		kills.append(sim.kills)
+	assert_array(kills).is_equal([0, 1])
 
 
 func test_killed_brood_splits_and_drops_embers() -> void:
@@ -177,7 +254,7 @@ func test_spawn_limits_and_new_type_events() -> void:
 		sim.spawn_at_angle(EnemyTypes.SKITTER, float(index))
 	assert_int(sim.e_count).is_equal(700)
 	assert_int(sim.ev_new_types).is_equal(1 << EnemyTypes.SKITTER)
-	assert_float(sim.e_dist[699]).is_greater_equal(NightSim.SPAWN_RADIUS)
+	assert_float(sim.e_dist[699]).is_greater_equal(sim.spawn_radius)
 	sim.step(_idle)
 	assert_int(sim.ev_new_types).is_equal(0)
 	assert_int(sim.peak_enemies).is_equal(700)

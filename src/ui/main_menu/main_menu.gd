@@ -35,7 +35,7 @@ func _ready() -> void:
 	_play.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_progress.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_refresh_progress()
-	Audio.play_music(NightSounds.music())
+	Audio.play_night_loops()
 	UiOverlay.focus(_play)
 	Juice.slide_in(_content, Vector2(-60.0, 0.0), 0.4)
 

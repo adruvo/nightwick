@@ -5,6 +5,19 @@ uniform vec2 rect_size = vec2(1920.0, 1080.0);
 uniform vec2 center = vec2(960.0, 540.0);
 uniform float zoom = 1.4;
 uniform float light = 165.0;
+// Reach of the light per direction as a share of light, 32 directions from east.
+uniform float shape[32];
+// Where the flare points, and the wind as a direction times its strength.
+uniform vec2 aim = vec2(0.0, -1.0);
+uniform vec2 wind = vec2(0.0);
+// Side the horde masses on now and the side it turns to next: direction, strength.
+uniform vec2 front = vec2(1.0, 0.0);
+uniform float front_amount = 0.0;
+uniform vec2 next_front = vec2(1.0, 0.0);
+uniform float next_amount = 0.0;
+// Radius where the glare blinds posts, shown while a post is carried.
+uniform float glare = 0.0;
+uniform float glare_amount = 0.0;
 uniform float flare = 0.0;
 uniform float danger = 0.0;
 uniform float dawn = 0.0;
@@ -70,6 +83,18 @@ vec2 cobbles(vec2 p) {
 	return vec2(second - best, id);
 }
 
+float light_towards(float angle) {
+	float at = fract(angle / 6.2831853 + 1.0) * 32.0;
+	int first = int(at) % 32;
+	return light * mix(shape[first], shape[(first + 1) % 32], smoothstep(0.0, 1.0, fract(at)));
+}
+
+// Cold light that gathers behind the edge on the side of the horde.
+float massing(vec2 way, vec2 side, float behind) {
+	float spread = smoothstep(0.72, 1.0, dot(way, side));
+	return spread * smoothstep(-8.0, 40.0, behind) * exp(-max(behind - 40.0, 0.0) / 150.0);
+}
+
 void fragment() {
 	vec2 px = UV * rect_size;
 	vec2 world = (px - center) / zoom;
@@ -79,9 +104,11 @@ void fragment() {
 	float shake = 1.0 + danger * 2.5;
 	float flick = 1.0 + (0.012 * sin(time * 11.0) + 0.01 * sin(time * 6.3 + 1.7)) * shake;
 	flick += flare * 0.02 * sin(time * 27.0);
-	float radius = light * flick;
-	float ragged = (noise(vec2(angle * 2.5 + 10.0, time * 0.7)) - 0.5) * 0.07 * radius;
-	ragged += (noise(vec2(angle * 9.0, time * 1.6 + 4.0)) - 0.5) * 0.03 * radius;
+	float radius = light_towards(angle) * flick;
+	vec2 way = world / max(dist, 0.001);
+	float cone = flare * pow(max(dot(way, aim), 0.0), 3.0);
+	float ragged = (noise(way * 2.5 + vec2(10.0, time * 0.7)) - 0.5) * 0.07 * radius;
+	ragged += (noise(way * 9.0 + vec2(3.0, time * 1.6 + 4.0)) - 0.5) * 0.03 * radius;
 	float edge = radius + ragged;
 
 	// Stone floor.
@@ -99,12 +126,23 @@ void fragment() {
 	float falloff = pow(clamp(1.0 - dist / (edge * 1.12), 0.0, 1.0), 0.85);
 	float lit = inside * (0.2 + 0.95 * falloff);
 	float core = exp(-dist * dist / (radius * radius * 0.07));
-	float rim = exp(-pow((dist - edge) / 7.0, 2.0)) * (0.13 + 0.22 * flare);
+	float rim = exp(-pow((dist - edge) / 7.0, 2.0)) * (0.13 + 0.4 * cone);
 	float spill = exp(-max(dist - edge, 0.0) / 70.0) * 0.075 * (1.0 - inside);
-	vec3 warm = flame_color * (1.0 + 0.2 * flare);
+	vec3 warm = flame_color * (1.0 + 0.75 * cone);
 	vec3 color = albedo * warm * (lit * 1.25 + spill) * (1.0 - out_amount);
 	color += warm * core * 0.3 * (1.0 - out_amount);
 	color += vec3(1.0, 0.62, 0.25) * rim * (1.0 - out_amount);
+	// Rays in the flare cone, streaming away from the flame.
+	// Angle is measured from the aim, so its seam lies behind the flame where the cone is 0.
+	float off_aim = atan(aim.x * way.y - aim.y * way.x, dot(aim, way));
+	float rays = noise(vec2(off_aim * 14.0, dist / 60.0 - time * 5.0));
+	color += vec3(1.0, 0.6, 0.25) * cone * inside * rays * 0.16 * (1.0 - out_amount);
+
+	// Where the glare of the lantern is too strong for a post.
+	float blind = 1.0 - smoothstep(glare - 2.0, glare + 2.0, dist);
+	float hatch = smoothstep(0.35, 0.65, abs(fract((world.x + world.y) / 13.0) - 0.5) * 2.0);
+	color *= 1.0 - blind * glare_amount * (0.3 + 0.25 * hatch);
+	color += vec3(1.0, 0.75, 0.4) * exp(-pow((dist - glare) / 1.8, 2.0)) * glare_amount * 0.5;
 
 	// Towers carry a little light of their own.
 	for (int i = 0; i < tower_count; i++) {
@@ -121,12 +159,28 @@ void fragment() {
 	}
 
 	// The dark: never flat black, a cold mist drifts in it.
-	float mist = fbm(world / 150.0 + vec2(time * 0.035, -time * 0.02));
-	float wisps = fbm(world / 55.0 - vec2(time * 0.05, time * 0.03) + mist * 2.0);
+	vec2 drift = vec2(0.02, -0.012) + wind * 0.55;
+	float mist = fbm(world / 150.0 - drift * time);
+	float wisps = fbm(world / 55.0 - drift * time * 2.0 + mist * 2.0);
 	float darkness = 1.0 - inside;
 	vec3 dark = night_color + mist_color * (0.1 + 0.3 * mist * wisps) * darkness;
 	dark += mist_color * 0.25 * exp(-pow((dist - edge - 26.0) / 30.0, 2.0)) * wisps;
-	color += dark;
+	float behind = dist - edge;
+	float now = massing(way, front, behind) * front_amount;
+	float soon = massing(way, next_front, behind) * next_amount * (0.55 + 0.45 * sin(time * 9.0));
+	dark += vec3(0.2, 0.2, 0.62) * (now + soon) * (0.25 + 1.5 * mist * wisps) * darkness;
+
+	// Wind: thin streaks that run the way the light leans.
+	float gale = length(wind);
+	if (gale > 0.01) {
+		vec2 blow = wind / gale;
+		vec2 along = vec2(dot(world, blow), dot(world, vec2(-blow.y, blow.x)));
+		float lane = noise(vec2(along.x / 190.0 - time * 1.5, along.y / 7.0));
+		float gust = smoothstep(0.55, 0.8, noise(along / 160.0 - vec2(time * 0.9, 0.0)));
+		float streak = smoothstep(0.8, 0.98, lane) * gust * min(gale * 4.0, 1.0);
+		dark += mix(vec3(0.24, 0.23, 0.42), vec3(0.5, 0.36, 0.2), inside) * streak * 0.55;
+	}
+	color += dark * (1.0 - 0.6 * dawn);
 
 	// Low flame: the dark presses in red.
 	float vignette = smoothstep(0.35, 1.0, length(UV - 0.5) * 1.5);

@@ -63,7 +63,7 @@ func test_build_params_applies_the_tree() -> void:
 	assert_bool(params.tower_unlocked[TowerTypes.BELL]).is_true()
 	assert_int(params.depth).is_equal(2)
 	assert_bool(params.final_night).is_false()
-	assert_float(params.duration).is_equal(NightParams.NIGHT_SECONDS)
+	assert_float(params.duration).is_equal(NightParams.seconds_at(2))
 
 
 func test_seed_changes_every_night_and_with_the_run() -> void:
@@ -172,3 +172,29 @@ func test_broken_save_data_gives_safe_values() -> void:
 	assert_bool(Progress.from_save({"progress": []}).is_fresh()).is_true()
 	assert_bool(Progress.from_save({}).is_fresh()).is_true()
 	assert_int(Progress.from_dict({"nodes": 3, "towers": 4}).owned_count()).is_equal(1)
+
+
+func test_embers_to_next_names_the_cheapest_reachable_node() -> void:
+	var progress: Progress = Progress.new()
+	assert_int(progress.embers_to_next(false)).is_equal(SkillTree.cost("ember_1"))
+	progress.embers = 5
+	assert_int(progress.embers_to_next(false)).is_equal(SkillTree.cost("ember_1") - 5)
+	progress.embers = 100
+	assert_int(progress.embers_to_next(false)).is_equal(0)
+	for id: String in SkillTree.ids():
+		progress.owned[id] = true
+	assert_int(progress.embers_to_next(true)).is_equal(-1)
+
+
+func test_every_night_has_its_own_wind_once_the_wind_rises() -> void:
+	var progress: Progress = Progress.new()
+	assert_float(progress.build_params().wind_power).is_equal(0.0)
+	progress.depth = NightParams.WIND_DEPTH
+	var angles: Array[float] = []
+	for night: int in 6:
+		progress.nights = night
+		var params: NightParams = progress.build_params()
+		assert_float(params.wind_power).is_greater(0.0)
+		assert_float(params.wind_angle).is_equal(progress.build_params().wind_angle)
+		assert_bool(angles.has(params.wind_angle)).is_false()
+		angles.append(params.wind_angle)

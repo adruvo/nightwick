@@ -77,16 +77,23 @@ NIGHT_NUMBER,Night {n},Noc {n}
 NIGHT_LAST,The last night,Posledná noc
 NIGHT_KILLS,{n} banished,{n} zahnaných
 NIGHT_POSTS,Posts {used}/{all},Stĺpy {used}/{all}
+NIGHT_WIND,Breeze,Vánok
+NIGHT_WIND_STRONG,Strong wind,Silný vietor
 TUTORIAL_PLACE,Click inside the light to raise a Spark Post,Klikni do svetla a postav iskrový stĺp
 TUTORIAL_PLACE_TOUCH,Tap inside the light to raise a Spark Post,Ťukni do svetla a postav iskrový stĺp
 TUTORIAL_DROP,Choose a new place inside the light,Vyber nové miesto vo svetle
 TUTORIAL_SLOT,You have a free post. Raise it inside the light.,Máš voľný stĺp. Postav ho vo svetle.
-TUTORIAL_LIGHT,Posts only fight what the light reaches,"Stĺpy bojujú len tam, kam dosvieti svetlo"
-TUTORIAL_FLARE,"Hold {key} to flare: more light, faster posts, burns oil","Drž {key} a rozdúchaj plameň: viac svetla, rýchlejšie stĺpy, páli olej"
-TUTORIAL_FLARE_TOUCH,"Hold the flame button to flare: more light, faster posts","Drž tlačidlo plameňa: viac svetla, rýchlejšie stĺpy"
+TUTORIAL_LIGHT,Posts only fight what the light reaches. Stand them where the horde comes from,"Stĺpy bojujú len tam, kam dosvieti svetlo. Postav ich tam, odkiaľ ide horda"
+TUTORIAL_FLARE,"Hold {key} to flare where you point: more light, faster posts, burns oil","Drž {key} a rozdúchaj plameň tam, kam mieriš: viac svetla, rýchlejšie stĺpy, páli olej"
+TUTORIAL_FLARE_TOUCH,Hold the flame button to flare towards your last tap,"Drž tlačidlo plameňa: svetlo vyšľahne tam, kam si naposledy ťukol"
 TUTORIAL_PULSE,Press {key} for a backdraft that throws them back,Stlač {key} a tlaková vlna ich odhodí
 TUTORIAL_PULSE_TOUCH,Tap the ring button for a backdraft,Ťukni na tlačidlo s kruhmi a odhoď ich
 TUTORIAL_EMBERS,Sweep the embers before they fade,"Pozbieraj uhlíky, kým nevyhasnú"
+TUTORIAL_TURN,Eyes open where the horde comes next. Move a post there,"Oči sa otvorili tam, odkiaľ horda príde. Presuň tam stĺp"
+TUTORIAL_SIDE,No post on this side. Drag one towards the horde,Na tejto strane nemáš stĺp. Potiahni ho k horde
+TUTORIAL_WIND,The wind bends the light. Posts in the dark sleep,Vietor ohýba svetlo. Stĺpy v tme spia
+TUTORIAL_GLOOM,A light-eater puts posts to sleep. Point at it and hold {key} to burn it,"Požierač svetla uspáva stĺpy. Zamier naň a drž {key}, kým nezhorí"
+TUTORIAL_GLOOM_TOUCH,"A light-eater puts posts to sleep. Tap it, then hold the flame button",Požierač svetla uspáva stĺpy. Ťukni naň a drž tlačidlo plameňa
 TUTORIAL_LAST_NIGHT,Hold the flame until the sun comes,"Udrž plameň, kým nevyjde slnko"
 TOAST_NEW_ENEMY,A new nightmare: {name},Nová nočná mora: {name}
 TOAST_NO_SLOT,No free post. Click a post to move it.,Žiadny voľný stĺp. Klikni na stĺp a presuň ho.
@@ -106,11 +113,14 @@ TOWER_MORTAR_DESC,Lobs cinders that burst at the edge of the light.,"Vrhá žera
 SUMMARY_SURVIVED,The night is over,Noc sa skončila
 SUMMARY_SURVIVED_TEXT,You held the flame until morning. The next night runs deeper.,Udržal si plameň do rána. Ďalšia noc bude hlbšia.
 SUMMARY_LOST,The lantern went out,Lampáš zhasol
-SUMMARY_LOST_TEXT,The embers remember. Feed them to the tree and light it again.,Uhlíky si pamätajú. Daj ich stromu a zapáľ ho znova.
+SUMMARY_LOST_TEXT,You held the flame for {held} percent of the night. Feed the embers to the tree and light it again.,Udržal si plameň {held} percent noci. Daj uhlíky stromu a zapáľ ho znova.
 SUMMARY_TIME,Time held,Vydržaný čas
 SUMMARY_KILLS,Nightmares banished,Zahnané mory
 SUMMARY_PEAK,Largest horde,Najväčšia horda
 SUMMARY_EMBERS,Embers gathered,Nazbierané uhlíky
+SUMMARY_HOLD,For holding on: {n},Za výdrž: {n}
+SUMMARY_NEXT,{n} more embers until the next light,Ešte {n} uhlíkov do ďalšieho svetla
+SUMMARY_READY,Enough to light something new,Dosť na zapálenie nového svetla
 SUMMARY_BONUS,Morning bonus: a quarter more embers,Ranný bonus: o štvrtinu viac uhlíkov
 SUMMARY_RECORD,Best yet,Rekord
 SUMMARY_CONTINUE,To the ember tree,K stromu uhlíkov
@@ -159,7 +169,7 @@ NODE_OIL_1_DESC,Half as much oil again for flares.,O polovicu viac oleja na rozd
 NODE_OIL_2,Slow Burn,Pomalé horenie
 NODE_OIL_2_DESC,Flares burn oil a third slower.,Rozdúchanie páli olej o tretinu pomalšie.
 NODE_FLARE_1,Roaring Flare,Burácajúci plameň
-NODE_FLARE_1_DESC,Flares give even more light and speed.,Rozdúchanie dá ešte viac svetla a rýchlosti.
+NODE_FLARE_1_DESC,"Flares reach further, speed posts up more and burn light-eaters faster.","Rozdúchanie dosiahne ďalej, viac zrýchli stĺpy a rýchlejšie páli požieračov svetla."
 NODE_EMBER_1,Warm Hands,Teplé ruky
 NODE_EMBER_1_DESC,Your pointer gathers embers from further away.,Tvoj kurzor zbiera uhlíky z väčšej diaľky.
 NODE_DRAFT_1,Ember Draft,Ťah uhlíkov

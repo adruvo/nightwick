@@ -152,6 +152,20 @@ func can_buy_anything(full_game: bool) -> bool:
 	return false
 
 
+## Embers missing for the cheapest node that can be lit next: 0 when one is affordable now,
+## -1 when nothing is left.
+func embers_to_next(full_game: bool) -> int:
+	var missing: int = -1
+	for id: String in SkillTree.ids():
+		var check: BuyCheck = check_buy(id, full_game)
+		if check == BuyCheck.OK:
+			return 0
+		if check == BuyCheck.POOR:
+			var needed: int = SkillTree.cost(id) - embers
+			missing = needed if missing < 0 else mini(missing, needed)
+	return missing
+
+
 ## The next night is the last one before the dawn.
 func is_last_night() -> bool:
 	return owned.has(SkillTree.DAWN) and not dawn_reached
@@ -172,10 +186,13 @@ func build_params() -> NightParams:
 			params.apply(key, value)
 	params.depth = depth
 	params.seed_value = ("%d:%d" % [run_seed, nights]).hash()
+	params.duration = NightParams.seconds_at(depth)
 	if is_last_night():
 		params.final_night = true
 		params.depth = LAST_NIGHT_DEPTH
 		params.duration = NightParams.LAST_NIGHT_SECONDS
+	params.wind_power = NightParams.wind_at(params.depth)
+	params.wind_angle = float(("%d:wind:%d" % [run_seed, nights]).hash() % 3600) / 3600.0 * TAU
 	return params
 
 

@@ -4,8 +4,18 @@ extends RefCounted
 ## Progress from the lit tree nodes, read by NightSim.
 
 const BASE_RADIUS: float = 165.0
+## Nights start short and grow with the depth, so the first dawn is never far away.
+const FIRST_NIGHT_SECONDS: float = 45.0
+const NIGHT_SECONDS_STEP: float = 9.0
 const NIGHT_SECONDS: float = 90.0
 const LAST_NIGHT_SECONDS: float = 120.0
+## Wind bends the light from the second depth on and grows to its full strength.
+const WIND_DEPTH: int = 1
+const WIND_FIRST: float = 0.16
+const WIND_STEP: float = 0.04
+const WIND_MAX: float = 0.32
+## Embers for holding on: what a lost night pays when it was held to the very end.
+const HOLD_EMBERS: float = 17.0
 
 var seed_value: int = 1
 ## Difficulty level: grows by one for every night survived.
@@ -14,12 +24,15 @@ var duration: float = NIGHT_SECONDS
 ## The last night before the dawn: longer and with a final wave.
 var final_night: bool = false
 var light_radius: float = BASE_RADIUS
+## Direction the wind blows the light to, radians, and how far: 0.2 is a fifth of the radius.
+var wind_angle: float = 0.0
+var wind_power: float = 0.0
 var flame_max: float = 10.0
 var flame_regen: float = 0.0
 var oil_max: float = 100.0
 var oil_regen: float = 7.0
 var flare_drain: float = 30.0
-## Added on top of 1.0 for both the light radius and the tower fire rate while flaring.
+## Strength of the aimed flare: reach of the light cone, fire rate inside it, burn on glooms.
 var flare_power: float = 0.3
 var pulse_unlocked: bool = false
 var pulse_cooldown: float = 11.0
@@ -97,11 +110,23 @@ func light_lure() -> float:
 
 ## Enemies per second multiplier from depth, tree and light.
 func density() -> float:
-	return (1.0 + 0.14 * float(depth)) * horde_mult * light_lure()
+	return (1.0 + 0.12 * float(depth)) * horde_mult * light_lure()
+
+
+## Length of a plain night at a depth.
+static func seconds_at(night_depth: int) -> float:
+	return minf(FIRST_NIGHT_SECONDS + NIGHT_SECONDS_STEP * float(night_depth), NIGHT_SECONDS)
+
+
+## Wind strength at a depth: none on the first nights.
+static func wind_at(night_depth: int) -> float:
+	if night_depth < WIND_DEPTH:
+		return 0.0
+	return minf(WIND_FIRST + WIND_STEP * float(night_depth - WIND_DEPTH), WIND_MAX)
 
 
 func hp_scale() -> float:
-	return 1.0 + 0.16 * float(depth)
+	return 1.0 + 0.12 * float(depth)
 
 
 ## Ember value multiplier: tree nodes and deeper nights pay more.

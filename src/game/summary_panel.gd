@@ -7,6 +7,9 @@ signal continued
 var result: NightResult
 var records: PackedStringArray = PackedStringArray()
 var night_number: int = 1
+## Embers still missing for the cheapest node within reach, 0 when one can be lit now and
+## -1 when there is nothing left to light.
+var embers_to_next: int = -1
 var best_seconds: float = 0.0
 
 var _continue: Button
@@ -37,16 +40,31 @@ func _ready() -> void:
 	var title_key: String = "SUMMARY_SURVIVED" if result.survived else "SUMMARY_LOST"
 	var title: Label = _text(column, &"HeaderLabel", title_key)
 	title.modulate = Palette.ACCENT_BRIGHT if result.survived else Palette.NIGHT
-	_text(column, &"DimLabel", "SUMMARY_SURVIVED_TEXT" if result.survived else "SUMMARY_LOST_TEXT")
+	if result.survived:
+		_text(column, &"DimLabel", "SUMMARY_SURVIVED_TEXT")
+	else:
+		var held: int = floori(result.held * 100.0)
+		_plain(column, &"DimLabel", tr("SUMMARY_LOST_TEXT").format({"held": held}))
+	var line: Control = Control.new()
+	line.custom_minimum_size = Vector2(0.0, 34.0)
+	line.draw.connect(_draw_night.bind(line))
+	column.add_child(line)
 	column.add_child(HSeparator.new())
 	var minutes: String = "%d:%02d" % [int(result.seconds) / 60, int(result.seconds) % 60]
 	_row(column, "SUMMARY_TIME", minutes, records.has("seconds"))
 	_row(column, "SUMMARY_KILLS", str(result.kills), records.has("kills"))
-	_row(column, "SUMMARY_PEAK", str(result.peak_enemies), false)
+	if result.survived:
+		_row(column, "SUMMARY_PEAK", str(result.peak_enemies), false)
 	_embers = _row(column, "SUMMARY_EMBERS", "0", records.has("embers"))
 	_embers.modulate = Palette.ACCENT_BRIGHT
 	if result.survived:
 		_text(column, &"SectionLabel", "SUMMARY_BONUS")
+	if result.hold_embers > 0:
+		_plain(column, &"DimLabel", tr("SUMMARY_HOLD").format({"n": result.hold_embers}))
+	if embers_to_next == 0:
+		_plain(column, &"AccentLabel", tr("SUMMARY_READY"))
+	elif embers_to_next > 0:
+		_plain(column, &"DimLabel", tr("SUMMARY_NEXT").format({"n": embers_to_next}))
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 10.0)
 	column.add_child(gap)
@@ -82,6 +100,28 @@ func _count_up() -> void:
 
 func _set_embers(amount: int) -> void:
 	_embers.text = "+%d" % amount
+
+
+## The night as a wick from moon to sun, burnt as far as the flame was held.
+func _draw_night(line: Control) -> void:
+	var middle: float = line.size.y * 0.5
+	var from: Vector2 = Vector2(34.0, middle)
+	var to: Vector2 = Vector2(line.size.x - 40.0, middle)
+	var now: Vector2 = from.lerp(to, clampf(result.held, 0.0, 1.0))
+	line.draw_line(from, to, Palette.OUTLINE, 8.0, true)
+	line.draw_line(from, now, Palette.NIGHT.lerp(Palette.ACCENT, result.held), 8.0, true)
+	line.draw_circle(now, 10.0, Palette.ACCENT_BRIGHT, true, -1.0, true)
+	line.draw_circle(Vector2(14.0, middle), 12.0, Palette.NIGHT, true, -1.0, true)
+	line.draw_circle(Vector2(19.0, middle - 4.0), 10.0, Palette.SURFACE, true, -1.0, true)
+	var sun: Color = Palette.ACCENT if result.survived else Palette.OUTLINE_BRIGHT
+	NightPainter.icon(line, "dawn", Vector2(line.size.x - 16.0, middle - 3.0), 32.0, sun)
+
+
+## A label with text that is already translated.
+func _plain(parent: Control, variation: StringName, text: String) -> Label:
+	var label: Label = _text(parent, variation, text)
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	return label
 
 
 func _text(parent: Control, variation: StringName, key: String) -> Label:

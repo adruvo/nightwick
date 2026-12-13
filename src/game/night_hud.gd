@@ -11,6 +11,9 @@ signal pause_pressed
 var _night_label: Label
 var _kills_label: Label
 var _clock: Control
+var _wind: Control
+var _wind_label: Label
+var _wind_angle: float = 0.0
 var _embers_label: Label
 var _embers_icon: Control
 var _tray: HBoxContainer
@@ -81,6 +84,11 @@ func setup(params: NightParams, night_number: int) -> void:
 		_tower_buttons.append(button)
 		key += 1
 	_pulse.visible = params.pulse_unlocked
+	_wind_angle = params.wind_angle
+	_wind.visible = params.wind_power > 0.0
+	_wind_label.visible = _wind.visible
+	_wind_label.text = tr("NIGHT_WIND_STRONG" if params.wind_power > 0.25 else "NIGHT_WIND")
+	_wind.queue_redraw()
 	_shown_embers = -1
 	_shown_kills = -1
 	set_hint("")
@@ -161,7 +169,16 @@ func _build_top() -> Control:
 	left_column.add_child(_clock)
 	_kills_label = _label(&"DimLabel")
 	left_column.add_child(_kills_label)
-	top.add_child(_side(left, Control.SIZE_SHRINK_BEGIN))
+	var wind_row: HBoxContainer = HBoxContainer.new()
+	wind_row.add_theme_constant_override("separation", 12)
+	left_column.add_child(wind_row)
+	_wind = Control.new()
+	_wind.custom_minimum_size = Vector2(36.0, 34.0)
+	_wind.draw.connect(_draw_wind)
+	wind_row.add_child(_wind)
+	_wind_label = _label(&"DimLabel")
+	wind_row.add_child(_wind_label)
+	top.add_child(_side(left, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_BEGIN))
 	var middle: PanelContainer = _panel()
 	var middle_row: HBoxContainer = HBoxContainer.new()
 	middle_row.add_theme_constant_override("separation", 10)
@@ -173,7 +190,7 @@ func _build_top() -> Control:
 	_embers_label = _label(&"ScoreLabel")
 	_embers_label.text = "0"
 	middle_row.add_child(_embers_label)
-	top.add_child(_side(middle, Control.SIZE_SHRINK_CENTER))
+	top.add_child(_side(middle, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_BEGIN))
 	_pause = Button.new()
 	_pause.name = "PauseButton"
 	_pause.theme_type_variation = &"SmallButton"
@@ -181,7 +198,7 @@ func _build_top() -> Control:
 	_pause.focus_mode = Control.FOCUS_NONE
 	_pause.custom_minimum_size = Vector2(0.0, 64.0)
 	_pause.pressed.connect(pause_pressed.emit)
-	top.add_child(_side(_pause, Control.SIZE_SHRINK_END))
+	top.add_child(_side(_pause, Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_BEGIN))
 	return top
 
 
@@ -195,14 +212,14 @@ func _build_bottom() -> Control:
 	_pulse.action = &"action_secondary"
 	_pulse.custom_minimum_size = Vector2(128.0, 128.0)
 	_pulse.pressed.connect(pulse_pressed.emit)
-	bottom.add_child(_side(_pulse, Control.SIZE_SHRINK_BEGIN))
+	bottom.add_child(_side(_pulse, Control.SIZE_SHRINK_BEGIN, Control.SIZE_SHRINK_END))
 	_tray = HBoxContainer.new()
 	_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_tray.add_theme_constant_override("separation", 12)
 	_slots_label = _label(&"AccentLabel")
 	_slots_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_tray.add_child(_slots_label)
-	bottom.add_child(_side(_tray, Control.SIZE_SHRINK_CENTER))
+	bottom.add_child(_side(_tray, Control.SIZE_SHRINK_CENTER, Control.SIZE_SHRINK_END))
 	_flare = HudButton.new()
 	_flare.name = "FlareButton"
 	_flare.icon_name = "flame"
@@ -211,16 +228,16 @@ func _build_bottom() -> Control:
 	_flare.custom_minimum_size = Vector2(128.0, 128.0)
 	_flare.button_down.connect(flare_changed.emit.bind(true))
 	_flare.button_up.connect(flare_changed.emit.bind(false))
-	bottom.add_child(_side(_flare, Control.SIZE_SHRINK_END))
+	bottom.add_child(_side(_flare, Control.SIZE_SHRINK_END, Control.SIZE_SHRINK_END))
 	return bottom
 
 
 ## Wraps a control so three of them share a row as left, centre and right.
-func _side(control: Control, align: int) -> Control:
+func _side(control: Control, align: int, vertical: Control.SizeFlags) -> Control:
 	var holder: HBoxContainer = HBoxContainer.new()
 	holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	holder.size_flags_vertical = Control.SIZE_SHRINK_END
+	holder.size_flags_vertical = vertical
 	match align:
 		Control.SIZE_SHRINK_CENTER:
 			holder.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -261,6 +278,17 @@ func _draw_clock() -> void:
 	)
 	var sun: Color = Palette.EMBER if _last_night else Palette.ACCENT
 	NightPainter.icon(_clock, "dawn", Vector2(area.x - 10.0, area.y * 0.5 - 2.0), 24.0, sun)
+
+
+## Arrow that points where the wind pushes the light.
+func _draw_wind() -> void:
+	var middle: Vector2 = _wind.size * 0.5
+	var way: Vector2 = Vector2.RIGHT.rotated(_wind_angle)
+	var side: Vector2 = way.orthogonal()
+	_wind.draw_line(middle - way * 15.0, middle + way * 12.0, Palette.ACCENT, 4.0, true)
+	for turn: float in [-1.0, 1.0]:
+		var wing: Vector2 = middle + way * 4.0 + side * 9.0 * turn
+		_wind.draw_line(middle + way * 15.0, wing, Palette.ACCENT, 4.0, true)
 
 
 func _draw_ember_icon() -> void:

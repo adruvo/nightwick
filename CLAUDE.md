@@ -40,6 +40,7 @@ tools\screenshots.cmd                the same at 1920x1080, 1280x800 and 2560x10
 tools\bench.cmd [count]              a night with N nightmares, frame times
 tools\build_theme.cmd                regenerate src\ui\theme\main_theme.tres
 tools\export.cmd [demo]              release builds in build\
+tools\fetch_godotsteam.cmd           GodotSteam binaries, once per clone
 ```
 
 `GODOT_BIN` overrides the Godot executable. Lint needs `pip install "gdtoolkit==4.5.0"`.
@@ -77,7 +78,8 @@ tools\export.cmd [demo]              release builds in build\
 
 - Balance lives in `src/data/skill_tree.gd`, `enemy_types.gd`, `tower_types.gd` and
   `src/sim/night_params.gd`. After any change run `test/unit/balance_test.gd`: the bot must
-  still reach the dawn in 15 to 45 minutes on every seed. Update the numbers in
+  still reach the dawn in 15 to 45 minutes on every seed, win the first night around night
+  3 or 4, and moving posts must beat the static ring at least two to one. Update the numbers in
   `docs/gdd.md` in the same change.
 - A new tree node needs: a row in `SkillTree.NODES` (after the nodes it requires), an effect
   key `NightParams.apply` knows, `NODE_<ID>` and `NODE_<ID>_DESC` in the CSV. Tests check
@@ -86,6 +88,10 @@ tools\export.cmd [demo]              release builds in build\
   needs a row in every `EnemyTypes` table, a size and a shape in the shader.
 - Hot loops in `NightSim`, `NightTowers`, `NightEmbers` and `NightView` use packed arrays
   and must not allocate per tick. Check with `tools\bench.cmd 3000`.
+- The edge of the light is `NightSim.shape_at`, 32 directions. Never compare a distance with
+  `sim.light` to ask whether something is lit: use `is_point_lit` or `light_towards`.
+- While `GameConfig.STEAM_APP_ID` is 480, no stats, achievements or scores are written to
+  Steam. Ask `GameConfig.may_write_to_platform` first. `tools\steam_check.cmd` follows it too.
 - The main menu and the tree show the same `NightView` as the game. Do not add a second
   renderer for backgrounds.
 

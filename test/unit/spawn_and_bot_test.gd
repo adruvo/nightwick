@@ -1,5 +1,5 @@
 extends GdUnitTestSuite
-## SpawnDirector, BotPlayer and NightSounds.
+## SpawnDirector and BotPlayer.
 
 var _idle: NightInput = NightInput.new()
 
@@ -21,7 +21,10 @@ func test_rate_ramps_through_the_night_and_with_density() -> void:
 	var early: float = SpawnDirector.rate_at(params, 5.0)
 	var late: float = SpawnDirector.rate_at(params, 85.0)
 	assert_float(early).is_greater(0.0)
-	assert_float(late).is_greater(early * 3.0)
+	assert_float(late).is_greater(early * 2.0)
+	var deep: NightParams = NightParams.new()
+	deep.depth = 4
+	assert_float(SpawnDirector.rate_at(deep, 85.0)).is_greater(late * 2.0)
 	params.horde_mult = 2.0
 	assert_float(SpawnDirector.rate_at(params, 85.0)).is_equal_approx(late * 2.0, 0.001)
 
@@ -30,8 +33,8 @@ func test_types_arrive_with_depth_and_time() -> void:
 	assert_bool(SpawnDirector.is_available(EnemyTypes.MITE, 0, 0.0)).is_true()
 	assert_bool(SpawnDirector.is_available(EnemyTypes.SKITTER, 0, 5.0)).is_false()
 	assert_bool(SpawnDirector.is_available(EnemyTypes.SKITTER, 0, 30.0)).is_true()
-	assert_bool(SpawnDirector.is_available(EnemyTypes.GLOOM, 2, 80.0)).is_false()
-	assert_bool(SpawnDirector.is_available(EnemyTypes.GLOOM, 3, 80.0)).is_true()
+	assert_bool(SpawnDirector.is_available(EnemyTypes.GLOOM, 1, 80.0)).is_false()
+	assert_bool(SpawnDirector.is_available(EnemyTypes.GLOOM, 2, 80.0)).is_true()
 
 
 func test_first_night_meets_mites_then_skitters_and_surges() -> void:
@@ -47,6 +50,44 @@ func test_first_night_meets_mites_then_skitters_and_surges() -> void:
 	assert_int(surges).is_greater_equal(2)
 	assert_int(sim.director.surges).is_equal(surges)
 	assert_bool(sim.director.last_wave_done).is_false()
+
+
+func test_the_horde_masses_on_one_side_and_announces_the_next() -> void:
+	var sim: NightSim = _sim()
+	var director: SpawnDirector = sim.director
+	sim.step(_idle)
+	assert_bool(sim.ev_front).is_true()
+	assert_int(director.fronts).is_equal(1)
+	var first: float = director.front_angle
+	var from_front: int = 0
+	var spawned: int = 0
+	var known: int = 0
+	var warned_at: float = -1.0
+	while director.fronts == 1:
+		sim.step(_idle)
+		if sim.ev_front:
+			warned_at = sim.time
+			assert_float(sim.ev_front_angle).is_equal(director.next_front_angle)
+		for index: int in range(known, sim.e_count):
+			spawned += 1
+			var angle: float = atan2(sim.e_y[index], sim.e_x[index])
+			if absf(angle_difference(angle, first)) <= SpawnDirector.FRONT_ARC + 0.05:
+				from_front += 1
+		known = sim.e_count
+	assert_int(spawned).is_greater(10)
+	assert_float(float(from_front) / float(spawned)).is_greater(0.8)
+	# The eyes open in time to walk a post over, and the new side is really another side.
+	assert_float(sim.time - warned_at).is_equal_approx(SpawnDirector.FRONT_WARN, 0.1)
+	assert_float(absf(angle_difference(first, director.front_angle))).is_greater(1.2)
+	assert_bool(director.front_warning).is_false()
+
+
+func test_only_deep_nights_have_a_flank() -> void:
+	assert_bool(_sim(0).director.has_flank(_sim(0))).is_false()
+	var deep: NightSim = _sim(SpawnDirector.FLANK_DEPTH)
+	assert_bool(deep.director.has_flank(deep)).is_true()
+	var turn: float = absf(angle_difference(deep.director.front_angle, deep.director.flank_angle()))
+	assert_float(turn).is_greater(1.2)
 
 
 func test_deep_night_brings_every_type() -> void:
@@ -105,9 +146,43 @@ func test_bot_flares_in_a_crowd_pulses_and_sweeps_embers() -> void:
 	assert_bool(busy.flare).is_true()
 	assert_bool(busy.pulse).is_true()
 	assert_bool(busy.cursor_active).is_true()
-	assert_vector(busy.cursor).is_equal(Vector2(300.0, 40.0))
+	# The pointer aims the flare first; it sweeps embers again when the flare is out.
+	assert_float(busy.cursor.length()).is_equal_approx(sim.light, 0.5)
 	sim.oil = 0.0
-	assert_bool(bot.decide(sim).flare).is_false()
+	var dry: NightInput = bot.decide(sim)
+	assert_bool(dry.flare).is_false()
+	assert_vector(dry.cursor).is_equal(Vector2(300.0, 40.0))
+
+
+func test_bot_points_the_flare_at_a_light_eater() -> void:
+	var params: NightParams = NightParams.new()
+	params.horde_mult = 0.0
+	var sim: NightSim = NightSim.new(params)
+	for index: int in 8:
+		sim.spawn_enemy(EnemyTypes.HULK, 50.0 + float(index), 20.0)
+	sim.spawn_enemy(EnemyTypes.GLOOM, -140.0, 0.0)
+	sim.step(_idle)
+	var input: NightInput = BotPlayer.new().decide(sim)
+	assert_bool(input.flare).is_true()
+	assert_float(input.cursor.x).is_less(-100.0)
+
+
+func test_moving_bot_follows_the_horde_and_the_static_one_stays() -> void:
+	for style: int in [BotPlayer.Style.MOVING, BotPlayer.Style.STATIC]:
+		var params: NightParams = NightParams.new()
+		params.horde_mult = 0.0
+		var sim: NightSim = NightSim.new(params)
+		var bot: BotPlayer = BotPlayer.new()
+		bot.style = style as BotPlayer.Style
+		assert_int(sim.towers.place(sim, TowerTypes.SPARK, Vector2(-110.0, 0.0))).is_equal(0)
+		for index: int in 4:
+			sim.spawn_enemy(EnemyTypes.HULK, 200.0, float(index) * 5.0)
+		assert_float(absf(bot.threat_angle(sim))).is_less(0.5)
+		for tick: int in 120:
+			sim.step(bot.decide(sim))
+		var moved: bool = style == BotPlayer.Style.MOVING
+		assert_bool(bot.moves > 0).is_equal(moved)
+		assert_bool(sim.towers.position(0).x > 50.0).is_equal(moved)
 
 
 func test_bot_shops_cheapest_first_and_waits_with_the_dawn() -> void:
@@ -136,22 +211,3 @@ func test_bot_plays_a_night_and_progress_takes_it() -> void:
 	assert_int(result.kills).is_greater(0)
 	assert_int(result.peak_enemies).is_greater(0)
 	assert_int(result.kills_by_type.size()).is_equal(EnemyTypes.COUNT)
-
-
-func test_night_sounds_are_made_and_registered() -> void:
-	var registered: Array[StringName] = []
-	NightSounds.register_all(
-		func(sound: StringName, stream: AudioStream) -> void:
-			if stream != null:
-				registered.append(sound)
-	)
-	assert_array(registered).is_equal(NightSounds.NAMES)
-	for sound: StringName in NightSounds.NAMES:
-		assert_int(NightSounds.make(sound).data.size()).is_greater(200)
-	var music: AudioStreamWAV = NightSounds.music()
-	assert_int(music.loop_mode).is_equal(AudioStreamWAV.LOOP_FORWARD)
-	assert_int(music.data.size()).is_greater(20000)
-	var chord: AudioStreamWAV = SfxSynth.chord([220.0, 330.0], 0.2, 0.4, 0.05)
-	assert_int(chord.data.size()).is_greater(1000)
-	var again: AudioStreamWAV = SfxSynth.drone(1.0, [110.0], 0.3)
-	assert_bool(SfxSynth.drone(1.0, [110.0], 0.3).data == again.data).is_true()

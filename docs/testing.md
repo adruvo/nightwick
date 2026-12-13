@@ -78,6 +78,15 @@ test/integration/    scene runner suites: menu navigation, game flow
 test/fixtures/       saves/v1.json ... one file per save version, broken files, FakeSteam
 ```
 
+### Balance and sound
+
+- `balance_test.gd` plays 8 campaigns with the moving bot (dawn in 15 to 45 minutes, first
+  survived night 2 to 6) and lets a static ring play the very same nights with the same
+  tree: moving posts must survive at least twice as many. The printed lines are the numbers
+  in `docs/gdd.md`.
+- `night_sound_test.gd` measures the generated samples: peak (no clipping), loudness, silent
+  start and end, the seam of the loops, and that frequent sounds are quieter than rare ones.
+
 ### Rules for tests
 
 - Tests are statically typed like the rest of the code.
@@ -135,9 +144,9 @@ tools\bench.cmd 3000
 `tools/bench.gd` runs the real hot path: one night with N nightmares kept alive, five
 posts firing, embers flying, everything drawn, vsync off. It prints the average, p95 and
 worst frame time, the time of one sim step and the draw calls. Measured on the development
-machine at 1920x1080 with 3000 nightmares (about six times the largest horde of the
-slice): average 1.9 ms, p95 3.0 ms, worst 4.2 ms per frame, 1.3 ms per sim step, 60 draw
-calls. The budget for 60 fps is 16.6 ms.
+machine at 1920x1080 with 3000 nightmares (about eight times the largest horde of the
+slice): average 1.8 ms, p95 3.4 ms, worst 8.4 ms per frame, 2.3 ms per sim step (60 steps
+per second, so most frames have none), 57 draw calls. The budget for 60 fps is 16.6 ms.
 
 ## CI
 

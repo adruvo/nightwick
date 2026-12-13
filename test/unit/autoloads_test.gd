@@ -164,13 +164,13 @@ func test_save_autoload_reports_recovery_with_a_toast() -> void:
 
 func test_audio_has_generated_sounds_and_plays() -> void:
 	for sound: StringName in [
-		&"ui_hover", &"ui_click", &"ui_confirm", &"ui_back", &"pickup", &"kill"
+		&"ui_hover", &"ui_click", &"ui_confirm", &"ui_back", &"pickup", &"kill_mite"
 	]:
 		assert_bool(Audio.has_sound(sound)).is_true()
 	Audio.play_ui(&"ui_click")
 	Audio.play_sfx(&"pickup", 0.1)
-	assert_bool(Audio.play_sfx_limited(&"kill", 5.0)).is_true()
-	assert_bool(Audio.play_sfx_limited(&"kill", 5.0)).is_false()
+	assert_bool(Audio.play_sfx_limited(&"kill_mite", 5.0)).is_true()
+	assert_bool(Audio.play_sfx_limited(&"kill_mite", 5.0)).is_false()
 	Audio.quiet_ui(0.01)
 	Audio.play_ui(&"ui_hover")
 	Audio.register(&"custom", SfxSynth.click())

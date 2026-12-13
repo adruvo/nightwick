@@ -1,5 +1,6 @@
 extends Node
-## Plays sounds through pooled players on the SFX and UI buses and one music player.
+## Plays sounds through pooled players on the SFX and UI buses and one music player, and keeps
+## the three loops of the night (fire, drone, horde) at the levels NightMix asks for.
 ## Buttons get hover and click sounds automatically. No game rules here.
 
 const SFX_PLAYERS: int = 12
@@ -14,6 +15,10 @@ var _next_ui: int = 0
 var _music: AudioStreamPlayer
 var _ui_quiet_until_msec: int = 0
 var _last_played: Dictionary[StringName, int] = {}
+var _mix: NightMix = NightMix.new()
+var _layers: Array[AudioStreamPlayer] = []
+var _loops_task: int = -1
+var _followed: bool = false
 
 
 func _ready() -> void:
@@ -26,6 +31,15 @@ func _ready() -> void:
 	for index: int in UI_PLAYERS:
 		_ui_players.append(_make_player(&"UI"))
 	_music = _make_player(&"Music")
+	for layer: int in NightMix.LAYERS:
+		var player: AudioStreamPlayer = _make_player(&"Music")
+		player.volume_db = NightMix.SILENT
+		_layers.append(player)
+	# Twelve voices at once can add up past full scale: the limiter keeps that clean.
+	if AudioServer.get_bus_effect_count(0) == 0:
+		var limiter: AudioEffectHardLimiter = AudioEffectHardLimiter.new()
+		limiter.ceiling_db = -0.8
+		AudioServer.add_bus_effect(0, limiter)
 	# UI sounds generated in code. The game sounds come from NightSounds below.
 	register(&"ui_hover", SfxSynth.hover())
 	register(&"ui_click", SfxSynth.click())
@@ -35,6 +49,47 @@ func _ready() -> void:
 	register(&"pickup", SfxSynth.pickup())
 	NightSounds.register_all(register)
 	get_tree().node_added.connect(_on_node_added)
+
+
+func _process(delta: float) -> void:
+	if _loops_task >= 0 and WorkerThreadPool.is_task_completed(_loops_task):
+		_finish_loops()
+	_mix.step(delta)
+	if not _followed:
+		_mix.rest(delta)
+	_followed = false
+	for layer: int in NightMix.LAYERS:
+		_layers[layer].volume_db = _mix.volume_db(layer)
+	_layers[NightMix.Layer.HORDE].pitch_scale = _mix.horde_pitch()
+
+
+func _exit_tree() -> void:
+	if _loops_task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_loops_task)
+		_loops_task = -1
+
+
+## Starts the loops of the night. They take a moment to build, so a worker thread does it.
+func play_night_loops() -> void:
+	if _loops_task >= 0 or _layers[0].playing:
+		return
+	_loops_task = WorkerThreadPool.add_task(NightSounds.loops)
+
+
+## Call every frame of a night. Without it the loops fall back to the quiet mix.
+func follow_night(delta: float, horde: int, flame: float, flaring: bool) -> void:
+	_mix.follow(delta, horde, flame, flaring)
+	_followed = true
+
+
+## The ember tick climbs a scale while embers keep arriving.
+func play_ember() -> void:
+	var now: int = Time.get_ticks_msec()
+	var last: int = _last_played.get(&"ember", -100000)
+	if now - last < 45:
+		return
+	_last_played[&"ember"] = now
+	_next_sfx = _play(_sfx_players, _next_sfx, &"ember", 0.0, _mix.ember_pitch())
 
 
 func register(sound: StringName, stream: AudioStream) -> void:
@@ -88,16 +143,29 @@ func stop_music() -> void:
 
 
 func _play(
-	players: Array[AudioStreamPlayer], next: int, sound: StringName, pitch_variation: float
+	players: Array[AudioStreamPlayer],
+	next: int,
+	sound: StringName,
+	pitch_variation: float,
+	pitch: float = 1.0
 ) -> int:
 	if not _streams.has(sound):
 		push_warning("Unknown sound: %s" % sound)
 		return next
 	var player: AudioStreamPlayer = players[next]
 	player.stream = _streams[sound]
-	player.pitch_scale = 1.0 + randf_range(-pitch_variation, pitch_variation)
+	player.pitch_scale = pitch + randf_range(-pitch_variation, pitch_variation)
 	player.play()
 	return (next + 1) % players.size()
+
+
+func _finish_loops() -> void:
+	WorkerThreadPool.wait_for_task_completion(_loops_task)
+	_loops_task = -1
+	var loops: Array[AudioStreamWAV] = NightSounds.loops()
+	for layer: int in NightMix.LAYERS:
+		_layers[layer].stream = loops[layer]
+		_layers[layer].play()
 
 
 func _make_player(bus: StringName) -> AudioStreamPlayer:

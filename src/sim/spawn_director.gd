@@ -7,15 +7,35 @@ extends RefCounted
 const BASE_RATE: float = 2.0
 const GRACE_SECONDS: float = 2.5
 const RAMP_START: float = 0.5
-const RAMP_GAIN: float = 2.4
+const RAMP_GAIN: float = 0.85
+const RAMP_GAIN_STEP: float = 0.25
+const RAMP_GAIN_MAX: float = 2.4
 const RAMP_POWER: float = 1.3
 const FIRST_SURGE: float = 20.0
 const SURGE_EVERY: float = 17.0
 const SURGE_SECONDS: float = 1.4
 const SURGE_ARC: float = 0.4
 const LAST_WAVE_AT: float = 0.8
+const LAST_WAVE_ARC: float = 0.7
+
+## The horde masses on one side. The side changes every FRONT_SECONDS and the next one
+## is announced FRONT_WARN seconds ahead.
+const FRONT_SECONDS: float = 22.0
+const FRONT_WARN: float = 4.0
+const FRONT_ARC: float = 0.42
+## Share of the stream that comes from the front, and from the flank on deep nights.
+const FRONT_SHARE: float = 0.97
+const FLANK_SHARE: float = 0.12
+const FLANK_DEPTH: int = 5
+const FLANK_TURN: float = 2.2
 
 var surges: int = 0
+## Side the horde comes from now, radians.
+var front_angle: float = 0.0
+## Side it comes from next. Only means something while front_warning is true.
+var next_front_angle: float = 0.0
+var front_warning: bool = false
+var fronts: int = 0
 var last_wave_done: bool = false
 
 var _stream: float = 0.0
@@ -24,7 +44,8 @@ var _surge_left: int = 0
 var _surge_carry: float = 0.0
 var _surge_rate: float = 0.0
 var _surge_angle: float = 0.0
-var _drift: float = 0.0
+var _front_in: float = 0.0
+var _front_set: bool = false
 var _weights: PackedFloat32Array = PackedFloat32Array()
 
 
@@ -37,7 +58,8 @@ static func rate_at(params: NightParams, time: float) -> float:
 	if time < GRACE_SECONDS:
 		return 0.0
 	var part: float = clampf(time / params.duration, 0.0, 1.0)
-	return BASE_RATE * params.density() * (RAMP_START + RAMP_GAIN * pow(part, RAMP_POWER))
+	var gain: float = minf(RAMP_GAIN + RAMP_GAIN_STEP * float(params.depth), RAMP_GAIN_MAX)
+	return BASE_RATE * params.density() * (RAMP_START + gain * pow(part, RAMP_POWER))
 
 
 ## True when the type can spawn at this depth and time.
@@ -54,17 +76,58 @@ static func is_available(type: int, depth: int, time: float) -> bool:
 func step(sim: NightSim) -> void:
 	var params: NightParams = sim.params
 	var rate: float = rate_at(params, sim.time)
-	_drift += sim.rng.range_float(-0.6, 0.6) * sim.dt
+	_step_front(sim)
 	_stream += rate * sim.dt
 	while _stream >= 1.0:
 		_stream -= 1.0
-		var angle: float = sim.rng.range_float(0.0, TAU)
-		if sim.rng.chance(0.55):
-			angle = _drift + sim.rng.range_float(-0.55, 0.55)
-		sim.spawn_at_angle(pick_type(sim), angle)
+		var type: int = pick_type(sim)
+		# Light-eaters sneak in from any side: they go for the light, not for the flame.
+		var lone: bool = type == EnemyTypes.GLOOM
+		sim.spawn_at_angle(type, sim.rng.range_float(0.0, TAU) if lone else _stream_angle(sim))
 	_step_surge(sim, rate)
 	if params.final_night and not last_wave_done and sim.progress() >= LAST_WAVE_AT:
 		_last_wave(sim, rate)
+
+
+## True when a second, smaller group comes from another side.
+func has_flank(sim: NightSim) -> bool:
+	return sim.params.depth >= FLANK_DEPTH
+
+
+func flank_angle() -> float:
+	return front_angle + FLANK_TURN
+
+
+func _step_front(sim: NightSim) -> void:
+	if not _front_set:
+		_front_set = true
+		front_angle = sim.rng.range_float(0.0, TAU)
+		_front_in = FRONT_SECONDS + GRACE_SECONDS
+		fronts = 1
+		sim.ev_front = true
+		sim.ev_front_angle = front_angle
+		return
+	_front_in -= sim.dt
+	if not front_warning and _front_in <= FRONT_WARN:
+		front_warning = true
+		next_front_angle = front_angle + sim.rng.range_float(1.3, TAU - 1.3)
+		sim.ev_front = true
+		sim.ev_front_angle = next_front_angle
+	if _front_in <= 0.0:
+		front_angle = fposmod(next_front_angle, TAU)
+		front_warning = false
+		_front_in = FRONT_SECONDS
+		fronts += 1
+
+
+func _stream_angle(sim: NightSim) -> float:
+	var roll: float = sim.rng.next_float()
+	var flank: float = FLANK_SHARE if has_flank(sim) else 0.0
+	if roll < flank:
+		return flank_angle() + sim.rng.range_float(-FRONT_ARC, FRONT_ARC)
+	if roll < FRONT_SHARE:
+		return front_angle + sim.rng.range_float(-FRONT_ARC, FRONT_ARC)
+	return sim.rng.range_float(0.0, TAU)
 
 
 ## Weighted random type among those available now.
@@ -89,7 +152,7 @@ func _step_surge(sim: NightSim, rate: float) -> void:
 		surges += 1
 		_surge_left = 5 + int(rate * 2.2)
 		_surge_rate = float(_surge_left) / SURGE_SECONDS
-		_surge_angle = sim.rng.range_float(0.0, TAU)
+		_surge_angle = front_angle
 		_surge_carry = 0.0
 		sim.ev_surge = true
 		sim.ev_surge_angle = _surge_angle
@@ -103,15 +166,20 @@ func _step_surge(sim: NightSim, rate: float) -> void:
 		sim.spawn_at_angle(pick_type(sim), angle)
 
 
-## The last push before the dawn: a ring from every side with hulks in it.
+## The last push before the dawn: something from every side, most of it and all the hulks
+## from the front.
 func _last_wave(sim: NightSim, rate: float) -> void:
 	last_wave_done = true
 	var ring: int = 24 + int(rate * 3.0)
 	var offset: float = sim.rng.range_float(0.0, TAU)
 	for index: int in ring:
-		sim.spawn_at_angle(pick_type(sim), offset + TAU * float(index) / float(ring))
+		var angle: float = offset + TAU * float(index) / float(ring)
+		if index % 3 != 0:
+			angle = front_angle + sim.rng.range_float(-LAST_WAVE_ARC, LAST_WAVE_ARC)
+		sim.spawn_at_angle(pick_type(sim), angle)
 	var hulks: int = 2 + sim.params.depth / 3
 	for index: int in hulks:
-		sim.spawn_at_angle(EnemyTypes.HULK, offset + TAU * (float(index) + 0.5) / float(hulks))
+		var spread: float = (float(index) + 0.5) / float(hulks) * 2.0 - 1.0
+		sim.spawn_at_angle(EnemyTypes.HULK, front_angle + spread * LAST_WAVE_ARC)
 	sim.ev_surge = true
-	sim.ev_surge_angle = offset
+	sim.ev_surge_angle = front_angle

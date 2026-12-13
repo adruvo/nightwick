@@ -6,6 +6,8 @@ extends RefCounted
 const MAX_TOWERS: int = 12
 const RETRY_SECONDS: float = 0.08
 const MAX_SHELLS: int = 32
+## Share of the light edge a restored post keeps to.
+const RESTORE_EDGE: float = 0.92
 
 var count: int = 0
 var type: PackedInt32Array = PackedInt32Array()
@@ -53,6 +55,20 @@ func slots_free(sim: NightSim) -> int:
 	return maxi(mini(sim.params.tower_slots, MAX_TOWERS) - count, 0)
 
 
+## True when no post stands on the half of the light the horde presses on now.
+func side_is_empty(sim: NightSim) -> bool:
+	var way: Vector2 = Vector2.RIGHT.rotated(sim.director.front_angle)
+	for index: int in count:
+		if way.dot(position(index)) > 0.0:
+			return false
+	return true
+
+
+## Inside this distance the glare of the lantern blinds a post.
+func nearest(sim: NightSim) -> float:
+	return sim.params.light_radius * TowerTypes.GLARE
+
+
 ## True when a tower of the type may stand at the position. ignore is a tower index that
 ## does not count for spacing (the one being moved).
 func can_place(sim: NightSim, tower_type: int, at: Vector2, ignore: int = -1) -> bool:
@@ -62,8 +78,7 @@ func can_place(sim: NightSim, tower_type: int, at: Vector2, ignore: int = -1) ->
 		return false
 	if ignore < 0 and slots_free(sim) <= 0:
 		return false
-	var distance: float = at.length()
-	if distance < TowerTypes.MIN_LANTERN_DISTANCE or distance > sim.light:
+	if at.length() < nearest(sim) or not sim.is_point_lit(at.x, at.y):
 		return false
 	for index: int in count:
 		if index == ignore:
@@ -88,6 +103,23 @@ func place(sim: NightSim, tower_type: int, at: Vector2) -> int:
 	since_shot[index] = 10.0
 	count += 1
 	return index
+
+
+## Puts a saved post back. When tonight's light does not reach its old place, it stands as
+## far out on the same side as the light allows.
+func restore(sim: NightSim, tower_type: int, at: Vector2) -> int:
+	var spot: Vector2 = at
+	var away: float = at.length()
+	if away > 1.0:
+		var close: float = nearest(sim) + 1.0
+		var edge: float = maxf(sim.light_towards(at.x, at.y) * RESTORE_EDGE, close)
+		spot = at / away * clampf(away, close, edge)
+	for step: int in 12:
+		var turn: float = float((step + 1) / 2) * (0.3 if step % 2 == 0 else -0.3)
+		var index: int = place(sim, tower_type, spot.rotated(turn))
+		if index >= 0:
+			return index
+	return -1
 
 
 func move(sim: NightSim, index: int, at: Vector2) -> bool:
@@ -147,14 +179,17 @@ func step(sim: NightSim) -> void:
 	ev_shots.clear()
 	ev_blasts.clear()
 	var dt: float = sim.dt
-	var haste: float = 1.0 + (sim.params.flare_power if sim.flaring else 0.0)
 	for index: int in count:
 		since_shot[index] += dt
-		var distance: float = sqrt(x[index] * x[index] + y[index] * y[index])
-		var lit: bool = distance <= sim.light + 2.0
+		var lit: bool = sim.is_point_lit(x[index], y[index], 2.0)
 		active[index] = 1 if lit else 0
 		if not lit:
 			continue
+		# A post inside the flare cone works faster.
+		var haste: float = 1.0
+		if sim.flaring:
+			var glare: float = sim.flare_at(atan2(y[index], x[index]))
+			haste += sim.params.flare_power * NightSim.FLARE_HASTE * glare
 		cooldown[index] -= dt * haste
 		if cooldown[index] > 0.0:
 			continue
@@ -188,13 +223,12 @@ func _target(sim: NightSim, index: int, mode: int) -> int:
 	var tower_x: float = x[index]
 	var tower_y: float = y[index]
 	var range_squared: float = reach(sim, index) ** 2
-	var light: float = sim.light
 	var best: int = -1
 	var best_score: float = INF
 	for enemy: int in sim.e_count:
-		var to_lantern: float = sim.e_dist[enemy]
-		if to_lantern > light or sim.e_hp[enemy] <= 0.0:
+		if sim.e_lit[enemy] == 0 or sim.e_hp[enemy] <= 0.0:
 			continue
+		var to_lantern: float = sim.e_dist[enemy]
 		var dx: float = sim.e_x[enemy] - tower_x
 		var dy: float = sim.e_y[enemy] - tower_y
 		var squared: float = dx * dx + dy * dy
@@ -252,9 +286,8 @@ func _fire_beam(sim: NightSim, index: int) -> bool:
 	aim_x[index] = tower_x + dx * range_now
 	aim_y[index] = tower_y + dy * range_now
 	var amount: float = TowerTypes.DAMAGE[TowerTypes.BEAM] * sim.params.damage_mult
-	var light: float = sim.light
 	for enemy: int in sim.e_count:
-		if sim.e_dist[enemy] > light:
+		if sim.e_lit[enemy] == 0:
 			continue
 		var ex: float = sim.e_x[enemy] - tower_x
 		var ey: float = sim.e_y[enemy] - tower_y
