@@ -12,6 +12,10 @@ const WINDOW_MODES: PackedStringArray = [
 	"SETTINGS_WINDOW_WINDOWED", "SETTINGS_WINDOW_BORDERLESS", "SETTINGS_WINDOW_FULLSCREEN"
 ]
 
+const LIGHT_QUALITIES: PackedStringArray = [
+	"SETTINGS_LIGHT_AUTO", "SETTINGS_LIGHT_HIGH", "SETTINGS_LIGHT_LOW"
+]
+
 var _first_control: Control
 var _listening_action: StringName = &""
 var _listening_button: Button
@@ -95,11 +99,15 @@ func _build_rows() -> void:
 		scales.append("%d%%" % roundi(scale_option * 100.0))
 	_cycle("SETTINGS_UI_SCALE", scales, _nearest_scale(data.ui_scale), _on_ui_scale)
 
+	_cycle("SETTINGS_LIGHT", LIGHT_QUALITIES, int(data.light_quality), _on_light_quality)
+
 	_section("SETTINGS_ACCESSIBILITY")
 	var language: int = maxi(LANGUAGE_CODES.find(data.language), 0)
 	_cycle("SETTINGS_LANGUAGE", LANGUAGE_NAMES, language, _on_language)
 	_switch("SETTINGS_REDUCED_MOTION", data.reduced_motion, Settings.set_reduced_motion)
+	_switch("SETTINGS_SPEED", data.double_speed, Settings.set_double_speed)
 	_slider("SETTINGS_SCREEN_SHAKE", data.screen_shake, Settings.set_screen_shake)
+	_switch("SETTINGS_NO_FLASH", data.no_flash, Settings.set_no_flash)
 	_switch("SETTINGS_COLOR_SAFE", data.color_safe_palette, Settings.set_color_safe_palette)
 	if phone:
 		_switch("SETTINGS_HAPTICS", data.haptics, Settings.set_haptics)
@@ -228,6 +236,10 @@ func _on_device_changed(_device: int) -> void:
 
 func _on_window_mode(index: int) -> void:
 	Settings.set_window_mode(index as SettingsData.WindowMode)
+
+
+func _on_light_quality(index: int) -> void:
+	Settings.set_light_quality(index as SettingsData.LightQuality)
 
 
 func _on_ui_scale(index: int) -> void:

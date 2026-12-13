@@ -4,6 +4,8 @@ extends RefCounted
 ## the Settings autoload applies them.
 
 enum WindowMode { WINDOWED, BORDERLESS_FULLSCREEN, EXCLUSIVE_FULLSCREEN }
+## How the ground is lit. AUTO takes the cheap version on phones.
+enum LightQuality { AUTO, HIGH, LOW }
 
 const SECTION_AUDIO: String = "audio"
 const SECTION_VIDEO: String = "video"
@@ -23,6 +25,11 @@ var language: String = ""
 var reduced_motion: bool = false
 var screen_shake: float = 1.0
 var color_safe_palette: bool = false
+## Caps how fast any part of the screen may get brighter or darker.
+var no_flash: bool = false
+var light_quality: LightQuality = LightQuality.AUTO
+## Nights run twice as fast.
+var double_speed: bool = false
 ## Phones only.
 var haptics: bool = true
 ## Action name to Array[InputEvent]. Only actions the player changed are stored.
@@ -41,6 +48,9 @@ func reset() -> void:
 	reduced_motion = fresh.reduced_motion
 	screen_shake = fresh.screen_shake
 	color_safe_palette = fresh.color_safe_palette
+	no_flash = fresh.no_flash
+	light_quality = fresh.light_quality
+	double_speed = fresh.double_speed
 	haptics = fresh.haptics
 	input_bindings = {}
 
@@ -74,6 +84,10 @@ func read_config(config: ConfigFile) -> void:
 	reduced_motion = _bool(config.get_value(SECTION_GAME, "reduced_motion", false), false)
 	screen_shake = _unit(config.get_value(SECTION_GAME, "screen_shake", screen_shake), 1.0)
 	color_safe_palette = _bool(config.get_value(SECTION_GAME, "color_safe_palette", false), false)
+	no_flash = _bool(config.get_value(SECTION_GAME, "no_flash", false), false)
+	double_speed = _bool(config.get_value(SECTION_GAME, "double_speed", false), false)
+	var quality: int = _int(config.get_value(SECTION_VIDEO, "light_quality", 0), 0)
+	light_quality = clampi(quality, 0, LightQuality.size() - 1) as LightQuality
 	haptics = _bool(config.get_value(SECTION_GAME, "haptics", haptics), true)
 	input_bindings = {}
 	if config.has_section(SECTION_INPUT):
@@ -95,6 +109,9 @@ func to_config() -> ConfigFile:
 	config.set_value(SECTION_GAME, "reduced_motion", reduced_motion)
 	config.set_value(SECTION_GAME, "screen_shake", screen_shake)
 	config.set_value(SECTION_GAME, "color_safe_palette", color_safe_palette)
+	config.set_value(SECTION_GAME, "no_flash", no_flash)
+	config.set_value(SECTION_GAME, "double_speed", double_speed)
+	config.set_value(SECTION_VIDEO, "light_quality", int(light_quality))
 	config.set_value(SECTION_GAME, "haptics", haptics)
 	for action: String in input_bindings:
 		config.set_value(SECTION_INPUT, action, input_bindings[action])

@@ -66,7 +66,7 @@ TOAST_SAVE_FAILED,Saving failed.,Ukladanie zlyhalo.
 TOAST_SETTINGS_RESET,Settings reset.,Nastavenia obnovené.
 TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
 MENU_CONTINUE,Continue - night {n},Pokračovať - noc {n}
-MENU_PROGRESS,"{embers} embers, {lit} lights lit","{embers} uhlíkov, {lit} zapálených svetiel"
+MENU_PROGRESS,"{place}. {embers} embers, {lit} lights lit","{place}. {embers} uhlíkov, {lit} zapálených svetiel"
 MENU_NEW_GAME,New game,Nová hra
 NEW_GAME_TITLE,Start over?,Začať odznova?
 NEW_GAME_TEXT,All embers and every lit light will be lost.,Stratíš všetky uhlíky aj zapálené svetlá.
@@ -136,12 +136,9 @@ TREE_STATE_OPEN,Light it for {cost} embers,Zapáľ za {cost} uhlíkov
 TREE_STATE_POOR,Needs {cost} embers,Treba {cost} uhlíkov
 TREE_STATE_LOCKED,{cost} embers. Light the node before it first.,{cost} uhlíkov. Najprv zapáľ svetlo pred ním.
 TREE_STATE_FULL,Waits in the full game,Čaká v plnej hre
-DAWN_TITLE,First Dawn,Prvý úsvit
-DAWN_TEXT,The sun finds the lantern still burning. The nightmares scatter like smoke.,Slnko nájde lampáš stále horieť. Mory sa rozplynú ako dym.
 DAWN_STATS,"{nights} nights, {kills} nightmares banished, {minutes} minutes in the dark","{nights} nocí, {kills} zahnaných môr, {minutes} minút v tme"
-DAWN_FULL_TEXT,But the dark is deeper than one night. New lights wait at the top of the tree.,Tma je však hlbšia než jedna noc. Na vrchu stromu čakajú nové svetlá.
-DAWN_CONTINUE,Into the deep night,Do hlbokej noci
-DEMO_END_TEXT,"Thank you for playing the demo. The full game goes on into the deep night: more lights, bigger hordes and the true dawn.","Ďakujeme, že si hral demo. Plná hra pokračuje do hlbokej noci: viac svetiel, väčšie hordy a skutočný úsvit."
+DAWN_CONTINUE,On along the road,Ďalej po ceste
+DEMO_END_TEXT,"Thank you for playing the demo. The road goes on in the full game: new places, more lights and the dawn over the gorge.","Ďakujeme, že si hral demo. V plnej hre cesta pokračuje: nové miesta, viac svetiel a úsvit nad roklinou."
 DEMO_WISHLIST,Wishlist the full game,Pridať plnú hru do zoznamu želaní
 DEMO_KEEP_PLAYING,Keep playing,Hrať ďalej
 DEMO_WISHLIST_SOON,The store page opens here once the game is on Steam.,"Stránka obchodu sa tu otvorí, keď bude hra na Steame."
@@ -180,11 +177,11 @@ NODE_AUTO_DESC,Every ember flies to the lantern by itself.,Každý uhlík prilet
 NODE_EMBER_2,Rich Ash,Bohatý popol
 NODE_EMBER_2_DESC,A quarter more embers from every nightmare.,O štvrtinu viac uhlíkov z každej mory.
 NODE_EMBER_3,Golden Ash,Zlatý popol
-NODE_EMBER_3_DESC,Embers are worth much more.,Uhlíky majú oveľa väčšiu hodnotu.
+NODE_EMBER_3_DESC,Nearly a third more embers again.,Ešte takmer o tretinu viac uhlíkov.
 NODE_HORDE_1,Louder Night,Hlasnejšia noc
-NODE_HORDE_1_DESC,"More nightmares come, and they drop more embers.",Príde viac môr a nechajú viac uhlíkov.
+NODE_HORDE_1_DESC,More nightmares come and leave more embers.,Príde viac môr a ostane po nich viac uhlíkov.
 NODE_HORDE_2,Howling Night,Zavýjajúca noc
-NODE_HORDE_2_DESC,"Even more nightmares, even more embers.","Ešte viac môr, ešte viac uhlíkov."
+NODE_HORDE_2_DESC,"Even more nightmares. Each carries a little less, together they leave more.","Ešte viac môr. Každá nesie trochu menej, spolu však nechajú viac."
 NODE_HORDE_3,The Whole Dark,Celá tma
 NODE_HORDE_3_DESC,The horde swells. So does the harvest.,Horda mohutnie. Úroda tiež.
 NODE_SLOT_2,Second Post,Druhý stĺp
@@ -211,11 +208,122 @@ NODE_RATE_2,Restless Fire,Nepokojný oheň
 NODE_RATE_2_DESC,Posts fire a third faster again.,Stĺpy strieľajú ešte o tretinu rýchlejšie.
 NODE_RANGE_1,Long Shadows,Dlhé tiene
 NODE_RANGE_1_DESC,Posts reach a fifth further.,Stĺpy dosiahnu o pätinu ďalej.
-NODE_FIRST_DAWN,First Dawn,Prvý úsvit
-NODE_FIRST_DAWN_DESC,"Call the morning. One last, long night stands between you and the sun.","Privolaj ráno. Medzi tebou a slnkom stojí posledná, dlhá noc."
 NODE_DEEP_FLAME,Deep Flame,Hlboký plameň
 NODE_DEEP_FLAME_DESC,A far wider light and a stronger flame for the deep night.,Oveľa širšie svetlo a silnejší plameň do hlbokej noci.
 NODE_DEEP_POSTS,Sixth Post,Šiesty stĺp
 NODE_DEEP_POSTS_DESC,"One more post, and all of them hit harder.",Ďalší stĺp a všetky zasahujú silnejšie.
 NODE_DEEP_HORDE,The Endless Dark,Nekonečná tma
 NODE_DEEP_HORDE_DESC,"A horde without end, and embers to match.",Horda bez konca a uhlíky k tomu.
+ACTION_MARCH,March all posts,Pochod všetkých stĺpov
+ACTION_SPEED,Double speed,Dvojnásobná rýchlosť
+SETTINGS_LIGHT,Light quality,Kvalita svetla
+SETTINGS_LIGHT_AUTO,Automatic,Automaticky
+SETTINGS_LIGHT_HIGH,High,Vysoká
+SETTINGS_LIGHT_LOW,Low,Nízka
+SETTINGS_SPEED,Nights at double speed,Noci dvojnásobnou rýchlosťou
+SETTINGS_NO_FLASH,No flashes,Bez zábleskov
+ENEMY_MOTH,Shroudmoth,Rubášová mora
+PLACE_STONES,The Standing Stones,Stojace kamene
+PLACE_STONES_RULE,Old stones stop the light and throw shadows where posts sleep. Point the flare at a stone and it shines by itself for a while.,"Staré kamene zastavia svetlo a vrhajú tiene, v ktorých stĺpy spia. Zamier plameň na kameň a chvíľu bude svietiť sám."
+PLACE_STONES_DAWN,The sun climbs over the ring and every stone throws its shadow the other way.,Slnko vystúpi nad kruh a každý kameň vrhne tieň na opačnú stranu.
+PLACE_FEN,The Mirror Fen,Zrkadlová slatina
+PLACE_FEN_RULE,Water carries the light further and slows whoever wades. A flare at water is thrown back to the other side. No post can stand in a pool.,"Voda nesie svetlo ďalej a spomalí každého, kto sa v nej brodí. Plameň namierený na vodu sa odrazí na opačnú stranu. V jazierku stĺp nestojí."
+PLACE_FEN_DAWN,The wings sink into the still water. One by one the pools fill with morning.,Krídla klesnú do tichej vody. Jazierka sa jedno po druhom naplnia ránom.
+PLACE_BRIDGE,The Broken Bridge,Zlomený most
+PLACE_BRIDGE_RULE,"Only two ways in, and the horde does not always change sides: watch the eyes. A backdraft throws whoever stands on the loose planks into the gorge.","Len dve cesty dnu a horda nie vždy zmení stranu: sleduj oči. Tlaková vlna zhodí do rokliny každého, kto stojí na uvoľnených doskách."
+PLACE_BRIDGE_DAWN,"Light runs along the stones from one broken end to the other, and for the first time you see how deep the gorge is.","Svetlo prebehne po kameňoch od jedného zlomeného konca k druhému a ty prvý raz vidíš, aká hlboká je roklina."
+MAP_TITLE,The Road to Morning,Cesta k ránu
+MAP_NIGHTS_LEFT,Nights until the last one: {n},Nocí do tej poslednej: {n}
+MAP_LAST_OPEN,The last night waits,Čaká posledná noc
+MAP_DAWN_SEEN,Dawn has come here,Tu už svitalo
+MAP_DAWN_DEEP,Dawn has come here. {n} nights held.,Tu už svitalo. Prežité noci: {n}.
+MAP_LOCKED,The road opens with the dawn before it.,Cesta sa otvorí s predošlým úsvitom.
+MAP_GO,Walk there,Ísť tam
+MAP_STAY,Stay here,Ostať tu
+MAP_TREE,To the ember tree,K stromu uhlíkov
+DEMO_PLACE_TEXT,Waits in the full game.,Čaká v plnej hre.
+UNLOCK_TEXT,"The rest of the road belongs to the full game. One purchase, no ads, everything unlocked for good.","Zvyšok cesty patrí plnej hre. Jeden nákup, žiadne reklamy, všetko odomknuté natrvalo."
+UNLOCK_BUY,Unlock the full game,Odomknúť plnú hru
+DAWN_TITLE_0,First Dawn,Prvý úsvit
+DAWN_TITLE_1,Dawn on the Water,Úsvit na vode
+DAWN_TITLE_2,Dawn over the Gorge,Úsvit nad roklinou
+DAWN_ROAD_TEXT,The road leads on. Your tree and your embers come with you.,Cesta vedie ďalej. Strom aj uhlíky idú s tebou.
+DAWN_LAST_TEXT,"This is as far as the road goes for now. The nights here keep getting deeper, and every place can be walked again.",Ďalej cesta zatiaľ nevedie. Noci sú tu stále hlbšie a na každé miesto sa dá vrátiť.
+TWIST_TITLE,The dark has changed,Tma sa zmenila
+TWIST_TEXT,The same night never comes twice. Choose how this one will be.,"Tá istá noc nepríde dvakrát. Vyber, aká bude táto."
+TWIST_REWARD,{n} % more embers,O {n} % viac uhlíkov
+TWIST_LAST_DESC,Two long minutes. Hold them and the sun comes up.,Dve dlhé minúty. Vydrž ich a vyjde slnko.
+TWIST_LAST_AGAIN,What burned last time does not come back: the horde is thinner now.,"Čo minule zhorelo, sa nevráti: horda je teraz redšia."
+TWIST_LAST_REWARD,The dawn,Úsvit
+MOD_TEMPEST,Tempest,Víchrica
+MOD_TEMPEST_DESC,A strong wind walks in a circle all night and drags the light with it. Flares burn half the oil.,Silný vietor celú noc obchádza dookola a ťahá svetlo so sebou. Plameň páli polovicu oleja.
+MOD_LOW_WICK,Low Wick,Krátky knôt
+MOD_LOW_WICK_DESC,"The light is small tonight, but oil returns twice as fast.","Svetlo je dnes malé, no olej sa vracia dvakrát rýchlejšie."
+MOD_SKITTERS,Skitter Night,Noc šmykov
+MOD_SKITTERS_DESC,"Many more skitters, the quick ones. All nightmares are brittle.",Oveľa viac rýchlych šmykov. Všetky mory sú krehké.
+MOD_GLOOM_TIDE,Gloom Tide,Príliv tmy
+MOD_GLOOM_TIDE_DESC,Light-eaters come from the first minute. The horde is smaller and they burn twice as fast.,Požierači svetla prídu od začiatku. Horda je menšia a oni horia dvakrát rýchlejšie.
+MOD_TWO_FRONTS,Two Fronts,Dva fronty
+MOD_TWO_FRONTS_DESC,The horde splits and comes from two sides. It is a quarter smaller.,Horda sa rozdelí a ide z dvoch strán. Je o štvrtinu menšia.
+MOD_ROOTED,Rooted Posts,Zakorenené stĺpy
+MOD_ROOTED_DESC,No post can be moved after it is raised. They fire much faster.,Postavený stĺp sa nedá presunúť. Stĺpy strieľajú oveľa rýchlejšie.
+NIGHT_FALLEN,{n} fell into the gorge,Do rokliny spadlo: {n}
+NIGHT_MOTH_BARE,The shroud burns!,Rubáš horí!
+TUTORIAL_MARCH,"Hold {key}, point at a side and let go: all posts march there and fire faster","Podrž {key}, ukáž na stranu a pusti: všetky stĺpy sa tam presunú a strieľajú rýchlejšie"
+TUTORIAL_MARCH_TOUCH,"Tap the arrows, then a side: all posts march there and fire faster",Ťukni na šípky a potom na stranu: všetky stĺpy sa tam presunú a strieľajú rýchlejšie
+TUTORIAL_WARM,Posts that stand close together warm each other and fire faster,"Stĺpy, ktoré stoja blízko seba, sa zohrievajú a strieľajú rýchlejšie"
+TUTORIAL_MARCH_AIM,Point where the posts should stand,"Ukáž, kam sa majú stĺpy postaviť"
+TUTORIAL_STONES,Posts behind a stone stand in its shadow. Flare at a stone and it shines for a while,Za kameňom je tieň a stĺpy tam spia. Zamier plameň na kameň a chvíľu bude svietiť
+TUTORIAL_FEN,Flare at a pool: the water throws the light to the other side as well,Zamier plameň na jazierko: voda ho odrazí aj na opačnú stranu
+TUTORIAL_BRIDGE,They come from two ends. Use the backdraft while they cross the loose planks,"Idú z dvoch koncov. Tlakovú vlnu použi, keď prechádzajú po uvoľnených doskách"
+TUTORIAL_MOTH,Its shroud hides it from every post. Point at it and hold {key} until it burns,"Rubáš ju skrýva pred stĺpmi. Zamier na ňu a drž {key}, kým nezhorí"
+TUTORIAL_MOTH_TOUCH,Its shroud hides it from every post. Tap it and hold the flame button until it burns,"Rubáš ju skrýva pred stĺpmi. Ťukni na ňu a drž tlačidlo plameňa, kým nezhorí"
+TUTORIAL_MOTH_BARE,It is bare! March to it with {key} before the shroud grows back,"Je odhalená! Presuň k nej stĺpy cez {key}, kým jej rubáš nedorastie"
+TUTORIAL_MOTH_BARE_TOUCH,It is bare! March the posts to it before the shroud grows back,"Je odhalená! Presuň k nej stĺpy, kým jej rubáš nedorastie"
+TOAST_ROOTED,The posts are rooted tonight.,Stĺpy sú dnes zakorenené.
+TOAST_NO_OIL,Not enough oil to march.,Na pochod je málo oleja.
+SUMMARY_DAWN_IN,You held until morning. Nights until the last one: {n}.,Vydržal si do rána. Do poslednej noci ešte: {n}.
+SUMMARY_DAWN_NEAR,You held until morning. Only the last night is left.,Vydržal si do rána. Ostáva už len posledná noc.
+SUMMARY_LOST_LAST,So close. What burned tonight does not come back: next time the horde is thinner.,"Bolo to tesné. Čo dnes zhorelo, sa nevráti: nabudúce bude horda redšia."
+SUMMARY_TWIST,{name}: {n} % more embers,{name}: o {n} % viac uhlíkov
+TREE_MAP,The road,Cesta
+TREE_CLEAR,Put all out,Zhasnúť všetko
+TREE_CLEAR_TITLE,Put the whole tree out?,Zhasnúť celý strom?
+TREE_CLEAR_TEXT,You get all {cost} embers back and can light another tree. It costs nothing.,Vráti sa ti všetkých {cost} uhlíkov a môžeš zapáliť iný strom. Nič to nestojí.
+TREE_UNLIGHT_TITLE,Put this light out?,Zhasnúť toto svetlo?
+TREE_UNLIGHT_TEXT,Lights that go out: {n}. You get {cost} embers back.,Zhasne svetiel: {n}. Vráti sa ti {cost} uhlíkov.
+TREE_UNLIGHT_CONFIRM,Put out,Zhasnúť
+TREE_STATE_LIT_BACK,Lit. Press again to put it out and get {cost} embers back.,"Svieti. Stlač znova, zhasni ho a vráti sa ti {cost} uhlíkov."
+TREE_STATE_OATH,"You swore the {name}. Put it out first, it is free.","Platí {name}. Najprv ju zhasni, nič to nestojí."
+TREE_STATE_DAWN,Opens with your first dawn.,Otvorí sa s prvým úsvitom.
+OATH_FLAME,Oath of the Flame,Prísaha plameňa
+OATH_MARCH,Oath of the March,Prísaha pochodu
+OATH_ASH,Oath of Ash,Prísaha popola
+NODE_DRILL,Drill,Výcvik
+NODE_DRILL_DESC,A march costs no oil and the posts are ready at once.,Pochod nestojí olej a stĺpy sú hneď pripravené.
+NODE_WATCH,Night Watch,Nočná hliadka
+NODE_WATCH_DESC,"The eyes open three seconds earlier, so you know sooner where the horde turns.","Oči sa otvoria o tri sekundy skôr, takže skôr vieš, kam sa horda obráti."
+NODE_OATH_FLAME,The Lantern Strikes,Lampáš udiera
+NODE_OATH_FLAME_DESC,The flare itself burns every nightmare in its cone.,Samotný plameň páli každú moru vo svojom kuželi.
+NODE_FLAME_OIL,Feeding Fire,Sýtiaci oheň
+NODE_FLAME_OIL_DESC,Every nightmare that falls in the cone gives oil back.,"Každá mora, ktorá padne v kuželi, vráti olej."
+NODE_FLAME_AFTER,Afterglow,Dohasínanie
+NODE_FLAME_AFTER_DESC,The light stays for a while where the flare pointed.,"Svetlo chvíľu ostane tam, kam plameň mieril."
+NODE_FLAME_BURST,Flashover,Vzplanutie
+NODE_FLAME_BURST_DESC,Let go after a long flare and a burst rolls down the cone.,Pusti dlhý plameň a kuželom sa preženie výbuch.
+NODE_OATH_MARCH,Never Stand Still,Nikdy nestoj
+NODE_OATH_MARCH_DESC,A post that was just moved is ready at once and fires twice as fast for five seconds.,Práve presunutý stĺp je hneď pripravený a päť sekúnd strieľa dvakrát rýchlejšie.
+NODE_MARCH_JUMP,Leaping Sparks,Skákavé iskry
+NODE_MARCH_JUMP_DESC,Sparks leap on to four more nightmares.,Iskry preskočia na ďalšie štyri mory.
+NODE_MARCH_BRITTLE,Cracked Bell,Puknutý zvon
+NODE_MARCH_BRITTLE_DESC,Nightmares slowed by a bell take three times the damage.,Mory spomalené zvonom dostanú trojnásobný zásah.
+NODE_MARCH_LIGHT,Own Light,Vlastné svetlo
+NODE_MARCH_LIGHT_DESC,Posts carry a light of their own and fight in the dark too.,Stĺpy nesú vlastné svetlo a bojujú aj v tme.
+NODE_OATH_ASH,Burning Embers,Páliace uhlíky
+NODE_OATH_ASH_DESC,Embers flying to the lantern burn what they pass.,"Uhlíky letiace k lampášu pália, čo minú."
+NODE_ASH_TRAP,Ember Traps,Uhlíkové pasce
+NODE_ASH_TRAP_DESC,Embers on the ground burn whoever steps on them.,"Uhlíky na zemi popália každého, kto na ne stúpi."
+NODE_ASH_FEED,Ash Feeds the Flame,Popol živí plameň
+NODE_ASH_FEED_DESC,Every ember that arrives heals the flame a little.,"Každý uhlík, ktorý priletí, trochu zahojí plameň."
+NODE_ASH_BURST,Ember Storm,Uhlíková búrka
+NODE_ASH_BURST_DESC,Every 120 embers throw a small backdraft by themselves.,Každých 120 uhlíkov samo vyvolá malú tlakovú vlnu.

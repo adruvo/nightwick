@@ -15,6 +15,7 @@ static func open(blocked: Control, overlay: Control, parent: Node) -> void:
 	overlay.set_meta(META_BLOCKED, blocked)
 	blocked.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED
 	parent.add_child(overlay)
+	FlashGuard.screen_changes()
 
 
 static func close(overlay: Control) -> void:
@@ -23,6 +24,7 @@ static func close(overlay: Control) -> void:
 		blocked.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED
 	var focused: Control = overlay.get_meta(META_FOCUS, null)
 	overlay.queue_free()
+	FlashGuard.screen_changes()
 	if is_instance_valid(focused) and focused.is_inside_tree():
 		Audio.quiet_ui()
 		focused.grab_focus(InputHints.device == InputGlyphs.Device.TOUCH)

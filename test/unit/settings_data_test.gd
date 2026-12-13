@@ -24,6 +24,9 @@ func test_defaults() -> void:
 	assert_bool(data.reduced_motion).is_false()
 	assert_float(data.screen_shake).is_equal(1.0)
 	assert_bool(data.color_safe_palette).is_false()
+	assert_bool(data.no_flash).is_false()
+	assert_bool(data.double_speed).is_false()
+	assert_int(data.light_quality).is_equal(SettingsData.LightQuality.AUTO)
 	assert_int(data.window_mode).is_equal(SettingsData.WindowMode.WINDOWED)
 
 
@@ -45,6 +48,9 @@ func test_round_trip_of_every_value() -> void:
 	data.reduced_motion = true
 	data.screen_shake = 0.25
 	data.color_safe_palette = true
+	data.no_flash = true
+	data.double_speed = true
+	data.light_quality = SettingsData.LightQuality.LOW
 	assert_int(data.save_to(_path)).is_equal(OK)
 	var loaded: SettingsData = SettingsData.new()
 	assert_int(loaded.load_from(_path)).is_equal(OK)
@@ -58,6 +64,9 @@ func test_round_trip_of_every_value() -> void:
 	assert_bool(loaded.reduced_motion).is_true()
 	assert_float(loaded.screen_shake).is_equal_approx(0.25, 0.0001)
 	assert_bool(loaded.color_safe_palette).is_true()
+	assert_bool(loaded.no_flash).is_true()
+	assert_bool(loaded.double_speed).is_true()
+	assert_int(loaded.light_quality).is_equal(SettingsData.LightQuality.LOW)
 
 
 func test_input_bindings_are_saved_as_events() -> void:
@@ -86,6 +95,8 @@ func test_bad_values_are_clamped_or_replaced() -> void:
 	config.set_value("audio", "sfx", "loud")
 	config.set_value("video", "window_mode", 42)
 	config.set_value("video", "vsync", "yes")
+	config.set_value("video", "light_quality", -4)
+	config.set_value("game", "no_flash", "maybe")
 	config.set_value("video", "ui_scale", 99.0)
 	config.set_value("game", "language", 5)
 	config.set_value("game", "screen_shake", NAN)
@@ -98,6 +109,8 @@ func test_bad_values_are_clamped_or_replaced() -> void:
 	assert_float(data.sfx_volume).is_equal(1.0)
 	assert_int(data.window_mode).is_equal(SettingsData.WindowMode.EXCLUSIVE_FULLSCREEN)
 	assert_bool(data.vsync).is_true()
+	assert_int(data.light_quality).is_equal(SettingsData.LightQuality.AUTO)
+	assert_bool(data.no_flash).is_false()
 	assert_float(data.ui_scale).is_equal(SettingsData.UI_SCALE_MAX)
 	assert_str(data.language).is_equal("")
 	assert_float(data.screen_shake).is_equal(1.0)
@@ -117,10 +130,15 @@ func test_reset_restores_defaults() -> void:
 	var data: SettingsData = SettingsData.new()
 	data.master_volume = 0.2
 	data.language = "sk"
+	data.no_flash = true
+	data.double_speed = true
+	data.light_quality = SettingsData.LightQuality.HIGH
 	data.set_binding("pause", [_key(KEY_P)])
 	data.reset()
 	assert_float(data.master_volume).is_equal(1.0)
 	assert_str(data.language).is_equal("")
+	assert_bool(data.no_flash or data.double_speed).is_false()
+	assert_int(data.light_quality).is_equal(SettingsData.LightQuality.AUTO)
 	assert_dict(data.input_bindings).is_empty()
 
 

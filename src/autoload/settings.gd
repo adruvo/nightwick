@@ -16,6 +16,8 @@ const REMAPPABLE_ACTIONS: Array[StringName] = [
 	&"action_primary",
 	&"action_secondary",
 	&"flare",
+	&"march",
+	&"speed",
 	&"tower_next",
 	&"tower_prev",
 	&"pause",
@@ -67,6 +69,7 @@ func apply_all() -> void:
 	Juice.reduced_motion = data.reduced_motion
 	Palette.color_safe = data.color_safe_palette
 	Haptics.enabled = data.haptics
+	Juice.no_flash = data.no_flash
 	Events.setting_changed.emit(&"")
 
 
@@ -127,6 +130,29 @@ func set_color_safe_palette(enabled: bool) -> void:
 	data.color_safe_palette = enabled
 	Palette.color_safe = enabled
 	_changed(&"color_safe_palette")
+
+
+func set_no_flash(enabled: bool) -> void:
+	data.no_flash = enabled
+	Juice.no_flash = enabled
+	_changed(&"no_flash")
+
+
+func set_light_quality(quality: SettingsData.LightQuality) -> void:
+	data.light_quality = quality
+	_changed(&"light_quality")
+
+
+## True when the ground should use the cheap shader.
+func wants_cheap_light() -> bool:
+	if data.light_quality == SettingsData.LightQuality.AUTO:
+		return Mobile.is_phone()
+	return data.light_quality == SettingsData.LightQuality.LOW
+
+
+func set_double_speed(enabled: bool) -> void:
+	data.double_speed = enabled
+	_changed(&"double_speed")
 
 
 func set_haptics(on: bool) -> void:

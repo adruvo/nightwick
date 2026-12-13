@@ -29,6 +29,7 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_fade.modulate.a = 0.0
 	_layer.add_child(_fade)
+	add_child(FlashGuard.new())
 	Events.toast_requested.connect(_toast.show_message)
 	DevTools.attach_if_requested(self)
 

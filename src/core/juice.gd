@@ -4,6 +4,8 @@ extends RefCounted
 ## With reduced_motion on, presets jump to the end state (fades stay, they are gentle).
 
 static var reduced_motion: bool = false
+## The player asked for no flashes: FlashGuard caps the screen, effects start dimmer too.
+static var no_flash: bool = false
 
 
 ## Scale up from small with a little overshoot. For things that appear.

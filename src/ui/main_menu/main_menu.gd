@@ -65,6 +65,7 @@ func _start_attract() -> void:
 	var params: NightParams = NightParams.new()
 	params.seed_value = 2026
 	params.depth = 2
+	params.place = Progress.from_save(Save.data).place
 	params.duration = 100000.0
 	params.flame_max = 1000000.0
 	params.light_radius = 190.0
@@ -84,6 +85,7 @@ func _start_attract() -> void:
 	_view.zoom = 1.35
 	_view.show_gauges = false
 	add_child(_view)
+	_view.show_place(params.place)
 	move_child(_view, 0)
 
 
@@ -100,8 +102,15 @@ func _refresh_progress() -> void:
 		_progress.text = ""
 		return
 	_play.text = tr("MENU_CONTINUE").format({"n": progress.night_number()})
-	_progress.text = tr("MENU_PROGRESS").format(
-		{"embers": progress.embers, "lit": progress.owned_count() - 1}
+	_progress.text = (
+		tr("MENU_PROGRESS")
+		. format(
+			{
+				"place": tr(Places.NAME_KEYS[progress.place]),
+				"embers": progress.embers,
+				"lit": progress.owned_count() - 1,
+			}
+		)
 	)
 
 
