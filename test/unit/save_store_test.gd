@@ -39,10 +39,10 @@ func test_missing_file_gives_defaults() -> void:
 	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 
 
-func test_fixture_v1_loads_unchanged() -> void:
+func test_fixture_v1_keeps_its_progress() -> void:
 	var store: SaveStore = _store_with("v1.json")
 	var data: Dictionary = store.load_data()
-	assert_int(store.last_status).is_equal(SaveStore.Status.OK)
+	assert_int(store.last_status).is_equal(SaveStore.Status.MIGRATED)
 	var progress: Progress = Progress.from_save(data)
 	assert_int(progress.embers).is_equal(42)
 	assert_int(progress.nights).is_equal(3)

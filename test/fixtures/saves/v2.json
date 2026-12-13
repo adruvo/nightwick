@@ -1,0 +1,1 @@
+{"version": 2, "progress": {"embers": 900, "total_embers": 5000, "nodes": ["wick", "pulse", "slot_2"], "nights": 12, "place": "fen", "places": {"stones": {"depth": 7, "tries": 0, "lost": 1, "dawn": true, "towers": [{"x": 80, "y": 0, "type": 0}]}, "fen": {"depth": 2, "tries": 1, "lost": 0, "dawn": false, "towers": [{"x": 0, "y": -90, "type": 0}]}}, "last_modifier": "tempest"}}

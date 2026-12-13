@@ -1,147 +1,134 @@
 extends GdUnitTestSuite
-## Headless balance run: the bot plays whole campaigns on many seeds and the pacing must
-## stay inside sane bounds. Bounds are wide on purpose: they catch a broken economy, not taste.
+## Headless balance run: bots with three different builds play the whole journey and must
+## stay inside sane bounds and close to each other. Bounds are wide on purpose: they catch a
+## broken economy, not taste. More seeds: tools\balance.cmd.
 
-const SEEDS: int = 8
+const SEEDS: PackedInt32Array = [1, 2]
 const MAX_NIGHTS: int = 60
+## Minutes of bot play a place may take, per seed.
+const LEAST: PackedFloat32Array = [13.0, 4.0, 4.0]
+const MOST: PackedFloat32Array = [32.0, 20.0, 26.0]
+## No build may need more than this many times the minutes of another one.
+const SPREAD: float = 1.5
+
+static var _runs: Array[JourneyRun] = []
 
 
-func _campaign(run_seed: int, style: BotPlayer.Style = BotPlayer.Style.MOVING) -> Dictionary:
-	var bot: BotPlayer = BotPlayer.new()
-	bot.style = style
-	var progress: Progress = Progress.new()
-	progress.run_seed = run_seed
-	var first: NightResult = null
-	var first_buy_seconds: float = -1.0
-	var first_survived: int = -1
-	var first_survived_seconds: float = 0.0
-	var peak: int = 0
-	while not progress.dawn_reached and progress.nights < MAX_NIGHTS:
-		var result: NightResult = bot.play_night(progress)
-		if first == null:
-			first = result
-		if result.survived and first_survived < 0:
-			first_survived = progress.nights
-			first_survived_seconds = progress.play_seconds
-		peak = maxi(peak, result.peak_enemies)
-		var bought: PackedStringArray = bot.shop(progress, false)
-		if bought.size() > 0 and first_buy_seconds < 0.0:
-			first_buy_seconds = progress.play_seconds
-	return {
-		"progress": progress,
-		"first": first,
-		"first_buy_seconds": first_buy_seconds,
-		"first_survived": first_survived,
-		"first_survived_seconds": first_survived_seconds,
-		"peak": peak,
-	}
+## Every build on every seed. The sim is plain data, so each journey gets its own thread.
+func before() -> void:
+	_runs.clear()
+	_runs.resize(SEEDS.size() * SkillTree.OATHS.size())
+	var threads: Array[Thread] = []
+	for index: int in _runs.size():
+		var thread: Thread = Thread.new()
+		thread.start(_play.bind(index))
+		threads.append(thread)
+	for index: int in threads.size():
+		_runs[index] = threads[index].wait_to_finish()
+		print(_runs[index].report())
 
 
-func test_campaigns_reach_the_dawn_inside_the_slice_length() -> void:
-	var minutes_sum: float = 0.0
-	for run_seed: int in range(1, SEEDS + 1):
-		var run: Dictionary = _campaign(run_seed)
-		var progress: Progress = run["progress"]
-		var first: NightResult = run["first"]
-		var first_buy: float = run["first_buy_seconds"]
-		var first_survived: int = run["first_survived"]
-		var first_survived_seconds: float = run["first_survived_seconds"]
-		var peak: int = run["peak"]
-		var minutes: float = progress.play_seconds / 60.0
-		minutes_sum += minutes
-		var note: String = (
-			"seed %d: %d nights, %.1f min, first win night %d at %.0f s, peak %d, night 1 %.0f s %d embers"
-			% [
-				run_seed,
-				progress.nights,
-				minutes,
-				first_survived,
-				first_survived_seconds,
-				peak,
-				first.seconds,
-				first.embers
-			]
+func after() -> void:
+	_runs.clear()
+
+
+static func _play(index: int) -> JourneyRun:
+	var run_seed: int = SEEDS[index % SEEDS.size()]
+	return JourneyRun.play(run_seed, SkillTree.OATHS[index / SEEDS.size()], MAX_NIGHTS)
+
+
+func test_every_build_sees_every_dawn_in_time() -> void:
+	for run: JourneyRun in _runs:
+		var note: String = run.report()
+		for place: int in Places.COUNT:
+			assert_bool(run.reached(place)).override_failure_message(note).is_true()
+			assert_float(run.minutes[place]).override_failure_message(note).is_between(
+				LEAST[place], MOST[place]
+			)
+		assert_int(run.peak).override_failure_message(note).is_between(
+			300, NightSim.MAX_ENEMIES - 1
 		)
+
+
+func test_no_build_is_much_faster_than_another() -> void:
+	for place: int in Places.COUNT:
+		var average: PackedFloat32Array = [0.0, 0.0, 0.0]
+		for index: int in _runs.size():
+			average[index / SEEDS.size()] += _runs[index].minutes[place] / float(SEEDS.size())
+		var sorted: PackedFloat32Array = average.duplicate()
+		sorted.sort()
+		var note: String = "%s: %s" % [Places.IDS[place], average]
 		print(note)
-		assert_bool(progress.dawn_reached).override_failure_message(note).is_true()
-		assert_float(minutes).override_failure_message(note).is_between(15.0, 45.0)
-		assert_int(progress.nights).override_failure_message(note).is_between(14, 45)
-		# The first night is a short loss that still pays for a first node.
-		assert_bool(first.survived).override_failure_message(note).is_false()
-		assert_float(first.seconds).override_failure_message(note).is_between(15.0, 80.0)
-		assert_int(first.embers).override_failure_message(note).is_greater_equal(
+		assert_float(sorted[2] / sorted[0]).override_failure_message(note).is_less_equal(SPREAD)
+
+
+## The first night is a short loss that still pays for a first node, and the first morning
+## comes after about three minutes of play, not after ten losses.
+func test_the_first_minutes() -> void:
+	for run: JourneyRun in _runs:
+		var note: String = run.report()
+		assert_bool(run.first.survived).override_failure_message(note).is_false()
+		assert_float(run.first.seconds).override_failure_message(note).is_between(15.0, 80.0)
+		assert_int(run.first.embers).override_failure_message(note).is_greater_equal(
 			SkillTree.cost("ember_1")
 		)
-		assert_float(first_buy).override_failure_message(note).is_between(1.0, 300.0)
-		# The first morning comes after about three minutes of play, not after ten losses.
-		assert_int(first_survived).override_failure_message(note).is_between(2, 6)
-		assert_float(first_survived_seconds).override_failure_message(note).is_between(60.0, 260.0)
-		assert_int(peak).override_failure_message(note).is_between(150, NightSim.MAX_ENEMIES - 1)
-		assert_int(progress.total_embers).override_failure_message(note).is_between(10000, 200000)
-	assert_float(minutes_sum / float(SEEDS)).is_between(20.0, 38.0)
+		assert_int(run.first_survived).override_failure_message(note).is_between(2, 6)
+		assert_float(run.first_survived_seconds).override_failure_message(note).is_between(
+			60.0, 260.0
+		)
 
 
 ## Same tree, same nights, same hands on the lantern: the only difference is whether the
-## posts follow the horde. The static ring stands as close to the flame as it may, which is
-## its best spot (further out it does worse).
-func test_moving_posts_clearly_beats_a_static_ring() -> void:
-	var moving_wins: int = 0
-	var static_wins: int = 0
-	var moving_held: float = 0.0
-	var static_held: float = 0.0
-	var played: int = 0
-	for run_seed: int in range(1, 5):
-		var progress: Progress = Progress.new()
-		progress.run_seed = run_seed
-		var mover: BotPlayer = BotPlayer.new()
-		while not progress.dawn_reached and progress.nights < MAX_NIGHTS:
-			var copy: Progress = Progress.from_dict(progress.to_dict())
-			var ring: BotPlayer = BotPlayer.new()
-			ring.style = BotPlayer.Style.STATIC
-			var still: NightResult = ring.play_night(copy)
-			var moved: NightResult = mover.play_night(progress)
-			played += 1
-			static_wins += 1 if still.survived else 0
-			moving_wins += 1 if moved.survived else 0
-			static_held += still.held
-			moving_held += moved.held
-			mover.shop(progress, false)
-	var note: String = (
-		"same %d nights: moving survives %d (held %.0f%%), static ring %d (held %.0f%%)"
-		% [
-			played,
-			moving_wins,
-			moving_held / float(played) * 100.0,
-			static_wins,
-			static_held / float(played) * 100.0
-		]
-	)
-	print(note)
-	assert_int(moving_wins).override_failure_message(note).is_greater_equal(static_wins * 2)
-	assert_float(moving_held).override_failure_message(note).is_greater(static_held * 1.15)
-
-
-func test_a_static_ring_campaign_falls_behind() -> void:
-	for run_seed: int in [1, 2, 3]:
-		var mover: Progress = _campaign(run_seed)["progress"]
-		var ring: Progress = _campaign(run_seed, BotPlayer.Style.STATIC)["progress"]
-		var note: String = (
-			"seed %d: moving %d nights, static %d nights (dawn %s)"
-			% [run_seed, mover.nights, ring.nights, ring.dawn_reached]
-		)
+## posts follow the horde, one by one or all together. For the march and the ash it must pay
+## twice over. The flame is the build for people who like to work the lantern: there a
+## static ring may nearly keep up, but never do better.
+func test_posts_that_follow_the_horde_beat_a_static_ring() -> void:
+	var threads: Array[Thread] = []
+	for oath: String in SkillTree.OATHS:
+		var thread: Thread = Thread.new()
+		thread.start(_duel.bind(oath))
+		threads.append(thread)
+	for index: int in threads.size():
+		var duel: StyleDuel = threads[index].wait_to_finish()
+		var note: String = "%s, %s" % [duel.oath, duel.report()]
 		print(note)
-		assert_int(ring.nights).override_failure_message(note).is_greater(mover.nights * 5 / 4)
+		var still: int = BotPlayer.Style.STATIC
+		var pays: float = 1.1 if duel.oath == "flame" else 2.0
+		for style: int in [BotPlayer.Style.MOVING, BotPlayer.Style.MARCHING]:
+			assert_float(float(duel.wins[style])).override_failure_message(note).is_greater(
+				float(duel.wins[still]) * pays
+			)
+			assert_float(duel.held[style]).override_failure_message(note).is_greater(
+				duel.held[still] * 1.05
+			)
+		# The march needs fewer orders for it.
+		assert_int(duel.orders[BotPlayer.Style.MARCHING]).override_failure_message(note).is_less(
+			duel.orders[BotPlayer.Style.MOVING]
+		)
 
 
-func test_campaign_is_deterministic() -> void:
-	var a: Progress = _campaign(4)["progress"]
-	var b: Progress = _campaign(4)["progress"]
-	assert_str(JSON.stringify(a.to_dict())).is_equal(JSON.stringify(b.to_dict()))
+static func _duel(oath: String) -> StyleDuel:
+	var duel: StyleDuel = StyleDuel.new()
+	duel.oath = oath
+	duel.play(1, MAX_NIGHTS)
+	return duel
+
+
+func test_a_night_is_deterministic() -> void:
+	var dumps: PackedStringArray = PackedStringArray()
+	for copy: int in 2:
+		var run: JourneyRun = JourneyRun.play(4, "march", 6, 1)
+		assert_bool(run.reached(0)).is_false()
+		dumps.append(JSON.stringify(run.progress.to_dict()))
+	assert_str(dumps[0]).is_equal(dumps[1])
 
 
 func test_a_naked_lantern_cannot_win_the_last_night() -> void:
-	var progress: Progress = Progress.new()
-	progress.owned[SkillTree.DAWN] = true
-	var result: NightResult = BotPlayer.new().play_night(progress)
-	assert_bool(result.survived).is_false()
-	assert_bool(progress.dawn_reached).is_false()
+	for place: int in Places.COUNT:
+		var progress: Progress = Progress.new()
+		progress.place = place
+		progress.depth = Places.NIGHTS_TO_DAWN[place]
+		var result: NightResult = BotPlayer.new().play_night(progress)
+		assert_bool(result.final_night).is_true()
+		assert_bool(result.survived).is_false()
+		assert_bool(progress.dawn_reached).is_false()

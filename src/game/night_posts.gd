@@ -1,0 +1,132 @@
+class_name NightPosts
+extends RefCounted
+## Draws what belongs to the posts and the lantern gauges: glow and beams, shells in the
+## air, the ghost of a post that is being placed and the preview of a march.
+
+
+## Flame on the left of the lantern, oil on the right.
+static func gauges(ci: CanvasItem, sim: NightSim) -> void:
+	var flame_share: float = clampf(sim.flame / maxf(sim.params.flame_max, 1.0), 0.0, 1.0)
+	var oil_share: float = clampf(sim.oil / maxf(sim.params.oil_max, 1.0), 0.0, 1.0)
+	var back: Color = Color(0.0, 0.0, 0.0, 0.55)
+	var gap: float = 0.35
+	var span: float = PI - gap * 2.0
+	ci.draw_arc(Vector2.ZERO, 43.0, PI * 0.5 + gap, PI * 1.5 - gap, 24, back, 7.0, true)
+	ci.draw_arc(Vector2.ZERO, 43.0, -PI * 0.5 + gap, PI * 0.5 - gap, 24, back, 7.0, true)
+	var flame_color: Color = Palette.negative().lerp(Color("fff3c4"), flame_share)
+	if flame_share > 0.0:
+		var from: float = PI * 0.5 + gap
+		var to: float = from + span * flame_share
+		ci.draw_arc(Vector2.ZERO, 43.0, from, to, 24, flame_color, 4.5, true)
+	if oil_share > 0.0:
+		var from: float = PI * 0.5 - gap
+		var oil_color: Color = Palette.EMBER if sim.flaring else Palette.ACCENT
+		ci.draw_arc(Vector2.ZERO, 43.0, from, from - span * oil_share, 24, oil_color, 4.5, true)
+
+
+## Light on the posts, beams and mortar shells, on the additive layer.
+static func glow(ci: CanvasItem, sim: NightSim, shown: PackedVector2Array, held: int) -> void:
+	var towers: NightTowers = sim.towers
+	_warmth(ci, sim, shown, held)
+	for index: int in towers.count:
+		if index == held or towers.active[index] == 0:
+			continue
+		var at: Vector2 = shown[index]
+		var kick: float = clampf(1.0 - towers.since_shot[index] / 0.2, 0.0, 1.0)
+		var top: Vector2 = (
+			at + Vector2(0.0, -14.0 if towers.type[index] == TowerTypes.SPARK else -5.0)
+		)
+		var hot: Color = Color(1.0, 0.7, 0.35, 0.55 + 0.4 * kick)
+		NightPainter.glow(ci, top, 15.0 + 12.0 * kick, hot)
+		# Fresh from a march: the post burns brighter until the rush is over.
+		var rush: float = towers.rush[index] / NightTowers.RUSH_SECONDS
+		if rush > 0.0:
+			var left: float = TAU * rush
+			var ring: Color = Color(1.0, 0.8, 0.45, 0.65)
+			ci.draw_arc(
+				at + Vector2(0.0, 5.0), 19.0, -PI * 0.5, left - PI * 0.5, 28, ring, 2.4, true
+			)
+		if sim.over:
+			# The night is done: no shot hangs in the daylight.
+			continue
+		if towers.type[index] == TowerTypes.BEAM and towers.since_shot[index] < 0.16:
+			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index])
+			ci.draw_line(top, aim, Color(1.0, 0.5, 0.2, 0.4), 9.0)
+			ci.draw_line(top, aim, Color(1.0, 0.92, 0.75, 0.9), 2.6)
+	for index: int in 0 if sim.over else towers.shell_count:
+		var turn: float = 1.0 - towers.shell_time[index] / TowerTypes.MORTAR_FLIGHT
+		var from: Vector2 = Vector2(towers.shell_from_x[index], towers.shell_from_y[index])
+		var to: Vector2 = Vector2(towers.shell_x[index], towers.shell_y[index])
+		var at: Vector2 = from.lerp(to, turn) + Vector2(0.0, -sin(turn * PI) * 60.0)
+		NightPainter.glow(ci, at, 13.0 + 8.0 * sin(turn * PI), Color(1.0, 0.75, 0.4, 1.0))
+		var mark: Color = Color(1.0, 0.5, 0.2, 0.25)
+		ci.draw_arc(to, TowerTypes.MORTAR_BLAST * 0.5, 0.0, TAU, 24, mark, 1.5)
+
+
+## A thread of warm light between posts that stand close enough to speed each other up.
+static func _warmth(ci: CanvasItem, sim: NightSim, shown: PackedVector2Array, held: int) -> void:
+	var towers: NightTowers = sim.towers
+	for index: int in towers.count:
+		for other: int in range(index + 1, towers.count):
+			if index == held or other == held or not towers.are_close(index, other):
+				continue
+			if towers.active[index] == 0 or towers.active[other] == 0:
+				continue
+			thread(ci, shown[index], shown[other])
+
+
+static func thread(ci: CanvasItem, one: Vector2, other: Vector2) -> void:
+	var from: Vector2 = one + Vector2(0.0, 4.0)
+	var to: Vector2 = other + Vector2(0.0, 4.0)
+	var way: Vector2 = (to - from).normalized() * 15.0
+	ci.draw_line(from + way, to - way, Color(1.0, 0.55, 0.2, 0.16), 8.0, true)
+	ci.draw_line(from + way, to - way, Color(1.0, 0.78, 0.45, 0.5), 1.8, true)
+
+
+## The post under the pointer before it is placed or dropped.
+static func ghost(ci: CanvasItem, type: int, at: Vector2, ok: bool, reach: float) -> void:
+	var good: Color = Palette.ACCENT_BRIGHT if ok else Palette.negative()
+	NightPainter.tower(ci, type, at, 1.0, ok, -at, 0.0)
+	if reach > 0.0:
+		var segments: int = 28
+		for index: int in segments:
+			var from: float = TAU * float(index) / float(segments)
+			var to: float = from + TAU / float(segments) * 0.6
+			ci.draw_arc(at, reach, from, to, 4, Color(good, 0.75), 2.0, true)
+	if not ok:
+		ci.draw_line(at + Vector2(-9.0, -9.0), at + Vector2(9.0, 9.0), good, 3.0)
+		ci.draw_line(at + Vector2(9.0, -9.0), at + Vector2(-9.0, 9.0), good, 3.0)
+
+
+## Where every post would stand after a march, with a line from where it stands now.
+static func march(ci: CanvasItem, sim: NightSim, spots: PackedVector2Array, ok: bool) -> void:
+	var color: Color = Palette.ACCENT_BRIGHT if ok else Palette.negative()
+	var towers: NightTowers = sim.towers
+	for index: int in towers.count:
+		var from: Vector2 = towers.position(index)
+		var to: Vector2 = spots[index]
+		if from.distance_to(to) > 16.0:
+			var way: Vector2 = (to - from).normalized()
+			ci.draw_dashed_line(from + way * 16.0, to - way * 18.0, Color(color, 0.8), 2.4, 9.0)
+		NightPainter.tower(ci, towers.type[index], to, 1.0, ok, to, 0.0)
+		ci.draw_arc(to + Vector2(0.0, 5.0), 17.0, 0.0, TAU, 24, Color(color, 0.9), 1.8, true)
+
+
+## Ring around the moth: how much of the shroud is left, and the line of its dive.
+static func moth(ci: CanvasItem, boss: NightBoss, time: float) -> void:
+	if not boss.is_awake():
+		return
+	var at: Vector2 = boss.position()
+	if boss.mood == NightBoss.Mood.BARE:
+		var beat: float = 0.6 + 0.4 * sin(time * 7.0)
+		NightPainter.glow(ci, at, 130.0, Color(1.0, 0.55, 0.2, 0.28 * beat))
+		ci.draw_arc(at, 92.0, 0.0, TAU, 48, Color(1.0, 0.75, 0.35, 0.5), 2.5, true)
+		return
+	NightPainter.glow(ci, at, 140.0, Color(0.45, 0.4, 1.0, 0.2))
+	var left: float = TAU * boss.shroud
+	ci.draw_arc(at, 92.0, 0.0, TAU, 48, Color(0.6, 0.55, 1.0, 0.18), 5.0, true)
+	ci.draw_arc(at, 92.0, -PI * 0.5, left - PI * 0.5, 48, Color(0.72, 0.68, 1.0, 0.85), 5.0, true)
+	if boss.mood == NightBoss.Mood.DIVE or boss.is_diving_soon():
+		var blink: float = 0.45 + 0.35 * sin(time * 12.0)
+		var way: Vector2 = at.normalized()
+		ci.draw_dashed_line(way * 50.0, at - way * 95.0, Color(0.75, 0.6, 1.0, blink), 3.5, 16.0)

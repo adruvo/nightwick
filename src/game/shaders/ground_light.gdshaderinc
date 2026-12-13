@@ -1,0 +1,216 @@
+// The world under the lantern: lit ground inside the light, cold mist outside, dawn on top.
+// LITE is defined by the phone version: surface and noise come from textures.
+
+#ifdef LITE
+uniform sampler2D baked : filter_linear, repeat_disable;
+uniform sampler2D noise_map : filter_linear, repeat_enable;
+uniform vec2 cover = vec2(2400.0, 1200.0);
+#else
+#include "res://src/game/shaders/ground_surface.gdshaderinc"
+#endif
+
+uniform vec2 rect_size = vec2(1920.0, 1080.0);
+uniform vec2 center = vec2(960.0, 540.0);
+uniform float zoom = 1.4;
+uniform float light = 165.0;
+// Reach of the light per direction as a share of light, 64 directions from east.
+uniform float shape[64];
+// Where the flare points, how much of it water throws back, and the wind as a direction
+// times its strength.
+uniform vec2 aim = vec2(0.0, -1.0);
+uniform float mirror = 0.0;
+uniform vec2 wind = vec2(0.0);
+// Kindled stones: x, y, radius, strength.
+uniform vec4 lamps[4];
+uniform int lamp_count = 0;
+// Side the horde masses on now and the side it turns to next: direction, strength.
+uniform vec2 front = vec2(1.0, 0.0);
+uniform float front_amount = 0.0;
+uniform vec2 next_front = vec2(1.0, 0.0);
+uniform float next_amount = 0.0;
+// Radius where the glare blinds posts, shown while a post is carried.
+uniform float glare = 0.0;
+uniform float glare_amount = 0.0;
+uniform float flare = 0.0;
+uniform float danger = 0.0;
+uniform float dawn = 0.0;
+uniform float pulse_age = 2.0;
+uniform float pulse_reach = 200.0;
+uniform float time = 0.0;
+uniform float out_amount = 0.0;
+uniform int tower_count = 0;
+uniform vec3 towers[12];
+uniform vec3 flame_color : source_color = vec3(1.0, 0.66, 0.32);
+uniform vec3 night_color : source_color = vec3(0.027, 0.022, 0.05);
+uniform vec3 mist_color : source_color = vec3(0.16, 0.14, 0.36);
+uniform vec3 horde_color : source_color = vec3(0.2, 0.2, 0.62);
+uniform vec3 sun_low : source_color = vec3(1.0, 0.5, 0.3);
+uniform vec3 sun_high : source_color = vec3(1.0, 0.86, 0.66);
+// Screen direction the sun rises from.
+uniform vec2 sun_from = vec2(0.0, -1.0);
+
+#ifdef LITE
+float noise(vec2 p) {
+	return texture(noise_map, p / 32.0).r;
+}
+
+float fbm(vec2 p) {
+	return texture(noise_map, p / 12.0).g;
+}
+
+vec4 ground_at(vec2 world) {
+	return texture(baked, world / cover + 0.5);
+}
+#else
+float noise(vec2 p) {
+	return value_noise(p);
+}
+
+float fbm(vec2 p) {
+	return value_fbm(p);
+}
+
+vec4 ground_at(vec2 world) {
+	return surface(world);
+}
+#endif
+
+float light_towards(float angle) {
+	float at = fract(angle / 6.2831853 + 1.0) * 64.0;
+	int first = int(at) % 64;
+	return light * mix(shape[first], shape[(first + 1) % 64], smoothstep(0.0, 1.0, fract(at)));
+}
+
+// Cold light that gathers behind the edge on the side of the horde.
+float massing(vec2 way, vec2 side, float behind) {
+	float spread = smoothstep(0.72, 1.0, dot(way, side));
+	return spread * smoothstep(-8.0, 40.0, behind) * exp(-max(behind - 40.0, 0.0) / 150.0);
+}
+
+void fragment() {
+	vec2 px = UV * rect_size;
+	vec2 world = (px - center) / zoom;
+	float dist = length(world);
+	float angle = atan(world.y, world.x);
+
+	float shake = 1.0 + danger * 2.5;
+	float flick = 1.0 + (0.012 * sin(time * 11.0) + 0.01 * sin(time * 6.3 + 1.7)) * shake;
+	flick += flare * 0.02 * sin(time * 27.0);
+	float radius = light_towards(angle) * flick;
+	vec2 way = world / max(dist, 0.001);
+	float along = dot(way, aim);
+	float cone = flare * max(along * along * along, -along * along * along * mirror);
+	float ragged = (noise(way * 2.5 + vec2(10.0, time * 0.7)) - 0.5) * 0.07 * radius;
+	ragged += (noise(way * 9.0 + vec2(3.0, time * 1.6 + 4.0)) - 0.5) * 0.03 * radius;
+	float edge = radius + ragged;
+
+	vec4 ground = ground_at(world);
+	vec3 albedo = ground.rgb;
+	float firm = smoothstep(0.0, 0.45, ground.a);
+	float water = (1.0 - smoothstep(0.55, 0.95, ground.a)) * smoothstep(0.3, 0.45, ground.a);
+
+	// Lantern light, and the light of kindled stones.
+	float inside = 1.0 - smoothstep(edge - 16.0, edge + 5.0, dist);
+	float falloff = pow(clamp(1.0 - dist / (edge * 1.12), 0.0, 1.0), 0.85);
+	float lit = inside * (0.2 + 0.95 * falloff);
+	for (int i = 0; i < lamp_count; i++) {
+		float away = length(world - lamps[i].xy) / (lamps[i].z * (0.97 + 0.03 * sin(time * 9.0 + float(i))));
+		float lamp = (1.0 - smoothstep(0.86, 1.0, away)) * lamps[i].w;
+		inside = max(inside, lamp);
+		lit = max(lit, lamp * (0.22 + 0.75 * (1.0 - away)));
+	}
+	float alive = 1.0 - out_amount;
+	float core = exp(-dist * dist / (radius * radius * 0.07));
+	float rim = exp(-pow((dist - edge) / 7.0, 2.0)) * (0.13 + 0.4 * cone);
+	float spill = exp(-max(dist - edge, 0.0) / 70.0) * 0.075 * (1.0 - inside);
+	vec3 warm = flame_color * (1.0 + 0.75 * cone);
+	vec3 color = albedo * warm * (lit * 1.25 + spill) * alive;
+	color += warm * core * 0.3 * firm * alive;
+	color += vec3(1.0, 0.62, 0.25) * rim * alive * (0.04 + 0.96 * firm);
+	// Water: flat and dark, the flame lies on it in thin level strokes, broken by slow swell.
+	if (water > 0.01) {
+		float swell = noise(world / vec2(46.0, 17.0) + vec2(time * 0.22, -time * 0.3));
+		float level = (world.y + 7.0 * swell) / 5.2;
+		float ripple = noise(vec2(world.x / 34.0 + sin(time * 0.4 + floor(level)) * 0.4, level));
+		float stroke = smoothstep(0.6, 0.84, ripple) * smoothstep(0.25, 0.65, swell);
+		float sheen = 0.07 + 0.3 * cone;
+		color += water * warm * (stroke * (0.55 + 0.6 * cone) + sheen) * (lit + spill * 0.8) * alive;
+		color += water * mist_color * 0.22 * stroke * (1.0 - inside);
+	}
+	// Rays in the flare cone, streaming away from the flame.
+	// Angle is measured from the aim, so its seam lies behind the flame where the cone is 0.
+	if (cone > 0.01) {
+		float off_aim = atan(aim.x * way.y - aim.y * way.x, along);
+		float rays = noise(vec2(off_aim * 14.0, dist / 60.0 - time * 5.0));
+		color += vec3(1.0, 0.6, 0.25) * cone * inside * rays * 0.16 * alive;
+	}
+
+	// Where the glare of the lantern is too strong for a post.
+	if (glare_amount > 0.0) {
+		float blind = 1.0 - smoothstep(glare - 2.0, glare + 2.0, dist);
+		float hatch = smoothstep(0.35, 0.65, abs(fract((world.x + world.y) / 13.0) - 0.5) * 2.0);
+		color *= 1.0 - blind * glare_amount * (0.3 + 0.25 * hatch);
+		color += vec3(1.0, 0.75, 0.4) * exp(-pow((dist - glare) / 1.8, 2.0)) * glare_amount * 0.5;
+	}
+
+#ifndef LITE
+	// Towers carry a little light of their own.
+	for (int i = 0; i < tower_count; i++) {
+		vec2 to_tower = world - towers[i].xy;
+		float glow = exp(-dot(to_tower, to_tower) / 1500.0) * towers[i].z;
+		color += albedo * warm * glow * 0.4 * alive;
+	}
+#endif
+
+	// Pulse ring.
+	if (pulse_age < 1.0) {
+		float ring_at = pulse_reach * (0.15 + 0.85 * sqrt(pulse_age));
+		float ring = exp(-pow((dist - ring_at) / (9.0 + 14.0 * pulse_age), 2.0));
+		color += vec3(1.0, 0.78, 0.42) * ring * (1.0 - pulse_age) * 0.9;
+	}
+
+	// The dark: never flat black, a cold mist drifts in it. Over the gorge it is far below.
+	vec2 drift = vec2(0.02, -0.012) + wind * 0.55;
+	float depth = 1.0 - firm;
+	vec2 haze = world * (1.0 - 0.45 * depth);
+	float mist = fbm(haze / 150.0 - drift * time);
+	float wisps = fbm(haze / 55.0 - drift * time * 2.0 + mist * 2.0);
+	float darkness = 1.0 - inside * firm;
+	vec3 dark = night_color + mist_color * (0.1 + 0.3 * mist * wisps) * darkness;
+	dark += mist_color * depth * 0.2 * smoothstep(0.35, 0.65, mist);
+	// Firm ground keeps a faint shape in the dark, so water, stone and deck can be read.
+	dark += albedo * mist_color * 0.42 * darkness * firm;
+	dark += mist_color * 0.25 * exp(-pow((dist - edge - 26.0) / 30.0, 2.0)) * wisps;
+	float behind = dist - edge;
+	float now = massing(way, front, behind) * front_amount;
+	float soon = massing(way, next_front, behind) * next_amount * (0.55 + 0.45 * sin(time * 9.0));
+	dark += horde_color * (now + soon) * (0.25 + 1.5 * mist * wisps) * darkness;
+
+	// Wind: thin streaks that run the way the light leans.
+	float gale = length(wind);
+	if (gale > 0.01) {
+		vec2 blow = wind / gale;
+		vec2 lane_at = vec2(dot(world, blow), dot(world, vec2(-blow.y, blow.x)));
+		float lane = noise(vec2(lane_at.x / 190.0 - time * 1.5, lane_at.y / 7.0));
+		float gust = smoothstep(0.55, 0.8, noise(lane_at / 160.0 - vec2(time * 0.9, 0.0)));
+		float streak = smoothstep(0.8, 0.98, lane) * gust * min(gale * 4.0, 1.0);
+		dark += mix(vec3(0.24, 0.23, 0.42), vec3(0.5, 0.36, 0.2), inside) * streak * 0.55;
+	}
+	color += dark * (1.0 - 0.6 * dawn);
+
+	// Low flame: the dark presses in red.
+	float vignette = smoothstep(0.35, 1.0, length(UV - 0.5) * 1.5);
+	color += vec3(0.5, 0.05, 0.06) * danger * vignette * (0.5 + 0.5 * sin(time * 6.0)) * 0.5;
+
+	// Dawn: the sun comes from one side of the screen and the ground shows everywhere.
+	if (dawn > 0.0) {
+		float towards = 0.5 + dot(UV - 0.5, sun_from);
+		float sweep = smoothstep(0.0, 1.0, dawn * 1.6 - (1.0 - towards) * 0.6);
+		vec3 sun = mix(sun_low, sun_high, dawn);
+		vec3 day = albedo * sun * (0.75 + 0.5 * towards) + sun * 0.12 * towards;
+		day += water * sun * (0.25 + 0.35 * smoothstep(0.5, 0.8, noise(world / vec2(26.0, 5.0) + time * 0.4)));
+		day = mix(day, sun * mix(0.3, 0.75, towards) * (0.75 + 0.5 * mist), depth);
+		color = mix(color, day, sweep * dawn);
+	}
+	COLOR = vec4(color, 1.0);
+}

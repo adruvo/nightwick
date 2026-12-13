@@ -5,9 +5,13 @@ extends RefCounted
 ## To change the format: bump CURRENT_VERSION, add _vN_to_vN+1, add it to migrate(),
 ## add test/fixtures/saves/vN+1.json and a test. Never edit an old step.
 ##
-## v1: {version, progress: {...}} where progress is written by Progress.to_dict().
+## v1: {version, progress: {...}}, one arena: depth, dawn_reached, towers, node first_dawn.
+## v2: the journey. progress.place and progress.places: {id: {depth, tries, dawn, towers}}.
 
-const CURRENT_VERSION: int = 1
+const CURRENT_VERSION: int = 2
+## What the node of the first dawn cost in v1. It is gone, its embers come back.
+const V1_DAWN_NODE: String = "first_dawn"
+const V1_DAWN_COST: int = 6000
 
 
 static func defaults() -> Dictionary:
@@ -43,10 +47,41 @@ static func migrate(data: Dictionary) -> Dictionary:
 	var result: Dictionary = data.duplicate(true)
 	var version: int = version_of(result)
 	while version < CURRENT_VERSION:
-		# No steps yet. The first format change adds: match version: 1: result = _v1_to_v2(result)
+		match version:
+			1:
+				result = _v1_to_v2(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
+
+
+## The one arena becomes the first place. Its dawn stays reached, its depth stays, and the
+## node that called the dawn is paid back.
+static func _v1_to_v2(data: Dictionary) -> Dictionary:
+	var raw: Variant = data.get("progress")
+	if not raw is Dictionary:
+		return data
+	var progress: Dictionary = raw
+	var first: Dictionary = {
+		"depth": progress.get("depth", 0),
+		"tries": 0,
+		"dawn": progress.get("dawn_reached", false),
+		"towers": progress.get("towers", []),
+	}
+	for key: String in ["depth", "dawn_reached", "towers"]:
+		progress.erase(key)
+	progress["place"] = "stones"
+	progress["places"] = {"stones": first}
+	var nodes: Variant = progress.get("nodes", [])
+	if nodes is Array:
+		var list: Array = nodes
+		if list.has(V1_DAWN_NODE):
+			list.erase(V1_DAWN_NODE)
+			for key: String in ["embers", "total_embers"]:
+				var had: Variant = progress.get(key, 0)
+				var number: float = had if had is float or had is int else 0.0
+				progress[key] = int(number) + V1_DAWN_COST
+	return data
 
 
 ## Adds keys that exist in the template but not in the data. Keeps everything else.

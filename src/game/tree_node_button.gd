@@ -5,10 +5,17 @@ extends Button
 enum Look { LIT, OPEN, POOR, LOCKED, FULL_GAME }
 
 const DIAMETER: float = 78.0
+const OATH_COLORS: Dictionary[String, Color] = {
+	"flame": Color("ff7a2f"),
+	"march": Color("8fb7ff"),
+	"ash": Color("d9a6ff"),
+}
 
 var node_id: String = ""
 var look: Look = Look.LOCKED
 var chosen: bool = false
+## Smaller than DIAMETER when the tree has little room.
+var diameter: float = DIAMETER
 
 var _time: float = 0.0
 
@@ -22,6 +29,14 @@ func _ready() -> void:
 		add_theme_stylebox_override(state, StyleBoxEmpty.new())
 
 
+## Takes the room there is for one node.
+func resize_to(wide: float) -> void:
+	diameter = wide
+	custom_minimum_size = Vector2(wide, wide)
+	size = custom_minimum_size
+	pivot_offset = size * 0.5
+
+
 func _process(delta: float) -> void:
 	if Juice.reduced_motion:
 		return
@@ -32,7 +47,7 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var middle: Vector2 = size * 0.5
-	var radius: float = DIAMETER * 0.5 - 3.0
+	var radius: float = diameter * 0.5 - 3.0
 	var fill: Color = Palette.SURFACE
 	var ring: Color = Palette.OUTLINE
 	var tint: Color = Palette.TEXT_DIM
@@ -64,12 +79,16 @@ func _draw() -> void:
 			tint = Palette.NIGHT
 	draw_circle(middle, radius, fill, true, -1.0, true)
 	draw_arc(middle, radius, 0.0, TAU, 48, ring, 3.5, true)
-	NightPainter.icon(self, SkillTree.icon(node_id), middle, 44.0, tint)
+	NightPainter.icon(self, SkillTree.icon(node_id), middle, diameter * 0.56, tint)
 	if chosen or has_focus():
 		var spin: float = _time * 0.8
 		for part: int in 4:
 			var from: float = spin + TAU * float(part) / 4.0
 			draw_arc(middle, radius + 7.0, from, from + 1.0, 10, Color.WHITE, 3.5, true)
+	# Oath nodes carry a second ring in the colour of their oath.
+	var oath: String = SkillTree.oath(node_id)
+	if not oath.is_empty():
+		draw_arc(middle, radius - 6.0, 0.0, TAU, 40, Color(OATH_COLORS[oath], 0.9), 2.5, true)
 	if look != Look.LIT:
 		var font: Font = get_theme_font("font", "KeycapLabel")
 		var text: String = str(SkillTree.cost(node_id))

@@ -232,7 +232,7 @@ func test_survived_night_goes_deeper() -> void:
 func test_winning_the_last_night_shows_the_dawn_and_the_tree_stays_open() -> void:
 	var progress: Progress = Progress.new()
 	progress.nights = 20
-	progress.owned[SkillTree.DAWN] = true
+	progress.depth = Places.NIGHTS_TO_DAWN[0]
 	var runner: GdUnitSceneRunner = await _open(progress)
 	var game: Game = _game(runner)
 	var tree: TreeScreen = runner.find_child("TreeScreen")
@@ -247,13 +247,179 @@ func test_winning_the_last_night_shows_the_dawn_and_the_tree_stays_open() -> voi
 	assert_bool(end.demo).is_equal(Platform.entitlements.is_demo())
 	end.continue_button().pressed.emit()
 	await runner.simulate_frames(3)
+	assert_int(game.state).is_equal(Game.State.MAP)
+	var map: JourneyScreen = runner.find_child("JourneyScreen")
+	assert_int(map.chosen()).is_equal(Places.FEN)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(map.stop(Places.FEN))
+	await _key(runner, KEY_ENTER)
 	assert_int(game.state).is_equal(Game.State.TREE)
+	assert_int(game.progress.place).is_equal(Places.FEN)
+	assert_int(Progress.from_save(Save.data).place).is_equal(Places.FEN)
+
+
+func test_a_night_tried_before_asks_for_a_twist() -> void:
+	var progress: Progress = Progress.new()
+	progress.nights = 5
+	progress.tries = 1
+	var runner: GdUnitSceneRunner = await _open(progress)
+	var game: Game = _game(runner)
+	var tree: TreeScreen = runner.find_child("TreeScreen")
+	tree.begin_button().pressed.emit()
+	await runner.simulate_frames(2)
+	assert_object(game.twists()).is_not_null()
+	assert_int(game.twists().cards().size()).is_equal(2)
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(game.twists().cards()[0])
+	await _key(runner, KEY_ESCAPE)
+	assert_object(game.twists()).is_null()
+	assert_int(game.state).is_equal(Game.State.TREE)
+	tree.begin_button().pressed.emit()
+	await runner.simulate_frames(2)
+	await _key(runner, KEY_RIGHT)
+	await _key(runner, KEY_ENTER)
+	assert_int(game.state).is_equal(Game.State.NIGHT)
+	assert_str(game.sim.params.modifier).is_equal(progress.choices()[1])
+
+
+func test_the_last_night_is_a_third_card_once_it_was_lost() -> void:
+	var progress: Progress = Progress.new()
+	progress.nights = 9
+	progress.tries = 1
+	progress.depth = Places.NIGHTS_TO_DAWN[0]
+	var runner: GdUnitSceneRunner = await _open(progress)
+	var game: Game = _game(runner)
+	game.ask_night()
+	await runner.simulate_frames(2)
+	assert_int(game.twists().cards().size()).is_equal(3)
+	await _key(runner, KEY_ENTER)
+	assert_bool(game.sim.params.final_night).is_true()
+
+
+func test_march_key_shows_the_spots_and_moves_every_post() -> void:
+	var progress: Progress = Progress.new()
+	progress.nights = 3
+	for id: String in ["slot_2", "slot_3", "oil_1"]:
+		progress.owned[id] = true
+	var runner: GdUnitSceneRunner = await _open(progress)
+	var game: Game = _game(runner)
+	game.start_night()
+	for x: float in [-110.0, -90.0]:
+		assert_bool(game.click(Vector2(x, -60.0 if x < -100.0 else 70.0))).is_true()
+	var event: InputEventMouseMotion = InputEventMouseMotion.new()
+	event.position = game.view().to_screen(Vector2(120.0, 0.0))
+	event.global_position = event.position
+	get_viewport().push_input(event, true)
+	runner.simulate_key_press(KEY_R)
+	await runner.await_input_processed()
+	await runner.simulate_frames(3)
+	assert_int(game.view().march_spots.size()).is_greater_equal(2)
+	assert_float(game.sim.towers.position(0).x).is_less(0.0)
+	runner.simulate_key_release(KEY_R)
+	await runner.await_input_processed()
+	await runner.simulate_frames(4)
+	assert_float(game.sim.towers.position(0).x).is_greater(0.0)
+	assert_float(game.sim.towers.position(1).x).is_greater(0.0)
+	# The same with the button: press it, then point.
+	game.sim.towers.march_wait = 0.0
+	game.aim_march()
+	await runner.simulate_frames(2)
+	assert_str(game.hud().hint_text()).is_equal(tr("TUTORIAL_MARCH_AIM"))
+	game.order_march()
+	assert_int(game.sim.towers.count).is_equal(2)
+
+
+func test_double_speed_runs_twice_the_night() -> void:
+	var runner: GdUnitSceneRunner = await _open()
+	var game: Game = _game(runner)
+	var ticks: PackedInt32Array = PackedInt32Array()
+	for double: bool in [false, true]:
+		if Settings.data.double_speed != double:
+			game.toggle_speed()
+		var from: int = game.sim.ticks
+		var started: int = Time.get_ticks_msec()
+		while Time.get_ticks_msec() - started < 500:
+			await runner.simulate_frames(1)
+		ticks.append(game.sim.ticks - from)
+	Settings.set_double_speed(false)
+	assert_float(float(ticks[1]) / float(ticks[0])).is_between(1.5, 2.6)
+
+
+func test_the_hud_gives_way_to_a_horde_from_below() -> void:
+	var runner: GdUnitSceneRunner = await _open()
+	var game: Game = _game(runner)
+	var hud: NightHud = game.hud()
+	var view: NightView = game.view()
+	var tray: Rect2 = hud.tray().get_global_rect()
+	# The middle of the lower edge is free: nothing of the HUD stands between the flame and
+	# a horde that comes straight from below.
+	var lantern: float = view.center().x
+	assert_bool(tray.end.x < lantern - 200.0).is_true()
+	assert_float(hud.corner_goals()[hud.corner_goals().size() - 2]).is_equal(1.0)
+	var at: Vector2 = view.to_world(tray.get_center())
+	game.sim.spawn_enemy(EnemyTypes.HULK, at.x, at.y)
+	game.sim.e_speed[game.sim.e_count - 1] = 0.0
+	hud.clear_view(1.0, game.sim, view)
+	assert_bool(hud.corner_goals().has(NightHud.FADED)).is_true()
+
+
+func test_a_lit_node_can_be_put_out_for_free() -> void:
+	var progress: Progress = Progress.new()
+	progress.nights = 3
+	progress.embers = 1000
+	progress.buy("ember_1", true)
+	progress.buy("pulse", true)
+	var runner: GdUnitSceneRunner = await _open(progress)
+	var game: Game = _game(runner)
+	var tree: TreeScreen = runner.find_child("TreeScreen")
+	tree.node_button("pulse").grab_focus()
+	await _key(runner, KEY_ENTER)
+	assert_object(runner.find_child("ConfirmDialog")).is_not_null()
+	var dialog: ConfirmDialog = runner.find_child("ConfirmDialog")
+	dialog.finished.emit(true)
+	dialog.queue_free()
+	await runner.simulate_frames(2)
+	assert_bool(game.progress.has_node("pulse")).is_false()
+	assert_bool(game.progress.has_node("ember_1")).is_true()
+	assert_int(game.progress.embers).is_equal(1000 - SkillTree.cost("ember_1"))
+	assert_bool(Progress.from_save(Save.data).has_node("pulse")).is_false()
+
+
+func test_the_third_place_waits_behind_the_gate_in_the_demo() -> void:
+	var progress: Progress = Progress.new()
+	progress.place_dawn[Places.STONES] = 1
+	progress.place_dawn[Places.FEN] = 1
+	progress.place = Places.FEN
+	for demo: bool in [true, false]:
+		var map: JourneyScreen = auto_free(JourneyScreen.new())
+		map.progress = progress
+		map.full_game = false
+		map.demo = demo
+		var asked: Array[bool] = []
+		map.unlock_requested.connect(func() -> void: asked.append(true))
+		add_child(map)
+		await get_tree().process_frame
+		assert_int(map.chosen()).is_equal(Places.BRIDGE)
+		assert_str(map.go_button().text).is_equal("DEMO_WISHLIST" if demo else "UNLOCK_BUY")
+		map.go_button().pressed.emit()
+		assert_int(asked.size()).is_equal(0 if demo else 1)
+		assert_int(progress.place).is_equal(Places.FEN)
+		remove_child(map)
 
 
 func test_demo_end_screen_offers_the_wishlist() -> void:
+	var first: EndScreen = auto_free(EndScreen.new())
+	first.progress = Progress.new()
+	first.demo = true
+	first.full_game = false
+	add_child(first)
+	await get_tree().process_frame
+	# After the first dawn the demo goes on, nobody is sold anything yet.
+	assert_object(first.find_child("Wishlist", true, false)).is_null()
+	remove_child(first)
 	var end: EndScreen = auto_free(EndScreen.new())
 	end.progress = Progress.new()
+	end.progress.place = Places.FEN
 	end.demo = true
+	end.full_game = false
 	add_child(end)
 	await get_tree().process_frame
 	var wishlist: Button = end.find_child("Wishlist", true, false)

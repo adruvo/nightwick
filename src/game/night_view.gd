@@ -3,7 +3,6 @@ extends Control
 ## Draws a night: lit ground, nightmares and embers as MultiMeshes, towers, the lantern
 ## and short effects. It only reads the sim. Without a sim it shows a quiet lantern.
 
-const GROUND_SHADER: Shader = preload("res://src/game/shaders/ground.gdshader")
 const ENEMY_SHADER: Shader = preload("res://src/game/shaders/enemies.gdshader")
 const EMBER_SHADER: Shader = preload("res://src/game/shaders/embers.gdshader")
 const FX_SHADER: Shader = preload("res://src/game/shaders/fx.gdshader")
@@ -16,8 +15,6 @@ const FX_SPARK: int = 1
 const FX_BLAST: int = 2
 const FX_BITE: int = 3
 const FX_GLINT: int = 4
-const ZAP_SECONDS: float = 0.1
-const RING_SECONDS: float = 0.5
 const SURGE_SECONDS: float = 3.5
 
 var sim: NightSim
@@ -39,6 +36,9 @@ var ghost_ok: bool = false
 var ghost_range: float = 0.0
 ## Ring around the lantern where posts are blinded, 0 when nothing is carried.
 var glare: float = 0.0
+## Where the posts would march to while the player aims it, empty otherwise.
+var march_spots: PackedVector2Array = PackedVector2Array()
+var march_ok: bool = false
 ## Tower being carried: not drawn at its old place.
 var held_tower: int = -1
 var hover_tower: int = -1
@@ -50,14 +50,17 @@ var show_gauges: bool = true
 
 var _time: float = 0.0
 var _world: Node2D
-var _ground: ColorRect
-var _ground_material: ShaderMaterial
+var _ground: GroundLayer
+var _place: int = Places.NONE
+var _place_set: bool = false
+var _idle_terrain: Terrain
 var _enemy_mesh: MultiMesh
 var _enemy_material: ShaderMaterial
 var _ember_mesh: MultiMesh
 var _ember_material: ShaderMaterial
 var _fx_mesh: MultiMesh
 var _fx_material: ShaderMaterial
+var _scenery: Node2D
 var _actors: Node2D
 var _glow: Node2D
 var _ghost: Node2D
@@ -66,11 +69,7 @@ var _text_pool: ObjectPool
 var _enemy_buffer: PackedFloat32Array = PackedFloat32Array()
 var _ember_buffer: PackedFloat32Array = PackedFloat32Array()
 var _fx_next: int = 0
-var _zap_from: PackedVector2Array = PackedVector2Array()
-var _zap_to: PackedVector2Array = PackedVector2Array()
-var _zap_age: PackedFloat32Array = PackedFloat32Array()
-var _rings: Array[Vector3] = []
-var _ring_reach: PackedFloat32Array = PackedFloat32Array()
+var _bolts: NightBolts = NightBolts.new()
 var _pulse_age: float = 2.0
 var _pulse_reach: float = 200.0
 var _surge_age: float = SURGE_SECONDS
@@ -79,12 +78,8 @@ var _turn_age: float = NightSigns.SECONDS
 var _turn_angle: float = 0.0
 var _flare: float = 0.0
 var _danger: float = 0.0
-var _tower_lights: PackedVector3Array = PackedVector3Array()
-var _shape: PackedFloat32Array = PackedFloat32Array()
-var _glare_amount: float = 0.0
-var _glare_shown: float = 0.0
-var _front_amount: float = 0.0
-var _next_amount: float = 0.0
+var _post_at: PackedVector2Array = PackedVector2Array()
+var _posts_shown: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -92,18 +87,14 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	clip_contents = true
 	_rng.seed = 7
-	_tower_lights.resize(NightTowers.MAX_TOWERS)
-	_shape.resize(NightSim.SECTORS)
-	_shape.fill(1.0)
-	_ground = ColorRect.new()
-	_ground.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ground.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ground_material = ShaderMaterial.new()
-	_ground_material.shader = GROUND_SHADER
-	_ground.material = _ground_material
+	_post_at.resize(NightTowers.MAX_TOWERS)
+	_ground = GroundLayer.new()
+	_ground.lite = Settings.wants_cheap_light()
 	add_child(_ground)
+	Events.setting_changed.connect(_on_setting_changed)
 	_world = Node2D.new()
 	add_child(_world)
+	_scenery = _add_layer(_draw_place, false)
 	_ember_material = _shader_material(EMBER_SHADER)
 	_ember_mesh = _add_mesh(_ember_material, 64)
 	_enemy_material = _shader_material(ENEMY_SHADER)
@@ -148,21 +139,34 @@ func _process(delta: float) -> void:
 		_ember_mesh.visible_instance_count = 0
 	_flare = move_toward(_flare, flare_target, delta * 6.0)
 	_danger = move_toward(_danger, danger_target, delta * 2.0)
-	_update_shape()
+	_ground.bend(sim, idle_wind, _idle_terrain)
+	_ground.light_posts(sim)
 	_update_ground(lantern, light)
-	_update_sides(delta)
+	_ground.turn_sides(delta, sim, idle_wind, glare, show_gauges)
+	_ease_posts(delta)
 	_enemy_material.set_shader_parameter("origin", _world.global_position)
 	_enemy_material.set_shader_parameter("zoom", zoom)
 	_enemy_material.set_shader_parameter("light", light * (1.0 - out_amount))
-	_enemy_material.set_shader_parameter("shape", _shape)
+	_enemy_material.set_shader_parameter("shape", _ground.shape())
+	_enemy_material.set_shader_parameter("lamps", _ground.lamps())
+	_enemy_material.set_shader_parameter("lamp_count", _ground.lamp_count())
 	_enemy_material.set_shader_parameter("far_fade", sim.spawn_radius if sim != null else 780.0)
 	_enemy_material.set_shader_parameter("time", _time)
 	_enemy_material.set_shader_parameter("dawn", dawn)
+	_enemy_material.set_shader_parameter("hit_light", _hit_light())
 	_ember_material.set_shader_parameter("time", _time)
 	_fx_material.set_shader_parameter("time", _time)
+	_scenery.queue_redraw()
 	_actors.queue_redraw()
 	_glow.queue_redraw()
 	_ghost.queue_redraw()
+
+
+## How white a struck nightmare turns. After the last tick nothing is struck any more.
+func _hit_light() -> float:
+	if sim == null or sim.over:
+		return 0.0
+	return 0.2 if Juice.no_flash else 0.85
 
 
 ## Lantern position inside this control.
@@ -185,11 +189,9 @@ func frame_light(radius: float) -> void:
 
 
 func clear_effects() -> void:
-	_zap_age.clear()
-	_zap_from.clear()
-	_zap_to.clear()
-	_rings.clear()
-	_ring_reach.clear()
+	_bolts.clear()
+	march_spots.clear()
+	_posts_shown = 0
 	_pulse_age = 2.0
 	_surge_age = SURGE_SECONDS
 	_turn_age = NightSigns.SECONDS
@@ -200,13 +202,15 @@ func clear_effects() -> void:
 ## Turns the events of the last sim step into effects. Call after every step.
 func consume_events(night: NightSim) -> void:
 	var kills: PackedFloat32Array = night.ev_kills
-	var heavy: bool = kills.size() > 36
+	var heavy: bool = kills.size() > 24
 	for index: int in range(0, kills.size(), 3):
 		var at: Vector2 = Vector2(kills[index], kills[index + 1])
 		var type: int = int(kills[index + 2])
 		var body: float = EnemyTypes.RADIUS[type]
-		spawn_fx(FX_PUFF, at, body * 4.5)
-		if not heavy or type >= EnemyTypes.BROOD:
+		# Many at once would add up to one white blot: then only every third one puffs.
+		if not heavy or index % 9 == 0:
+			spawn_fx(FX_PUFF, at, body * 4.5)
+		if not heavy or type >= EnemyTypes.HULK:
 			for spark: int in 2 + type:
 				spawn_fx(FX_SPARK, at, 9.0 + body * 0.3)
 	var towers: NightTowers = night.towers
@@ -214,12 +218,17 @@ func consume_events(night: NightSim) -> void:
 		var from: Vector2 = towers.position(tower)
 		match towers.type[tower]:
 			TowerTypes.SPARK:
-				_zap_from.append(from + Vector2(0.0, -14.0))
-				_zap_to.append(Vector2(towers.aim_x[tower], towers.aim_y[tower]))
-				_zap_age.append(0.0)
+				_bolts.zap(
+					from + Vector2(0.0, -14.0), Vector2(towers.aim_x[tower], towers.aim_y[tower])
+				)
 			TowerTypes.BELL:
-				_rings.append(Vector3(from.x, from.y, 0.0))
-				_ring_reach.append(towers.reach(night, tower))
+				_bolts.ring(from, towers.reach(night, tower))
+	var jumps: PackedFloat32Array = towers.ev_jumps
+	for index: int in range(0, jumps.size(), 4):
+		_bolts.zap(
+			Vector2(jumps[index], jumps[index + 1]), Vector2(jumps[index + 2], jumps[index + 3])
+		)
+	_show_tricks(night)
 	var blasts: PackedFloat32Array = towers.ev_blasts
 	for index: int in range(0, blasts.size(), 2):
 		var at: Vector2 = Vector2(blasts[index], blasts[index + 1])
@@ -351,6 +360,8 @@ func _update_enemies() -> void:
 		buffer[at + 9] = seeds[index]
 		buffer[at + 10] = hits[index]
 		buffer[at + 11] = 1.0 if slows[index] > 0.0 else 0.0
+		if types[index] == EnemyTypes.MOTH and sim.boss != null:
+			buffer[at + 11] = sim.boss.shroud
 		at += STRIDE
 	_enemy_buffer = buffer
 	_enemy_mesh.buffer = buffer
@@ -388,65 +399,49 @@ func _update_embers() -> void:
 
 
 func _update_ground(lantern: Vector2, light: float) -> void:
-	var count: int = 0
-	if sim != null:
-		var towers: NightTowers = sim.towers
-		count = towers.count
-		for index: int in count:
-			var lit: float = 1.0 if towers.active[index] == 1 else 0.0
-			_tower_lights[index] = Vector3(towers.x[index], towers.y[index], lit)
-	_ground_material.set_shader_parameter("rect_size", size)
-	_ground_material.set_shader_parameter("center", lantern)
-	_ground_material.set_shader_parameter("zoom", zoom)
-	_ground_material.set_shader_parameter("light", light)
-	_ground_material.set_shader_parameter("shape", _shape)
-	_ground_material.set_shader_parameter("flare", _flare)
-	_ground_material.set_shader_parameter("danger", _danger)
-	_ground_material.set_shader_parameter("dawn", dawn)
-	_ground_material.set_shader_parameter("out_amount", out_amount)
-	_ground_material.set_shader_parameter("pulse_age", _pulse_age)
-	_ground_material.set_shader_parameter("pulse_reach", _pulse_reach)
-	_ground_material.set_shader_parameter("time", _time)
-	_ground_material.set_shader_parameter("tower_count", count)
-	_ground_material.set_shader_parameter("towers", _tower_lights)
+	_ground.set_look(&"rect_size", size)
+	_ground.set_look(&"center", lantern)
+	_ground.set_look(&"zoom", zoom)
+	_ground.set_look(&"light", light)
+	_ground.set_look(&"flare", _flare)
+	_ground.set_look(&"danger", _danger)
+	_ground.set_look(&"dawn", dawn)
+	_ground.set_look(&"out_amount", out_amount)
+	_ground.set_look(&"pulse_age", _pulse_age)
+	_ground.set_look(&"pulse_reach", _pulse_reach)
+	_ground.set_look(&"time", _time)
 
 
-## How the light is bent: by the sim, or by the wind of the next night when there is none.
-func _update_shape() -> void:
-	if sim != null:
-		_shape = sim.shape
+## Dresses the view as a place of the journey.
+func show_place(place: int) -> void:
+	if _place_set and place == _place:
 		return
-	for sector: int in NightSim.SECTORS:
-		var way: Vector2 = Vector2.RIGHT.rotated(float(sector) * TAU / float(NightSim.SECTORS))
-		_shape[sector] = lerpf(_shape[sector], 1.0 + way.dot(idle_wind), 0.12)
+	_place_set = true
+	_place = place
+	_idle_terrain = Terrain.new(place, NightSim.SECTORS)
+	_ground.show_place(place)
 
 
-## Wind, flare aim, the side of the horde and the ring where posts are blinded.
-func _update_sides(delta: float) -> void:
-	var wind: Vector2 = idle_wind
-	var massing: float = 0.0
-	var turning: float = 0.0
-	if sim != null:
-		wind = Vector2.RIGHT.rotated(sim.params.wind_angle) * sim.params.wind_power
-		_ground_material.set_shader_parameter("aim", Vector2.RIGHT.rotated(sim.aim_angle))
-		var director: SpawnDirector = sim.director
-		if not sim.over and show_gauges:
-			massing = 1.0
-			turning = 1.0 if director.front_warning else 0.0
-		var front: Vector2 = Vector2.RIGHT.rotated(director.front_angle)
-		var next: Vector2 = Vector2.RIGHT.rotated(director.next_front_angle)
-		_ground_material.set_shader_parameter("front", front)
-		_ground_material.set_shader_parameter("next_front", next)
-	_front_amount = move_toward(_front_amount, massing, delta * 1.5)
-	_next_amount = move_toward(_next_amount, turning, delta * 3.0)
-	_ground_material.set_shader_parameter("wind", wind)
-	_ground_material.set_shader_parameter("front_amount", _front_amount)
-	_ground_material.set_shader_parameter("next_amount", _next_amount)
-	if glare > 0.0:
-		_glare_shown = glare
-	_glare_amount = move_toward(_glare_amount, 1.0 if glare > 0.0 else 0.0, delta * 6.0)
-	_ground_material.set_shader_parameter("glare", _glare_shown)
-	_ground_material.set_shader_parameter("glare_amount", _glare_amount)
+## Posts glide to where they were sent, the rules move them at once.
+func _ease_posts(delta: float) -> void:
+	if sim == null:
+		_posts_shown = 0
+		return
+	var towers: NightTowers = sim.towers
+	for index: int in towers.count:
+		var to: Vector2 = towers.position(index)
+		if index >= _posts_shown:
+			_post_at[index] = to
+		else:
+			_post_at[index] = _post_at[index].lerp(to, 1.0 - exp(-delta * 13.0))
+	_posts_shown = towers.count
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == &"light_quality" or key == &"":
+		var cheap: bool = Settings.wants_cheap_light()
+		if cheap != _ground.lite:
+			_ground.set_lite(cheap)
 
 
 ## Distance from the lantern to the edge of the light in a direction.
@@ -460,21 +455,7 @@ func _age_effects(delta: float) -> void:
 	_pulse_age += delta / 0.55
 	_surge_age += delta
 	_turn_age += delta
-	var index: int = _zap_age.size() - 1
-	while index >= 0:
-		_zap_age[index] += delta
-		if _zap_age[index] >= ZAP_SECONDS:
-			_zap_age.remove_at(index)
-			_zap_from.remove_at(index)
-			_zap_to.remove_at(index)
-		index -= 1
-	index = _rings.size() - 1
-	while index >= 0:
-		_rings[index].z += delta / RING_SECONDS
-		if _rings[index].z >= 1.0:
-			_rings.remove_at(index)
-			_ring_reach.remove_at(index)
-		index -= 1
+	_bolts.step(delta)
 
 
 func _draw_actors() -> void:
@@ -485,7 +466,7 @@ func _draw_actors() -> void:
 		for index: int in towers.count:
 			if index == held_tower:
 				continue
-			var at: Vector2 = towers.position(index)
+			var at: Vector2 = _post_at[index]
 			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index]) - at
 			var kick: float = clampf(1.0 - towers.since_shot[index] / 0.25, 0.0, 1.0)
 			var lit: bool = towers.active[index] == 1
@@ -493,32 +474,9 @@ func _draw_actors() -> void:
 			if index == hover_tower:
 				_actors.draw_arc(at, 22.0, 0.0, TAU, 32, Palette.ACCENT_BRIGHT, 2.0, true)
 		if show_gauges:
-			_draw_gauges()
+			NightPosts.gauges(_actors, sim)
 	heat *= 1.0 - out_amount
 	NightPainter.lantern(_actors, Vector2.ZERO, 1.0, _time, heat + _flare * 0.3)
-
-
-## Flame on the left of the lantern, oil on the right.
-func _draw_gauges() -> void:
-	var flame_share: float = clampf(sim.flame / maxf(sim.params.flame_max, 1.0), 0.0, 1.0)
-	var oil_share: float = clampf(sim.oil / maxf(sim.params.oil_max, 1.0), 0.0, 1.0)
-	var back: Color = Color(0.0, 0.0, 0.0, 0.55)
-	var gap: float = 0.35
-	var span: float = PI - gap * 2.0
-	_actors.draw_arc(Vector2.ZERO, 43.0, PI * 0.5 + gap, PI * 1.5 - gap, 24, back, 7.0, true)
-	_actors.draw_arc(Vector2.ZERO, 43.0, -PI * 0.5 + gap, PI * 0.5 - gap, 24, back, 7.0, true)
-	var flame_color: Color = Palette.negative().lerp(Color("fff3c4"), flame_share)
-	if flame_share > 0.0:
-		var from: float = PI * 0.5 + gap
-		_actors.draw_arc(
-			Vector2.ZERO, 43.0, from, from + span * flame_share, 24, flame_color, 4.5, true
-		)
-	if oil_share > 0.0:
-		var from: float = PI * 0.5 - gap
-		var oil_color: Color = Palette.EMBER if sim.flaring else Palette.ACCENT
-		_actors.draw_arc(
-			Vector2.ZERO, 43.0, from, from - span * oil_share, 24, oil_color, 4.5, true
-		)
 
 
 func _draw_glow() -> void:
@@ -536,65 +494,57 @@ func _draw_glow() -> void:
 		NightSigns.turn(_glow, edge_at(_turn_angle) + 62.0, _turn_angle, _turn_age, room)
 	if sim == null:
 		return
-	var towers: NightTowers = sim.towers
-	for index: int in towers.count:
-		if index == held_tower or towers.active[index] == 0:
-			continue
-		var at: Vector2 = towers.position(index)
-		var kick: float = clampf(1.0 - towers.since_shot[index] / 0.2, 0.0, 1.0)
-		var top: Vector2 = (
-			at + Vector2(0.0, -14.0 if towers.type[index] == TowerTypes.SPARK else -5.0)
-		)
-		NightPainter.glow(_glow, top, 15.0 + 12.0 * kick, Color(1.0, 0.7, 0.35, 0.55 + 0.4 * kick))
-		if towers.type[index] == TowerTypes.BEAM and towers.since_shot[index] < 0.16:
-			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index])
-			_glow.draw_line(top, aim, Color(1.0, 0.5, 0.2, 0.4), 9.0)
-			_glow.draw_line(top, aim, Color(1.0, 0.92, 0.75, 0.9), 2.6)
-	for index: int in _zap_age.size():
-		_zap(_zap_from[index], _zap_to[index], 1.0 - _zap_age[index] / ZAP_SECONDS)
-	for index: int in _rings.size():
-		var ring: Vector3 = _rings[index]
-		var faded: Color = Color(1.0, 0.85, 0.55, (1.0 - ring.z) * 0.5)
-		var radius: float = _ring_reach[index] * (0.2 + 0.8 * sqrt(ring.z))
-		_glow.draw_arc(Vector2(ring.x, ring.y), radius, 0.0, TAU, 48, faded, 3.0, true)
-	for index: int in towers.shell_count:
-		var turn: float = 1.0 - towers.shell_time[index] / TowerTypes.MORTAR_FLIGHT
-		var from: Vector2 = Vector2(towers.shell_from_x[index], towers.shell_from_y[index])
-		var to: Vector2 = Vector2(towers.shell_x[index], towers.shell_y[index])
-		var at: Vector2 = from.lerp(to, turn) + Vector2(0.0, -sin(turn * PI) * 60.0)
-		NightPainter.glow(_glow, at, 13.0 + 8.0 * sin(turn * PI), Color(1.0, 0.75, 0.4, 1.0))
-		_glow.draw_arc(
-			to, TowerTypes.MORTAR_BLAST * 0.5, 0.0, TAU, 24, Color(1.0, 0.5, 0.2, 0.25), 1.5
-		)
+	NightPosts.glow(_glow, sim, _post_at, held_tower)
+	_bolts.draw(_glow)
+	if sim.boss != null:
+		NightPosts.moth(_glow, sim.boss, _time)
 	if cursor_visible:
 		_glow.draw_arc(cursor_at, 9.0, 0.0, TAU, 20, Color(1.0, 0.9, 0.7, 0.8), 2.0, true)
 		if cursor_reach > 0.0:
 			_glow.draw_arc(cursor_at, cursor_reach, 0.0, TAU, 40, Color(1.0, 0.7, 0.3, 0.16), 1.5)
 
 
-func _zap(from: Vector2, to: Vector2, strength: float) -> void:
-	var points: PackedVector2Array = PackedVector2Array([from])
-	var side: Vector2 = (to - from).orthogonal().normalized()
-	for step: int in [1, 2, 3]:
-		var jitter: float = _rng.randf_range(-7.0, 7.0)
-		points.append(from.lerp(to, float(step) / 4.0) + side * jitter)
-	points.append(to)
-	_glow.draw_polyline(points, Color(1.0, 0.6, 0.25, 0.5 * strength), 5.0)
-	_glow.draw_polyline(points, Color(1.0, 0.95, 0.8, strength), 1.8)
-	NightPainter.glow(_glow, to, 12.0, Color(1.0, 0.85, 0.6, strength))
-
-
 func _draw_ghost() -> void:
-	if ghost_type < 0:
+	if sim != null and not march_spots.is_empty():
+		NightPosts.march(_ghost, sim, march_spots, march_ok)
+	elif ghost_type >= 0:
+		NightPosts.ghost(_ghost, ghost_type, ghost_at, ghost_ok, ghost_range)
+		if sim == null or not ghost_ok:
+			return
+		# The neighbours this post would warm.
+		for index: int in sim.towers.count:
+			var post: Vector2 = _post_at[index]
+			if index != held_tower and post.distance_to(ghost_at) <= NightTowers.WARM_REACH:
+				NightPosts.thread(_ghost, ghost_at, post)
+
+
+## What the place, the oaths and the moth did in this step.
+func _show_tricks(night: NightSim) -> void:
+	for index: int in night.terrain.ev_kindled:
+		var stone: Vector3 = night.terrain.stones[index]
+		var at: Vector2 = Vector2(stone.x, stone.y)
+		_bolts.ring(at, Terrain.KINDLED_RADIUS)
+		for spark: int in 10:
+			spawn_fx(FX_SPARK, at + Vector2(0.0, -20.0), 16.0)
+	if night.towers.ev_marched:
+		for index: int in night.towers.count:
+			spawn_fx(FX_PUFF, _post_at[index], 46.0)
+	if night.embers.ev_burst:
+		_pulse_age = 0.0
+		_pulse_reach = night.light * NightEmbers.BURST_REACH
+	if night.ev_flashover:
+		var way: Vector2 = Vector2.RIGHT.rotated(night.aim_angle)
+		for step: int in range(1, 6):
+			spawn_fx(FX_BLAST, way * night.light * 0.32 * float(step), 60.0 + 26.0 * float(step))
+	if night.boss != null and (night.boss.ev_bare or night.boss.ev_dead):
+		for spark: int in 24:
+			spawn_fx(FX_SPARK, night.boss.position(), 26.0)
+		spawn_fx(FX_PUFF, night.boss.position(), 300.0)
+
+
+func _draw_place() -> void:
+	var terrain: Terrain = sim.terrain if sim != null else _idle_terrain
+	if terrain == null:
 		return
-	var good: Color = Palette.ACCENT_BRIGHT if ghost_ok else Palette.negative()
-	NightPainter.tower(_ghost, ghost_type, ghost_at, 1.0, ghost_ok, -ghost_at, 0.0)
-	if ghost_range > 0.0:
-		var segments: int = 28
-		for index: int in segments:
-			var from: float = TAU * float(index) / float(segments)
-			var to: float = from + TAU / float(segments) * 0.6
-			_ghost.draw_arc(ghost_at, ghost_range, from, to, 4, Color(good, 0.75), 2.0, true)
-	if not ghost_ok:
-		_ghost.draw_line(ghost_at + Vector2(-9.0, -9.0), ghost_at + Vector2(9.0, 9.0), good, 3.0)
-		_ghost.draw_line(ghost_at + Vector2(9.0, -9.0), ghost_at + Vector2(-9.0, 9.0), good, 3.0)
+	var light: float = (sim.light if sim != null else idle_light) * (1.0 - out_amount)
+	PlacePainter.draw(_scenery, terrain, light, _time, dawn, Juice.reduced_motion)

@@ -22,6 +22,10 @@ const LAST_WAVE_ARC: float = 0.7
 ## is announced FRONT_WARN seconds ahead.
 const FRONT_SECONDS: float = 22.0
 const FRONT_WARN: float = 4.0
+## On a bridge the horde does not always change the end it comes from.
+const BRIDGE_TURNS: float = 0.7
+## A fight that outlasts the night gets thicker by this share every second.
+const OVERTIME_GAIN: float = 0.02
 const FRONT_ARC: float = 0.42
 ## Share of the stream that comes from the front, and from the flank on deep nights.
 const FRONT_SHARE: float = 0.97
@@ -46,6 +50,8 @@ var _surge_rate: float = 0.0
 var _surge_angle: float = 0.0
 var _front_in: float = 0.0
 var _front_set: bool = false
+## The place has only two ways in, opposite to each other.
+var _two_ends: bool = false
 var _weights: PackedFloat32Array = PackedFloat32Array()
 
 
@@ -58,8 +64,9 @@ static func rate_at(params: NightParams, time: float) -> float:
 	if time < GRACE_SECONDS:
 		return 0.0
 	var part: float = clampf(time / params.duration, 0.0, 1.0)
+	var overtime: float = 1.0 + maxf(time - params.duration, 0.0) * OVERTIME_GAIN
 	var gain: float = minf(RAMP_GAIN + RAMP_GAIN_STEP * float(params.depth), RAMP_GAIN_MAX)
-	return BASE_RATE * params.density() * (RAMP_START + gain * pow(part, RAMP_POWER))
+	return BASE_RATE * params.density() * overtime * (RAMP_START + gain * pow(part, RAMP_POWER))
 
 
 ## True when the type can spawn at this depth and time.
@@ -91,26 +98,33 @@ func step(sim: NightSim) -> void:
 
 ## True when a second, smaller group comes from another side.
 func has_flank(sim: NightSim) -> bool:
-	return sim.params.depth >= FLANK_DEPTH
+	return flank_share(sim) > 0.0
+
+
+func flank_share(sim: NightSim) -> float:
+	if sim.params.flank_share >= 0.0:
+		return sim.params.flank_share
+	return FLANK_SHARE if sim.params.depth >= FLANK_DEPTH else 0.0
 
 
 func flank_angle() -> float:
-	return front_angle + FLANK_TURN
+	return front_angle + (PI if _two_ends else FLANK_TURN)
 
 
 func _step_front(sim: NightSim) -> void:
 	if not _front_set:
 		_front_set = true
-		front_angle = sim.rng.range_float(0.0, TAU)
+		_two_ends = sim.terrain.is_bridge
+		front_angle = sim.terrain.snap(sim.rng.range_float(0.0, TAU))
 		_front_in = FRONT_SECONDS + GRACE_SECONDS
 		fronts = 1
 		sim.ev_front = true
 		sim.ev_front_angle = front_angle
 		return
 	_front_in -= sim.dt
-	if not front_warning and _front_in <= FRONT_WARN:
+	if not front_warning and _front_in <= sim.params.front_warn:
 		front_warning = true
-		next_front_angle = front_angle + sim.rng.range_float(1.3, TAU - 1.3)
+		next_front_angle = _next_side(sim)
 		sim.ev_front = true
 		sim.ev_front_angle = next_front_angle
 	if _front_in <= 0.0:
@@ -120,9 +134,16 @@ func _step_front(sim: NightSim) -> void:
 		fronts += 1
 
 
+## The side the horde turns to. On a bridge it may stay where it is: the eyes tell.
+func _next_side(sim: NightSim) -> float:
+	if _two_ends:
+		return front_angle + (PI if sim.rng.chance(BRIDGE_TURNS) else 0.0)
+	return front_angle + sim.rng.range_float(1.3, TAU - 1.3)
+
+
 func _stream_angle(sim: NightSim) -> float:
 	var roll: float = sim.rng.next_float()
-	var flank: float = FLANK_SHARE if has_flank(sim) else 0.0
+	var flank: float = flank_share(sim)
 	if roll < flank:
 		return flank_angle() + sim.rng.range_float(-FRONT_ARC, FRONT_ARC)
 	if roll < FRONT_SHARE:
@@ -133,13 +154,18 @@ func _stream_angle(sim: NightSim) -> float:
 ## Weighted random type among those available now.
 func pick_type(sim: NightSim) -> int:
 	var depth: int = sim.params.depth
-	for type: int in EnemyTypes.COUNT:
+	for type: int in EnemyTypes.COMMON:
 		var weight: float = 0.0
-		if is_available(type, depth, sim.time):
-			var extra: int = depth - EnemyTypes.MIN_DEPTH[type]
+		var early: bool = type == EnemyTypes.GLOOM and sim.params.gloom_always
+		if early or is_available(type, depth, sim.time):
+			var extra: int = maxi(depth - EnemyTypes.MIN_DEPTH[type], 0)
 			weight = EnemyTypes.WEIGHT[type]
 			if type != EnemyTypes.MITE:
 				weight *= 1.0 + 0.2 * float(mini(extra, 6))
+			if type == EnemyTypes.SKITTER:
+				weight *= sim.params.skitter_mult
+			elif type == EnemyTypes.GLOOM:
+				weight *= sim.params.gloom_mult
 		_weights[type] = weight
 	var picked: int = sim.rng.weighted_index(_weights)
 	return maxi(picked, EnemyTypes.MITE)

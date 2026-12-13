@@ -11,6 +11,8 @@ var night_number: int = 1
 ## -1 when there is nothing left to light.
 var embers_to_next: int = -1
 var best_seconds: float = 0.0
+## Nights still to survive before the last night of the place, -1 when it is behind.
+var nights_to_dawn: int = -1
 
 var _continue: Button
 var _embers: Label
@@ -35,13 +37,25 @@ func _ready() -> void:
 	_panel.add_child(column)
 	var caption: Label = _text(column, &"SectionLabel", "")
 	caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	caption.text = tr("NIGHT_NUMBER").format({"n": night_number})
+	caption.text = (
+		"%s - %s"
+		% [
+			tr(Places.NAME_KEYS[maxi(result.place, 0)]),
+			tr("NIGHT_NUMBER").format({"n": night_number}),
+		]
+	)
 	caption.uppercase = true
 	var title_key: String = "SUMMARY_SURVIVED" if result.survived else "SUMMARY_LOST"
 	var title: Label = _text(column, &"HeaderLabel", title_key)
 	title.modulate = Palette.ACCENT_BRIGHT if result.survived else Palette.NIGHT
-	if result.survived:
+	if result.survived and nights_to_dawn == 0:
+		_text(column, &"AccentLabel", "SUMMARY_DAWN_NEAR")
+	elif result.survived and nights_to_dawn > 0:
+		_plain(column, &"DimLabel", tr("SUMMARY_DAWN_IN").format({"n": nights_to_dawn}))
+	elif result.survived:
 		_text(column, &"DimLabel", "SUMMARY_SURVIVED_TEXT")
+	elif result.final_night:
+		_text(column, &"DimLabel", "SUMMARY_LOST_LAST")
 	else:
 		var held: int = floori(result.held * 100.0)
 		_plain(column, &"DimLabel", tr("SUMMARY_LOST_TEXT").format({"held": held}))
@@ -59,6 +73,10 @@ func _ready() -> void:
 	_embers.modulate = Palette.ACCENT_BRIGHT
 	if result.survived:
 		_text(column, &"SectionLabel", "SUMMARY_BONUS")
+	if not result.modifier.is_empty():
+		var twist: String = tr(NightModifiers.name_key(result.modifier))
+		var more: int = roundi(NightModifiers.reward(result.modifier) * 100.0)
+		_plain(column, &"DimLabel", tr("SUMMARY_TWIST").format({"name": twist, "n": more}))
 	if result.hold_embers > 0:
 		_plain(column, &"DimLabel", tr("SUMMARY_HOLD").format({"n": result.hold_embers}))
 	if embers_to_next == 0:

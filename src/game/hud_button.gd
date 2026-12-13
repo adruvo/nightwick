@@ -17,7 +17,8 @@ var icon_color: Color = Palette.TEXT
 
 func _ready() -> void:
 	focus_mode = Control.FOCUS_NONE
-	custom_minimum_size = Vector2(104.0, 104.0)
+	if custom_minimum_size == Vector2.ZERO:
+		custom_minimum_size = Vector2(98.0, 98.0)
 	Events.input_device_changed.connect(_on_device_changed)
 
 

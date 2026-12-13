@@ -3,28 +3,77 @@ extends RefCounted
 ## What the player keeps between nights: embers, lit tree nodes, depth, records and the
 ## tower layout. Builds the NightParams for the next night and takes in its result.
 
-enum BuyCheck { OK, UNKNOWN, OWNED, LOCKED, POOR, FULL_GAME_ONLY }
+enum BuyCheck { OK, UNKNOWN, OWNED, LOCKED, POOR, FULL_GAME_ONLY, OTHER_OATH, NEEDS_DAWN }
 
 const SAVE_KEY: String = "progress"
-## The last night before the first dawn is a set piece with a fixed depth.
-const LAST_NIGHT_DEPTH: int = 3
+## What build_params takes besides the id of a twist.
+const LAST_NIGHT: String = "last"
+const PLAIN_NIGHT: String = "plain"
+## No night is lost for nothing, what burned does not come back. After a lost last night the
+## next one meets a horde thinner by THINNED, after any other by CALMED, up to so many times,
+## and the moth keeps this share of its wounds.
+const THINNED: float = 0.91
+const THINNED_MAX: int = 5
+const CALMED: float = 0.965
+const CALMED_MAX: int = 8
+const WOUNDS: float = 0.12
+const WOUNDS_MAX: float = 0.48
 
 var embers: int = 0
 var total_embers: int = 0
 var owned: Dictionary[String, bool] = {SkillTree.ROOT: true}
 var nights: int = 0
-var depth: int = 0
+## Place of the journey the player stands in now.
+var place: int = Places.STONES
+## Nights survived in the current place.
+var depth: int:
+	get:
+		return place_depth[place]
+	set(value):
+		place_depth[place] = value
+## Nights lost in the current place since the last survived one.
+var tries: int:
+	get:
+		return place_tries[place]
+	set(value):
+		place_tries[place] = value
+## The current place has seen its dawn.
+var dawn_reached: bool:
+	get:
+		return place_dawn[place] == 1
+	set(value):
+		place_dawn[place] = 1 if value else 0
+var place_depth: PackedInt32Array = PackedInt32Array()
+var place_tries: PackedInt32Array = PackedInt32Array()
+var place_dawn: PackedByteArray = PackedByteArray()
+## Last nights lost per place. What burned in them does not come back, see build_params.
+var place_lost: PackedInt32Array = PackedInt32Array()
+## Twist of the last night that had one, so it is not offered twice in a row.
+var last_modifier: String = ""
 var best_seconds: float = 0.0
 var best_kills: int = 0
 var best_embers: int = 0
 var total_kills: int = 0
 var play_seconds: float = 0.0
-var dawn_reached: bool = false
 ## Bit per enemy type the player has met.
 var seen_types: int = 0
 var run_seed: int = 1
-## x, y, tower type.
-var towers: Array[Vector3] = []
+## Posts of the current place: x, y, tower type.
+var towers: Array[Vector3]:
+	get:
+		return _layouts[place]
+
+var _layouts: Array[Array] = []
+
+
+func _init() -> void:
+	place_depth.resize(Places.COUNT)
+	place_tries.resize(Places.COUNT)
+	place_dawn.resize(Places.COUNT)
+	place_lost.resize(Places.COUNT)
+	for index: int in Places.COUNT:
+		var layout: Array[Vector3] = []
+		_layouts.append(layout)
 
 
 static func from_dict(data: Dictionary) -> Progress:
@@ -32,7 +81,6 @@ static func from_dict(data: Dictionary) -> Progress:
 	progress.embers = maxi(_int(data, "embers"), 0)
 	progress.total_embers = maxi(_int(data, "total_embers"), progress.embers)
 	progress.nights = maxi(_int(data, "nights"), 0)
-	progress.depth = maxi(_int(data, "depth"), 0)
 	progress.best_seconds = maxf(_float(data, "best_seconds"), 0.0)
 	progress.best_kills = maxi(_int(data, "best_kills"), 0)
 	progress.best_embers = maxi(_int(data, "best_embers"), 0)
@@ -40,15 +88,35 @@ static func from_dict(data: Dictionary) -> Progress:
 	progress.play_seconds = maxf(_float(data, "play_seconds"), 0.0)
 	progress.seen_types = maxi(_int(data, "seen_types"), 0)
 	progress.run_seed = _int(data, "run_seed") if data.has("run_seed") else 1
-	var reached: Variant = data.get("dawn_reached", false)
-	progress.dawn_reached = reached is bool and reached
+	var twist: Variant = data.get("last_modifier", "")
+	progress.last_modifier = str(twist) if twist is String else ""
 	var nodes: Variant = data.get("nodes", [])
 	if nodes is Array:
 		var list: Array = nodes
 		for item: Variant in list:
 			if item is String and SkillTree.has(str(item)):
 				progress.owned[str(item)] = true
-	var layout: Variant = data.get("towers", [])
+	var records: Variant = data.get("places", {})
+	if records is Dictionary:
+		var by_id: Dictionary = records
+		for index: int in Places.COUNT:
+			var record: Variant = by_id.get(Places.IDS[index])
+			if record is Dictionary:
+				var entry: Dictionary = record
+				progress._read_place(index, entry)
+	var here: int = Places.IDS.find(str(data.get("place", "")))
+	if here >= 0 and progress.is_open(here):
+		progress.place = here
+	return progress
+
+
+func _read_place(index: int, record: Dictionary) -> void:
+	place_depth[index] = maxi(_int(record, "depth"), 0)
+	place_tries[index] = maxi(_int(record, "tries"), 0)
+	place_lost[index] = maxi(_int(record, "lost"), 0)
+	var reached: Variant = record.get("dawn", false)
+	place_dawn[index] = 1 if reached is bool and reached else 0
+	var layout: Variant = record.get("towers", [])
 	if layout is Array:
 		var rows: Array = layout
 		for row: Variant in rows:
@@ -56,8 +124,7 @@ static func from_dict(data: Dictionary) -> Progress:
 				var entry: Dictionary = row
 				var type: int = _int(entry, "type")
 				if type >= 0 and type < TowerTypes.COUNT:
-					progress.towers.append(Vector3(_float(entry, "x"), _float(entry, "y"), type))
-	return progress
+					_layouts[index].append(Vector3(_float(entry, "x"), _float(entry, "y"), type))
 
 
 ## Reads the progress part of a save file. Broken or missing data gives a fresh start.
@@ -74,26 +141,35 @@ func to_dict() -> Dictionary:
 	for id: String in SkillTree.ids():
 		if owned.has(id):
 			nodes.append(id)
-	var layout: Array[Dictionary] = []
-	for tower: Vector3 in towers:
-		layout.append(
-			{"x": snappedf(tower.x, 0.1), "y": snappedf(tower.y, 0.1), "type": int(tower.z)}
-		)
+	var records: Dictionary[String, Dictionary] = {}
+	for index: int in Places.COUNT:
+		var layout: Array[Dictionary] = []
+		for tower: Vector3 in _layouts[index]:
+			layout.append(
+				{"x": snappedf(tower.x, 0.1), "y": snappedf(tower.y, 0.1), "type": int(tower.z)}
+			)
+		records[Places.IDS[index]] = {
+			"depth": place_depth[index],
+			"tries": place_tries[index],
+			"lost": place_lost[index],
+			"dawn": place_dawn[index] == 1,
+			"towers": layout,
+		}
 	return {
 		"embers": embers,
 		"total_embers": total_embers,
 		"nodes": nodes,
 		"nights": nights,
-		"depth": depth,
+		"place": Places.IDS[place],
+		"places": records,
+		"last_modifier": last_modifier,
 		"best_seconds": snappedf(best_seconds, 0.01),
 		"best_kills": best_kills,
 		"best_embers": best_embers,
 		"total_kills": total_kills,
 		"play_seconds": snappedf(play_seconds, 0.01),
-		"dawn_reached": dawn_reached,
 		"seen_types": seen_types,
 		"run_seed": run_seed,
-		"towers": layout,
 	}
 
 
@@ -114,6 +190,74 @@ func is_fresh() -> bool:
 	return nights == 0 and owned.size() <= 1 and embers == 0
 
 
+func dawn_count() -> int:
+	var total: int = 0
+	for index: int in Places.COUNT:
+		total += place_dawn[index]
+	return total
+
+
+## A place opens when the one before it has seen its dawn.
+func is_open(index: int) -> bool:
+	if not Places.is_valid(index):
+		return false
+	return index == 0 or place_dawn[index - 1] == 1
+
+
+## Walks to another place. The demo has a gate before the last one.
+func travel(index: int, full_game: bool) -> bool:
+	if not is_open(index) or not (full_game or Places.in_demo(index)):
+		return false
+	place = index
+	return true
+
+
+## Oath that is sworn now, "" for none.
+func oath() -> String:
+	for id: String in owned:
+		if not SkillTree.oath(id).is_empty():
+			return SkillTree.oath(id)
+	return ""
+
+
+## The node and everything lit that stands on it.
+func lit_above(id: String) -> PackedStringArray:
+	var result: PackedStringArray = PackedStringArray()
+	if not owned.has(id) or id == SkillTree.ROOT:
+		return result
+	result.append(id)
+	# Nodes only need nodes listed before them, so one pass finds the whole branch.
+	for other: String in SkillTree.ids():
+		if not owned.has(other) or result.has(other):
+			continue
+		for needed: String in SkillTree.requires(other):
+			if result.has(needed):
+				result.append(other)
+				break
+	return result
+
+
+## Puts a node and everything on it out and gives every ember back. Returns the embers.
+func unlight(id: String) -> int:
+	var back: int = 0
+	for other: String in lit_above(id):
+		back += SkillTree.cost(other)
+		owned.erase(other)
+	embers += back
+	return back
+
+
+## Puts the whole tree out, free of charge.
+func unlight_all() -> int:
+	var back: int = 0
+	for id: String in SkillTree.ids():
+		if owned.has(id):
+			back += SkillTree.cost(id)
+	owned = {SkillTree.ROOT: true}
+	embers += back
+	return back
+
+
 ## True when every node it needs is lit, so the node can be shown as reachable.
 func is_reachable(id: String) -> bool:
 	for needed: String in SkillTree.requires(id):
@@ -131,6 +275,11 @@ func check_buy(id: String, full_game: bool) -> BuyCheck:
 		return BuyCheck.LOCKED
 	if SkillTree.full_only(id) and not full_game:
 		return BuyCheck.FULL_GAME_ONLY
+	if dawn_count() < SkillTree.dawns(id):
+		return BuyCheck.NEEDS_DAWN
+	var sworn: String = oath()
+	if not SkillTree.oath(id).is_empty() and not sworn.is_empty() and SkillTree.oath(id) != sworn:
+		return BuyCheck.OTHER_OATH
 	if embers < SkillTree.cost(id):
 		return BuyCheck.POOR
 	return BuyCheck.OK
@@ -166,16 +315,37 @@ func embers_to_next(full_game: bool) -> int:
 	return missing
 
 
-## The next night is the last one before the dawn.
+## Enough nights were held here: the last one before the dawn can begin.
 func is_last_night() -> bool:
-	return owned.has(SkillTree.DAWN) and not dawn_reached
+	return not dawn_reached and depth >= Places.NIGHTS_TO_DAWN[place]
+
+
+## Nights still to survive before the last night opens.
+func nights_to_dawn() -> int:
+	return maxi(Places.NIGHTS_TO_DAWN[place] - depth, 0)
 
 
 func night_number() -> int:
 	return nights + 1
 
 
-func build_params() -> NightParams:
+## True when the next night was tried before: then the player picks a twist for it.
+func needs_choice() -> bool:
+	if nights < 2:
+		return false
+	return dawn_reached or tries > 0
+
+
+## The two twists offered for the next night, always the same two for the same night.
+func choices() -> PackedStringArray:
+	if not needs_choice():
+		return PackedStringArray()
+	return NightModifiers.offer(("%d:twist:%d" % [run_seed, nights]).hash(), last_modifier)
+
+
+## The rules of the next night. choice is the id of a twist, LAST_NIGHT, PLAIN_NIGHT or ""
+## for what comes by itself.
+func build_params(choice: String = "") -> NightParams:
 	var params: NightParams = NightParams.new()
 	for id: String in SkillTree.ids():
 		if not owned.has(id):
@@ -184,15 +354,29 @@ func build_params() -> NightParams:
 		for key: String in effects:
 			var value: float = effects[key]
 			params.apply(key, value)
-	params.depth = depth
+	params.place = place
+	params.depth = Places.BASE_DEPTH[place] + depth
 	params.seed_value = ("%d:%d" % [run_seed, nights]).hash()
-	params.duration = NightParams.seconds_at(depth)
-	if is_last_night():
+	params.duration = NightParams.seconds_at(params.depth)
+	if is_last_night() and (choice.is_empty() or choice == LAST_NIGHT):
 		params.final_night = true
-		params.depth = LAST_NIGHT_DEPTH
+		params.depth = Places.LAST_DEPTH[place]
 		params.duration = NightParams.LAST_NIGHT_SECONDS
+		params.boss = place == Places.BOSS_PLACE
+		if params.boss:
+			params.horde_mult *= Places.BOSS_HORDE
+			params.boss_wounds = minf(float(place_lost[place]) * WOUNDS, WOUNDS_MAX)
+		params.horde_mult *= pow(THINNED, float(mini(place_lost[place], THINNED_MAX)))
+	else:
+		params.horde_mult *= pow(CALMED, float(mini(tries, CALMED_MAX)))
+	params.horde_mult *= Places.HORDE[place]
+	params.flank_share = Places.FLANK[place]
 	params.wind_power = NightParams.wind_at(params.depth)
 	params.wind_angle = float(("%d:wind:%d" % [run_seed, nights]).hash() % 3600) / 3600.0 * TAU
+	if place == Places.BRIDGE:
+		# In the gorge the wind only blows along the bridge.
+		params.wind_angle = 0.0 if params.wind_angle < PI else PI
+	NightModifiers.apply(params, choice)
 	return params
 
 
@@ -214,10 +398,19 @@ func apply_result(result: NightResult) -> PackedStringArray:
 	if result.embers > best_embers:
 		best_embers = result.embers
 		records.append("embers")
+	if not result.modifier.is_empty():
+		last_modifier = result.modifier
 	if result.survived:
 		if result.final_night:
 			dawn_reached = true
-		depth = maxi(depth, result.depth) + 1
+		# Before the dawn the nights stop growing once the last one is open.
+		if dawn_reached or not is_last_night():
+			depth += 1
+		tries = 0
+	else:
+		tries += 1
+		if result.final_night:
+			place_lost[place] += 1
 	return records
 
 
@@ -230,7 +423,7 @@ func meet_types(bits: int) -> int:
 
 ## Keeps the towers that still fit the unlocked types and the slot count.
 func set_towers(layout: Array[Vector3]) -> void:
-	towers = layout.duplicate()
+	_layouts[place] = layout.duplicate()
 
 
 static func _int(data: Dictionary, key: String) -> int:

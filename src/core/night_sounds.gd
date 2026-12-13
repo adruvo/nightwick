@@ -10,6 +10,10 @@ const NAMES: Array[StringName] = [
 	&"kill_brood",
 	&"kill_hulk",
 	&"kill_gloom",
+	&"kill_moth",
+	&"moth",
+	&"march",
+	&"kindle",
 	&"ember",
 	&"bite",
 	&"pulse",
@@ -27,7 +31,7 @@ const NAMES: Array[StringName] = [
 ]
 ## Kill sound per EnemyTypes id.
 const KILLS: Array[StringName] = [
-	&"kill_mite", &"kill_skitter", &"kill_brood", &"kill_hulk", &"kill_gloom"
+	&"kill_mite", &"kill_skitter", &"kill_brood", &"kill_hulk", &"kill_gloom", &"kill_moth"
 ]
 const LOOP_SECONDS: float = 8.0
 
@@ -107,6 +111,56 @@ static func make(sound: StringName) -> AudioStreamWAV:
 						SfxSynth.tone(240.0, 980.0, 0.7, 0.4, 0.0),
 						SfxSynth.tone(242.0, 1470.0, 0.7, 0.25, 0.0),
 						SfxSynth.noise(0.7, 400.0, 5200.0, 0.35, 26),
+					],
+					0.42
+				)
+			)
+		&"kill_moth":
+			# The great wings fold: a long fall and the dust that settles after it.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(320.0, 36.0, 1.6, 0.9, 0.05, 41),
+						SfxSynth.noise(1.8, 2400.0, 120.0, 0.8, 42),
+						SfxSynth.chord([392.0, 587.0, 784.0], 1.6, 0.5, 0.2),
+					],
+					0.6
+				)
+			)
+		&"moth":
+			# A dry beat of wings before it dives.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.noise(0.5, 900.0, 260.0, 1.0, 43),
+						SfxSynth.tone(150.0, 92.0, 0.5, 0.6, 0.1, 44),
+					],
+					0.5
+				)
+			)
+		&"march":
+			# Iron feet set down together.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(140.0, 70.0, 0.18, 1.0, 0.05, 45),
+						SfxSynth.noise(0.12, 1800.0, 400.0, 0.6, 46),
+						SfxSynth.chord([392.0, 523.0], 0.35, 0.4, 0.05),
+					],
+					0.45
+				)
+			)
+		&"kindle":
+			# Old stone takes fire: a low hum that opens up.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(110.0, 220.0, 0.9, 0.6, 0.0),
+						SfxSynth.chord([330.0, 440.0, 660.0], 1.1, 0.5, 0.08),
 					],
 					0.42
 				)

@@ -14,3 +14,6 @@ var hold_embers: int = 0
 var held: float = 0.0
 var peak_enemies: int = 0
 var kills_by_type: PackedInt32Array = PackedInt32Array()
+var place: int = Places.NONE
+var modifier: String = ""
+var boss_rounds: int = 0

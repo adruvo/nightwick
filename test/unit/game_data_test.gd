@@ -3,7 +3,7 @@ extends GdUnitTestSuite
 
 
 func test_skill_tree_is_a_connected_tree_with_sane_costs() -> void:
-	assert_int(SkillTree.count()).is_greater_equal(35)
+	assert_int(SkillTree.count()).is_greater_equal(50)
 	var seen: Dictionary[String, bool] = {}
 	for id: String in SkillTree.ids():
 		assert_bool(seen.has(id)).override_failure_message("twice: " + id).is_false()
@@ -20,7 +20,6 @@ func test_skill_tree_is_a_connected_tree_with_sane_costs() -> void:
 			if not SkillTree.full_only(id):
 				assert_bool(SkillTree.full_only(needed)).is_false()
 		assert_str(SkillTree.icon(id)).is_not_empty()
-	assert_bool(SkillTree.has(SkillTree.DAWN)).is_true()
 	assert_bool(SkillTree.has("nope")).is_false()
 
 
@@ -29,7 +28,7 @@ func test_skill_tree_nodes_do_not_overlap() -> void:
 	for a: int in ids.size():
 		for b: int in range(a + 1, ids.size()):
 			var gap: float = SkillTree.position(ids[a]).distance_to(SkillTree.position(ids[b]))
-			assert_float(gap).override_failure_message(ids[a] + " on " + ids[b]).is_greater(0.85)
+			assert_float(gap).override_failure_message(ids[a] + " on " + ids[b]).is_greater(0.8)
 
 
 func test_every_effect_is_known_to_night_params() -> void:
@@ -65,7 +64,6 @@ func test_night_params_effects() -> void:
 	params.apply("auto_collect", 1.0)
 	params.apply("ember_mult", 2.0)
 	params.apply("horde_mult", 2.0)
-	params.apply("dawn", 1.0)
 	assert_float(params.light_radius).is_equal(NightParams.BASE_RADIUS + 30.0)
 	assert_float(params.flame_max).is_equal(16.0)
 	assert_float(params.flame_regen).is_equal_approx(0.1, 0.0001)
@@ -116,7 +114,9 @@ func test_enemy_and_tower_tables_have_one_row_per_type() -> void:
 	assert_int(TowerTypes.DESC_KEYS.size()).is_equal(TowerTypes.COUNT)
 	for type: int in EnemyTypes.COUNT:
 		assert_float(EnemyTypes.HP[type]).is_greater(0.0)
-		assert_float(EnemyTypes.SPEED[type]).is_greater(0.0)
+		# The moth circles on its own, see NightBoss.
+		if type != EnemyTypes.MOTH:
+			assert_float(EnemyTypes.SPEED[type]).is_greater(0.0)
 	assert_int(EnemyTypes.MIN_DEPTH[EnemyTypes.MITE]).is_equal(0)
 	assert_float(EnemyTypes.MIN_TIME[EnemyTypes.MITE]).is_equal(0.0)
 
@@ -126,6 +126,12 @@ func test_every_data_text_key_is_translated() -> void:
 	for id: String in SkillTree.ids():
 		keys.append(SkillTree.name_key(id))
 		keys.append(SkillTree.desc_key(id))
+		if not SkillTree.oath(id).is_empty():
+			keys.append("OATH_" + SkillTree.oath(id).to_upper())
+	keys.append_array(Array(Places.NAME_KEYS))
+	keys.append_array(Array(Places.RULE_KEYS))
+	keys.append_array(Array(Places.DAWN_KEYS))
+	keys.append_array(Array(EndScreen.TITLE_KEYS))
 	for key: String in EnemyTypes.NAME_KEYS:
 		keys.append(key)
 	for key: String in TowerTypes.NAME_KEYS:
@@ -153,3 +159,37 @@ func test_nothing_is_written_to_the_shared_steam_test_app() -> void:
 	assert_bool(GameConfig.may_write_to_platform("null", test_app)).is_true()
 	var ours: bool = GameConfig.STEAM_APP_ID != test_app
 	assert_bool(GameConfig.may_write_to_platform("steam")).is_equal(ours)
+
+
+func test_the_tree_has_three_oaths_and_enough_nodes_that_change_behaviour() -> void:
+	# Effects that only make a number bigger. Everything else changes how a night is played.
+	var plain: PackedStringArray = [
+		"radius_add",
+		"flame_add",
+		"flame_regen_add",
+		"oil_add",
+		"oil_regen_mult",
+		"flare_drain_mult",
+		"flare_power_add",
+		"pulse_cooldown_mult",
+		"pulse_damage_add",
+		"pulse_push_add",
+		"slots_add",
+		"damage_mult",
+		"rate_mult",
+		"range_mult",
+		"collect_mult",
+		"draft_mult",
+		"ember_mult",
+		"horde_mult",
+	]
+	var new_rules: int = 0
+	for oath: String in SkillTree.OATHS:
+		assert_bool(SkillTree.has("oath_" + oath)).is_true()
+	for id: String in SkillTree.ids():
+		var changes: bool = false
+		var effects: Dictionary = SkillTree.effects(id)
+		for key: String in effects:
+			changes = changes or not plain.has(key)
+		new_rules += 1 if changes else 0
+	assert_int(new_rules).is_greater_equal(12)

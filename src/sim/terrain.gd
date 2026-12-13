@@ -1,0 +1,184 @@
+class_name Terrain
+extends RefCounted
+## What the ground of a place does to the light, the posts and the horde: standing stones
+## that throw shadows and can be kindled, pools that carry the light and throw the flare
+## back, and a bridge with two ways in and loose planks. NONE is flat open ground.
+
+## Extra room a post keeps from stone and water.
+const POST_ROOM: float = 13.0
+## Light reaches this much further over water.
+const WATER_STRETCH: float = 0.32
+const WATER_SLOW: float = 0.62
+## Strength of the cone the water throws back.
+const MIRROR: float = 0.65
+## Seconds of a full flare that kindle a stone and how long and far it then shines.
+const KINDLE_SECONDS: float = 0.7
+const KINDLED_SECONDS: float = 14.0
+const KINDLED_RADIUS: float = 105.0
+const DECK_ROOM: float = Places.DECK_HALF - POST_ROOM
+const EAST: float = 0.0
+const WEST: float = PI
+
+var place: int = Places.NONE
+var stones: PackedVector3Array = PackedVector3Array()
+var pools: PackedVector3Array = PackedVector3Array()
+var is_bridge: bool = false
+## Distance to the stone that stops the light, per direction. INF where nothing stands.
+var block: PackedFloat32Array = PackedFloat32Array()
+## Share of extra reach per direction, from the water.
+var stretch: PackedFloat32Array = PackedFloat32Array()
+## Per stone: 0..1 on the way to being kindled, and the seconds it still shines.
+var heat: PackedFloat32Array = PackedFloat32Array()
+var shine: PackedFloat32Array = PackedFloat32Array()
+## Stones that shine now.
+var lamps: int = 0
+## Stones kindled in the last step.
+var ev_kindled: PackedInt32Array = PackedInt32Array()
+
+## Ring around the lantern in which stones stand, to skip the loop for everything else.
+var _near: float = INF
+var _far: float = 0.0
+
+
+func _init(place_id: int = Places.NONE, sectors: int = 64) -> void:
+	place = place_id
+	if place == Places.STONES:
+		stones = Places.STONES_AT
+	elif place == Places.FEN:
+		pools = Places.POOLS_AT
+	is_bridge = place == Places.BRIDGE
+	block.resize(sectors)
+	block.fill(INF)
+	stretch.resize(sectors)
+	stretch.fill(0.0)
+	heat.resize(stones.size())
+	shine.resize(stones.size())
+	for sector: int in sectors:
+		var angle: float = float(sector) * TAU / float(sectors)
+		for stone: Vector3 in stones:
+			var away: float = Vector2(stone.x, stone.y).length()
+			if absf(_off(angle, stone)) <= asin(stone.z / away):
+				block[sector] = minf(block[sector], away)
+		for pool: Vector3 in pools:
+			var width: float = asin(pool.z / Vector2(pool.x, pool.y).length())
+			var off: float = absf(_off(angle, pool)) / width
+			if off < 1.0:
+				stretch[sector] = maxf(stretch[sector], WATER_STRETCH * sqrt(1.0 - off * off))
+	for stone: Vector3 in stones:
+		var away: float = Vector2(stone.x, stone.y).length()
+		_near = minf(_near, away - stone.z - 14.0)
+		_far = maxf(_far, away + stone.z + 14.0)
+
+
+## Warms the stones the flare points at and lets kindled ones burn down.
+func step(sim: NightSim) -> void:
+	ev_kindled.clear()
+	lamps = 0
+	for index: int in stones.size():
+		if shine[index] > 0.0:
+			shine[index] = maxf(shine[index] - sim.dt, 0.0)
+		var stone: Vector3 = stones[index]
+		var glow: float = sim.flare_at(atan2(stone.y, stone.x))
+		if glow > 0.6:
+			heat[index] += sim.dt / KINDLE_SECONDS
+			if heat[index] >= 1.0:
+				heat[index] = 1.0
+				if shine[index] <= 0.0:
+					ev_kindled.append(index)
+				shine[index] = KINDLED_SECONDS
+		elif shine[index] <= 0.0:
+			heat[index] = maxf(heat[index] - sim.dt * 0.5, 0.0)
+		if shine[index] > 0.0:
+			lamps += 1
+
+
+## True when a kindled stone lights the point.
+func lamp_lit(x: float, y: float, slack: float = 0.0) -> bool:
+	for index: int in stones.size():
+		if shine[index] <= 0.0:
+			continue
+		var dx: float = x - stones[index].x
+		var dy: float = y - stones[index].y
+		var reach: float = KINDLED_RADIUS + slack
+		if dx * dx + dy * dy <= reach * reach:
+			return true
+	return false
+
+
+## True when the ground carries a post.
+func can_stand(at: Vector2) -> bool:
+	for stone: Vector3 in stones:
+		if at.distance_to(Vector2(stone.x, stone.y)) < stone.z + POST_ROOM:
+			return false
+	for pool: Vector3 in pools:
+		if at.distance_to(Vector2(pool.x, pool.y)) < pool.z + POST_ROOM * 0.5:
+			return false
+	if is_bridge:
+		return absf(at.y) <= DECK_ROOM and not _over_planks(at.x, POST_ROOM)
+	return true
+
+
+func is_water(x: float, y: float) -> bool:
+	for pool: Vector3 in pools:
+		var dx: float = x - pool.x
+		var dy: float = y - pool.y
+		if dx * dx + dy * dy <= pool.z * pool.z:
+			return true
+	return false
+
+
+## True on the loose planks, where a backdraft throws nightmares off the bridge.
+func on_planks(x: float, y: float) -> bool:
+	return is_bridge and absf(y) <= Places.DECK_HALF and _over_planks(x, 0.0)
+
+
+## How strongly a flare in this direction is thrown back by water, 0 for none.
+func mirror_for(aim: float) -> float:
+	for pool: Vector3 in pools:
+		var width: float = asin(pool.z / Vector2(pool.x, pool.y).length())
+		if absf(_off(aim, pool)) <= width * 0.9:
+			return MIRROR
+	return 0.0
+
+
+## The side a direction means here: anything on open ground, one of two on a bridge.
+func snap(angle: float) -> float:
+	if not is_bridge:
+		return angle
+	return EAST if cos(angle) >= 0.0 else WEST
+
+
+## Where a nightmare steps out of the dark. Flying ones ignore the ground.
+func spawn_point(angle: float, radius: float, roll: float, flies: bool) -> Vector2:
+	if is_bridge and not flies:
+		var side: float = 1.0 if cos(angle) >= 0.0 else -1.0
+		return Vector2(side * radius, (roll * 2.0 - 1.0) * (Places.DECK_HALF - 16.0))
+	return Vector2.RIGHT.rotated(angle) * radius
+
+
+## True when something at this distance may touch a stone.
+func has_stone_at(distance: float) -> bool:
+	return distance > _near and distance < _far
+
+
+## Pushes a point out of the stones and lets it slip around them.
+func around_stones(at: Vector2, body: float, advance: float) -> Vector2:
+	for stone: Vector3 in stones:
+		var off: Vector2 = at - Vector2(stone.x, stone.y)
+		var room: float = stone.z + body * 0.6
+		var gap: float = off.length()
+		if gap >= room or gap < 0.001:
+			continue
+		var out: Vector2 = off / gap
+		var turn: float = 1.0 if Vector2(stone.x, stone.y).cross(at) >= 0.0 else -1.0
+		return at + out * (room - gap) - out.orthogonal() * turn * advance
+	return at
+
+
+func _over_planks(x: float, slack: float) -> bool:
+	var east: bool = x > Places.PLANKS_EAST.x - slack and x < Places.PLANKS_EAST.y + slack
+	return east or (x > Places.PLANKS_WEST.x - slack and x < Places.PLANKS_WEST.y + slack)
+
+
+static func _off(angle: float, thing: Vector3) -> float:
+	return angle_difference(atan2(thing.y, thing.x), angle)

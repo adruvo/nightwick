@@ -4,13 +4,17 @@ extends Control
 ## It turns input into NightInput and tower orders, steps the sim at a fixed rate and adds
 ## juice. Every rule lives in src/sim.
 
-enum State { NIGHT, ENDING, SUMMARY, TREE, END }
+enum State { NIGHT, ENDING, SUMMARY, TREE, END, MAP }
 
 const TICKS_PER_SECOND: int = 60
 const CURSOR_SPEED: float = 430.0
 const ENDING_SECONDS: float = 1.7
 const DRAG_DISTANCE: float = 26.0
-const DAWN_SECONDS: float = 4.5
+const DAWN_SECONDS: float = 5.4
+## The sun is up this long before the words come, so the place is seen in daylight.
+const DAY_SECONDS: float = 1.6
+## Enough for double speed on a slow frame.
+const MOST_TICKS: int = 8
 
 var progress: Progress
 var sim: NightSim
@@ -22,7 +26,7 @@ var bot: BotPlayer
 var _view: NightView
 var _hud: NightHud
 var _content: Control
-var _ticker: FixedTick = FixedTick.new(TICKS_PER_SECOND)
+var _ticker: FixedTick = FixedTick.new(TICKS_PER_SECOND, MOST_TICKS)
 var _shake: ScreenShake = ScreenShake.new()
 var _input: NightInput = NightInput.new()
 var _pause_menu: PauseMenu
@@ -36,12 +40,14 @@ var _flare_key: bool = false
 var _flare_button: bool = false
 var _flare_mouse: bool = false
 var _pulse_asked: bool = false
-var _lit_posts: int = 0
 var _ending: float = 0.0
-var _has_flared: bool = false
-var _has_pulsed: bool = false
-var _collect_pop: float = 0.0
-var _collect_timer: float = 0.0
+var _hints: NightHints = NightHints.new()
+## A march is being aimed: with the key held, or after a press of its button.
+var _march_key: bool = false
+var _march_button: bool = false
+var _march_asked: bool = false
+var _twists: TwistPanel
+var _feedback: NightFeedback
 var _last_result: NightResult
 var _last_records: PackedStringArray = PackedStringArray()
 
@@ -56,6 +62,7 @@ func _ready() -> void:
 	_view.name = "NightView"
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_view)
+	_feedback = NightFeedback.new(_view, _shake)
 	_content = Control.new()
 	_content.name = "Content"
 	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -68,6 +75,10 @@ func _ready() -> void:
 	_hud.pulse_pressed.connect(ask_pulse)
 	_hud.flare_changed.connect(_on_flare_button)
 	_hud.pause_pressed.connect(open_pause)
+	_hud.march_pressed.connect(aim_march)
+	_hud.speed_pressed.connect(toggle_speed)
+	_hud.show_speed(Settings.data.double_speed)
+	Events.setting_changed.connect(_on_setting_changed)
 	Audio.play_night_loops()
 	if progress.nights == 0:
 		start_night()
@@ -110,6 +121,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		click(_cursor)
 	elif event.is_action_pressed(&"action_secondary"):
 		ask_pulse()
+	elif event.is_action_pressed(&"speed"):
+		toggle_speed()
+	elif event.is_action_pressed(&"march"):
+		_march_key = true
+	elif event.is_action_released(&"march"):
+		if _march_key:
+			order_march()
 	elif event.is_action_pressed(&"tower_next"):
 		cycle_tower(1)
 	elif event.is_action_pressed(&"tower_prev"):
@@ -146,10 +164,11 @@ func is_pause_open() -> bool:
 	return _pause_menu != null
 
 
-## Starts the next night with the saved tower layout.
-func start_night() -> void:
+## Starts the next night with the saved tower layout. choice is what the player picked in
+## the twist panel, see Progress.build_params.
+func start_night(choice: String = "") -> void:
 	_close_overlay()
-	var params: NightParams = progress.build_params()
+	var params: NightParams = progress.build_params(choice)
 	sim = NightSim.new(params, 1.0 / float(TICKS_PER_SECOND))
 	for saved: Vector3 in progress.towers:
 		sim.towers.restore(sim, int(saved.z), Vector2(saved.x, saved.y))
@@ -157,6 +176,7 @@ func start_night() -> void:
 		sim.towers.cooldown[index] = 0.0
 	if not params.tower_unlocked[selected_type]:
 		selected_type = TowerTypes.SPARK
+	_view.show_place(progress.place)
 	_view.sim = sim
 	_view.anchor = Vector2(0.5, 0.5)
 	_view.dawn = 0.0
@@ -165,14 +185,18 @@ func start_night() -> void:
 	_view.frame_light(params.light_radius)
 	_hud.setup(params, progress.night_number())
 	_hud.visible = true
+	_hud.modulate.a = 1.0
 	_ticker.reset()
 	_held = -1
-	_lit_posts = 0
 	_flare_key = false
 	_flare_button = false
 	_flare_mouse = false
 	_pulse_asked = false
-	_collect_pop = 0.0
+	_march_key = false
+	_march_button = false
+	_march_asked = false
+	_hud.show_marching(false)
+	_feedback.reset()
 	state = State.NIGHT
 	if bot != null:
 		bot.place_towers(sim)
@@ -180,6 +204,10 @@ func start_night() -> void:
 
 ## A post can be moved with two clicks or dragged in one go.
 func _press(pressed: bool) -> void:
+	if pressed and _march_button:
+		order_march()
+		_press_at = _cursor
+		return
 	if pressed:
 		click(_cursor)
 		_press_at = _cursor
@@ -233,29 +261,110 @@ func ask_pulse() -> void:
 	_pulse_asked = true
 
 
+## The march button: the next click or tap on the field is where the posts go.
+func aim_march() -> void:
+	if state != State.NIGHT:
+		return
+	_held = -1
+	_march_button = not _march_button
+	Audio.play_ui(&"ui_click")
+
+
+## Gives the order to march towards the pointer.
+func order_march() -> void:
+	_march_key = false
+	_march_button = false
+	if state != State.NIGHT:
+		return
+	if sim.towers.can_march(sim):
+		_march_asked = true
+		return
+	Audio.play_ui(&"ui_error")
+	if sim.params.rooted:
+		Events.toast_requested.emit("TOAST_ROOTED")
+	elif sim.oil < sim.params.march_oil:
+		Events.toast_requested.emit("TOAST_NO_OIL")
+
+
+func toggle_speed() -> void:
+	Settings.set_double_speed(not Settings.data.double_speed)
+	Audio.play_ui(&"ui_click")
+
+
 func open_tree() -> void:
-	_close_overlay()
+	_leave_night()
 	state = State.TREE
+	_view.anchor = TreeScreen.lantern_anchor(_view.size)
+	var tree: TreeScreen = TreeScreen.new()
+	tree.progress = progress
+	tree.full_game = Platform.entitlements.is_full_game()
+	tree.night_requested.connect(ask_night)
+	tree.map_requested.connect(open_map)
+	tree.bought.connect(_on_bought)
+	_set_overlay(tree)
+
+
+## The road with all places. Opens from the tree and after a dawn.
+func open_map() -> void:
+	_leave_night()
+	state = State.MAP
+	_view.anchor = Vector2(0.5, 0.62)
+	var map: JourneyScreen = JourneyScreen.new()
+	map.progress = progress
+	map.full_game = Platform.entitlements.is_full_game()
+	map.demo = Platform.entitlements.is_demo()
+	map.place_shown.connect(_view.show_place)
+	map.travelled.connect(_on_travelled)
+	map.closed.connect(open_tree)
+	map.unlock_requested.connect(Platform.entitlements.purchase_full_game)
+	_set_overlay(map)
+
+
+## Begins the next night, or lets the player pick a twist for it first.
+func ask_night() -> void:
+	if not progress.needs_choice():
+		start_night()
+		return
+	if _twists != null:
+		return
+	_twists = TwistPanel.new()
+	_twists.progress = progress
+	_twists.finished.connect(_on_twist)
+	UiOverlay.open(_content, _twists, self)
+
+
+func twists() -> TwistPanel:
+	return _twists
+
+
+func _on_twist(choice: String) -> void:
+	_twists = null
+	if not choice.is_empty():
+		start_night(choice)
+
+
+func _on_travelled() -> void:
+	save_progress()
+	open_tree()
+
+
+## No night runs: the view shows the quiet lantern of the place.
+func _leave_night() -> void:
+	_close_overlay()
 	sim = null
 	_view.sim = null
-	_view.anchor = TreeScreen.lantern_anchor(_view.size)
 	_view.dawn = 0.0
 	_view.out_amount = 0.0
+	_view.show_place(progress.place)
 	_show_next_night()
 	_view.ghost_type = -1
 	_view.glare = 0.0
 	_view.cursor_visible = false
 	_hud.visible = false
-	var tree: TreeScreen = TreeScreen.new()
-	tree.progress = progress
-	tree.full_game = Platform.entitlements.is_full_game()
-	tree.night_requested.connect(start_night)
-	tree.bought.connect(_on_bought)
-	_set_overlay(tree)
 
 
 func open_pause() -> void:
-	if _pause_menu != null or _leaving or SceneRouter.is_transitioning:
+	if _pause_menu != null or _twists != null or _leaving or SceneRouter.is_transitioning:
 		return
 	get_tree().paused = true
 	Events.pause_changed.emit(true)
@@ -273,7 +382,8 @@ func save_progress() -> void:
 
 func _run_night(delta: float) -> void:
 	_update_cursor(delta)
-	var steps: int = _ticker.advance(delta)
+	var speed: float = 2.0 if Settings.data.double_speed else 1.0
+	var steps: int = _ticker.advance(delta * speed)
 	for tick: int in steps:
 		if bot != null:
 			var chosen: NightInput = bot.decide(sim)
@@ -281,87 +391,30 @@ func _run_night(delta: float) -> void:
 			_input.cursor_active = chosen.cursor_active
 			_input.flare = chosen.flare
 			_input.pulse = chosen.pulse
+			_input.march = chosen.march
 		else:
 			_input.cursor = _cursor
 			_input.cursor_active = true
 			_input.flare = _flare_key or _flare_button or _flare_mouse
 			_input.pulse = _pulse_asked
+			_input.march = _march_asked
 		_pulse_asked = false
+		_march_asked = false
 		var was_flaring: bool = sim.flaring
 		sim.step(_input)
 		_view.consume_events(sim)
-		_react(was_flaring)
+		_feedback.react(sim, progress, was_flaring)
+		_hints.watch(sim)
 		if sim.over:
 			_begin_ending()
 			break
-	_collect_timer += delta
-	if _collect_timer >= 0.6 and _collect_pop >= 1.0:
-		_view.pop_text("+%d" % int(_collect_pop), Vector2(0.0, -62.0), Palette.ACCENT_BRIGHT)
-		_collect_pop = 0.0
-		_collect_timer = 0.0
+	_feedback.count_embers(delta)
 	Audio.follow_night(delta, sim.e_count, sim.flame / sim.params.flame_max, sim.flaring)
 	_hud.refresh(sim, selected_type)
+	_hud.clear_view(delta, sim, _view)
+	_hud.show_marching(_march_button or _march_key)
 	_hud.set_hint(_hint())
 	_update_ghost()
-
-
-## Sounds, shake and toasts for what happened in the last sim step.
-func _react(was_flaring: bool) -> void:
-	var kills: int = sim.ev_kills.size() / 3
-	if kills > 0:
-		for index: int in range(2, sim.ev_kills.size(), 3):
-			var type: int = int(sim.ev_kills[index])
-			Audio.play_sfx_limited(NightSounds.KILLS[type], 0.05, 0.18)
-			if type == EnemyTypes.HULK:
-				var at: Vector2 = Vector2(sim.ev_kills[index - 2], sim.ev_kills[index - 1])
-				_shake.add_trauma(0.3)
-				HitStop.trigger(get_tree(), 0.04)
-				_view.pop_text(tr(EnemyTypes.NAME_KEYS[type]), at, Palette.NIGHT)
-	if not sim.towers.ev_shots.is_empty():
-		var first: int = sim.towers.ev_shots[0]
-		var sound: StringName = &"bell" if sim.towers.type[first] == TowerTypes.BELL else &"shot"
-		Audio.play_sfx_limited(sound, 0.07 if sound == &"shot" else 0.5, 0.15)
-	if not sim.towers.ev_blasts.is_empty():
-		Audio.play_sfx_limited(&"blast", 0.08, 0.1)
-		_shake.add_trauma(0.22)
-	if sim.ev_bite > 0.0:
-		Audio.play_sfx_limited(&"bite", 0.08, 0.1)
-		_shake.add_trauma(0.25 + 0.06 * sim.ev_bite)
-	if sim.embers.ev_collected > 0.0:
-		_collect_pop += sim.embers.ev_collected
-		Audio.play_ember()
-	if sim.ev_pulse:
-		_has_pulsed = true
-		Audio.play_sfx(&"pulse")
-		_shake.add_trauma(0.5)
-		HitStop.trigger(get_tree(), 0.05)
-	if sim.flaring and not was_flaring:
-		_has_flared = true
-		Audio.play_sfx_limited(&"flare", 0.3)
-	if sim.ev_surge:
-		Audio.play_sfx(&"surge")
-	if sim.ev_front and sim.time > 1.0:
-		Audio.play_sfx(&"turn")
-	_watch_posts()
-	var fresh: int = progress.meet_types(sim.ev_new_types)
-	for type: int in range(1, EnemyTypes.COUNT):
-		if fresh & (1 << type) != 0:
-			var who: String = tr(EnemyTypes.NAME_KEYS[type])
-			Events.toast_requested.emit(tr("TOAST_NEW_ENEMY").format({"name": who}))
-
-
-## A post that loses the light says so once.
-func _watch_posts() -> void:
-	var towers: NightTowers = sim.towers
-	var lit: int = 0
-	for index: int in towers.count:
-		lit += towers.active[index]
-	if lit < _lit_posts:
-		Audio.play_sfx_limited(&"dark", 0.6)
-		for index: int in towers.count:
-			if towers.active[index] == 0:
-				_view.spawn_fx(NightView.FX_PUFF, towers.position(index), 70.0)
-	_lit_posts = lit
 
 
 func _update_cursor(delta: float) -> void:
@@ -382,7 +435,12 @@ func _update_ghost() -> void:
 	_view.hover_tower = -1
 	_view.ghost_type = -1
 	_view.glare = 0.0
+	_view.march_spots.clear()
 	if bot != null:
+		return
+	if _march_key or _march_button:
+		_view.march_spots = towers.plan_march(sim, _cursor.angle()).duplicate()
+		_view.march_ok = towers.can_march(sim)
 		return
 	if _held >= 0:
 		_view.ghost_type = towers.type[_held]
@@ -399,60 +457,10 @@ func _update_ghost() -> void:
 		_view.glare = towers.nearest(sim)
 
 
-## The one hint that matters most right now, already translated. "" for none.
 func _hint() -> String:
 	if bot != null:
 		return ""
-	var key: String = _post_hint()
-	if not key.is_empty():
-		return tr(key)
-	var lantern: Array[StringName] = _lantern_hint()
-	if not lantern.is_empty():
-		return _with_key(String(lantern[0]), lantern[1])
-	if progress.nights == 0 and sim.time < 14.0:
-		return tr("TUTORIAL_LIGHT")
-	if progress.nights <= 1 and sim.embers.count >= 4 and not sim.params.auto_collect:
-		return tr("TUTORIAL_EMBERS")
-	if sim.params.final_night and sim.time < 8.0:
-		return tr("TUTORIAL_LAST_NIGHT")
-	return ""
-
-
-## Hints about posts, the side of the horde and the wind.
-func _post_hint() -> String:
-	if _held >= 0:
-		return "TUTORIAL_DROP"
-	if sim.towers.count == 0:
-		var touch: bool = InputHints.device == InputGlyphs.Device.TOUCH
-		return "TUTORIAL_PLACE_TOUCH" if touch else "TUTORIAL_PLACE"
-	if sim.towers.slots_free(sim) > 0 and sim.time < 20.0:
-		return "TUTORIAL_SLOT"
-	if progress.nights <= 2 and sim.director.front_warning:
-		return "TUTORIAL_TURN"
-	if progress.nights <= 2 and sim.lit_count() >= 2 and sim.towers.side_is_empty(sim):
-		return "TUTORIAL_SIDE"
-	if progress.depth == NightParams.WIND_DEPTH and sim.time < 7.0:
-		return "TUTORIAL_WIND"
-	return ""
-
-
-## Hints that name a lantern control: the text key and the action, or nothing.
-func _lantern_hint() -> Array[StringName]:
-	if sim.glooms_at_edge > 0 and sim.kills_by_type[EnemyTypes.GLOOM] == 0:
-		return [&"TUTORIAL_GLOOM", &"flare"]
-	if progress.nights <= 1 and not _has_flared and sim.lit_count() >= 3:
-		return [&"TUTORIAL_FLARE", &"flare"]
-	if sim.params.pulse_unlocked and not _has_pulsed and sim.pulse_ready():
-		if sim.count_within(sim.light * 0.6) >= 3:
-			return [&"TUTORIAL_PULSE", &"action_secondary"]
-	return []
-
-
-func _with_key(key: String, action: StringName) -> String:
-	var glyph: String = InputHints.glyph(action)
-	if glyph.is_empty():
-		return tr(key + "_TOUCH")
-	return tr(key).format({"key": glyph})
+	return _hints.pick(sim, progress, _held >= 0, _march_key or _march_button)
 
 
 func _placed(at: Vector2) -> void:
@@ -475,6 +483,7 @@ func _begin_ending() -> void:
 	_view.ghost_type = -1
 	_view.held_tower = -1
 	_view.glare = 0.0
+	_view.march_spots.clear()
 	_hud.set_hint("")
 	progress.set_towers(sim.towers.layout())
 	_last_result = sim.result()
@@ -485,7 +494,9 @@ func _begin_ending() -> void:
 	if _last_result.survived:
 		Audio.play_sfx(&"dawn" if _last_result.final_night else &"night_won")
 		var height: float = 1.0 if _last_result.final_night else 0.55
-		var seconds: float = DAWN_SECONDS if _last_result.final_night else ENDING_SECONDS
+		var seconds: float = (
+			DAWN_SECONDS - DAY_SECONDS if _last_result.final_night else ENDING_SECONDS
+		)
 		tween.tween_property(_view, "dawn", height, seconds).set_ease(Tween.EASE_OUT)
 	else:
 		Audio.play_sfx(&"night_lost")
@@ -493,6 +504,7 @@ func _begin_ending() -> void:
 		tween.tween_property(_view, "out_amount", 1.0, 0.5)
 	if _last_result.final_night and _last_result.survived:
 		_ending = ENDING_SECONDS - DAWN_SECONDS
+		tween.parallel().tween_property(_hud, "modulate:a", 0.0, 0.8)
 
 
 func _show_outcome() -> void:
@@ -501,8 +513,13 @@ func _show_outcome() -> void:
 		state = State.END
 		var screen: EndScreen = EndScreen.new()
 		screen.progress = progress
+		create_tween().tween_property(_view, "anchor:x", EndScreen.VIEW_X, 0.9).set_trans(
+			Tween.TRANS_CUBIC
+		)
 		screen.demo = Platform.entitlements.is_demo()
-		screen.continued.connect(open_tree)
+		screen.full_game = Platform.entitlements.is_full_game()
+		screen.continued.connect(open_map)
+		screen.unlock_requested.connect(Platform.entitlements.purchase_full_game)
 		screen.menu_requested.connect(_on_menu_requested)
 		_set_overlay(screen)
 		return
@@ -511,6 +528,7 @@ func _show_outcome() -> void:
 	summary.result = _last_result
 	summary.records = _last_records
 	summary.night_number = progress.nights
+	summary.nights_to_dawn = progress.nights_to_dawn() if not progress.dawn_reached else -1
 	summary.embers_to_next = progress.embers_to_next(Platform.entitlements.is_full_game())
 	summary.continued.connect(open_tree)
 	_set_overlay(summary)
@@ -532,6 +550,7 @@ func _set_overlay(screen: Control) -> void:
 	_close_overlay()
 	_overlay = screen
 	_content.add_child(screen)
+	FlashGuard.screen_changes()
 
 
 func _close_overlay() -> void:
@@ -552,6 +571,11 @@ func _show_next_night() -> void:
 	_view.idle_light = params.light_radius
 	_view.idle_wind = Vector2.RIGHT.rotated(params.wind_angle) * params.wind_power
 	_view.frame_light(_view.idle_light)
+
+
+func _on_setting_changed(key: StringName) -> void:
+	if key == &"double_speed" or key == &"":
+		_hud.show_speed(Settings.data.double_speed)
 
 
 func _on_flare_button(held: bool) -> void:

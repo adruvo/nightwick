@@ -42,7 +42,7 @@ func test_full_game_nodes_wait_in_the_demo() -> void:
 	for id: String in SkillTree.ids():
 		if not SkillTree.full_only(id):
 			progress.buy(id, true)
-	assert_bool(progress.has_node(SkillTree.DAWN)).is_true()
+	progress.dawn_reached = true
 	var full_node: String = "deep_flame"
 	assert_int(progress.check_buy(full_node, false)).is_equal(Progress.BuyCheck.FULL_GAME_ONLY)
 	assert_bool(progress.can_buy_anything(false)).is_false()
@@ -79,12 +79,14 @@ func test_seed_changes_every_night_and_with_the_run() -> void:
 
 func test_last_night_is_long_and_has_a_fixed_depth() -> void:
 	var progress: Progress = Progress.new()
-	progress.owned[SkillTree.DAWN] = true
-	progress.depth = 9
+	progress.depth = Places.NIGHTS_TO_DAWN[0] - 1
+	assert_bool(progress.is_last_night()).is_false()
+	assert_int(progress.nights_to_dawn()).is_equal(1)
+	progress.depth += 1
 	assert_bool(progress.is_last_night()).is_true()
 	var params: NightParams = progress.build_params()
 	assert_bool(params.final_night).is_true()
-	assert_int(params.depth).is_equal(Progress.LAST_NIGHT_DEPTH)
+	assert_int(params.depth).is_equal(Places.LAST_DEPTH[0])
 	assert_float(params.duration).is_equal(NightParams.LAST_NIGHT_SECONDS)
 	var result: NightResult = _result(true, 5)
 	result.final_night = true
@@ -92,7 +94,7 @@ func test_last_night_is_long_and_has_a_fixed_depth() -> void:
 	progress.apply_result(result)
 	assert_bool(progress.dawn_reached).is_true()
 	assert_bool(progress.is_last_night()).is_false()
-	assert_int(progress.depth).is_equal(10)
+	assert_int(progress.depth).is_equal(Places.NIGHTS_TO_DAWN[0] + 1)
 
 
 func test_apply_result_counts_and_reports_records() -> void:
@@ -156,8 +158,17 @@ func test_broken_save_data_gives_safe_values() -> void:
 				"embers": -5,
 				"nights": "many",
 				"nodes": ["pulse", "no_such_node", 7],
-				"towers": [{"x": 1, "y": 2, "type": 99}, "junk", {"x": 50, "y": 60, "type": 1}],
-				"dawn_reached": "yes",
+				"place": "bridge",
+				"places":
+				{
+					"stones":
+					{
+						"towers":
+						[{"x": 1, "y": 2, "type": 99}, "junk", {"x": 50, "y": 60, "type": 1}],
+						"dawn": "yes",
+					},
+					"fen": 4,
+				},
 				"best_seconds": -3.0,
 			}
 		)
@@ -169,6 +180,8 @@ func test_broken_save_data_gives_safe_values() -> void:
 	assert_bool(back.dawn_reached).is_false()
 	assert_float(back.best_seconds).is_equal(0.0)
 	assert_int(back.run_seed).is_equal(1)
+	# A place whose road is closed is not entered, whatever the file says.
+	assert_int(back.place).is_equal(Places.STONES)
 	assert_bool(Progress.from_save({"progress": []}).is_fresh()).is_true()
 	assert_bool(Progress.from_save({}).is_fresh()).is_true()
 	assert_int(Progress.from_dict({"nodes": 3, "towers": 4}).owned_count()).is_equal(1)
@@ -198,3 +211,90 @@ func test_every_night_has_its_own_wind_once_the_wind_rises() -> void:
 		assert_float(params.wind_angle).is_equal(progress.build_params().wind_angle)
 		assert_bool(angles.has(params.wind_angle)).is_false()
 		angles.append(params.wind_angle)
+
+
+func test_the_road_opens_dawn_by_dawn_and_the_demo_has_a_gate() -> void:
+	var progress: Progress = Progress.new()
+	assert_bool(progress.is_open(Places.STONES)).is_true()
+	assert_bool(progress.travel(Places.FEN, true)).is_false()
+	progress.set_towers([Vector3(90.0, 0.0, 0.0)])
+	progress.depth = 4
+	progress.dawn_reached = true
+	assert_bool(progress.travel(Places.FEN, false)).is_true()
+	assert_int(progress.depth).is_equal(0)
+	assert_int(progress.towers.size()).is_equal(0)
+	assert_int(progress.build_params().depth).is_equal(Places.BASE_DEPTH[Places.FEN])
+	progress.dawn_reached = true
+	assert_int(progress.dawn_count()).is_equal(2)
+	assert_bool(progress.travel(Places.BRIDGE, false)).is_false()
+	assert_bool(progress.travel(Places.BRIDGE, true)).is_true()
+	assert_bool(progress.travel(Places.STONES, false)).is_true()
+	assert_int(progress.depth).is_equal(4)
+	assert_int(progress.towers.size()).is_equal(1)
+
+
+func test_a_respec_gives_every_ember_back() -> void:
+	var progress: Progress = Progress.new()
+	progress.embers = 100000
+	for id: String in ["pulse", "oil_1", "oath_flame", "flame_oil"]:
+		assert_bool(progress.buy(id, true)).override_failure_message(id).is_true()
+	assert_str(progress.oath()).is_equal("flame")
+	assert_array(Array(progress.lit_above("oath_flame"))).is_equal(["oath_flame", "flame_oil"])
+	var spent: int = SkillTree.cost("oath_flame") + SkillTree.cost("flame_oil")
+	var before: int = progress.embers
+	assert_int(progress.unlight("oath_flame")).is_equal(spent)
+	assert_int(progress.embers).is_equal(before + spent)
+	assert_str(progress.oath()).is_empty()
+	assert_int(progress.unlight(SkillTree.ROOT)).is_equal(0)
+	progress.unlight_all()
+	assert_int(progress.embers).is_equal(100000)
+	assert_int(progress.owned_count()).is_equal(1)
+
+
+func test_only_one_oath_at_a_time() -> void:
+	var progress: Progress = Progress.new()
+	progress.embers = 10000000
+	for id: String in SkillTree.ids():
+		if SkillTree.oath(id).is_empty():
+			progress.buy(id, true)
+	assert_bool(progress.buy("oath_ash", true)).is_true()
+	for other: String in ["oath_flame", "oath_march"]:
+		assert_int(progress.check_buy(other, true)).is_equal(Progress.BuyCheck.OTHER_OATH)
+	progress.unlight("oath_ash")
+	assert_int(progress.check_buy("oath_march", true)).is_equal(Progress.BuyCheck.OK)
+	assert_int(progress.check_buy("deep_flame", true)).is_equal(Progress.BuyCheck.NEEDS_DAWN)
+
+
+func test_a_repeated_night_asks_for_a_twist() -> void:
+	var progress: Progress = Progress.new()
+	assert_bool(progress.needs_choice()).is_false()
+	progress.nights = 4
+	assert_bool(progress.needs_choice()).is_false()
+	assert_int(progress.choices().size()).is_equal(0)
+	progress.tries = 1
+	var offer: PackedStringArray = progress.choices()
+	assert_int(offer.size()).is_equal(2)
+	assert_bool(offer == progress.choices()).is_true()
+	var params: NightParams = progress.build_params(offer[0])
+	assert_str(params.modifier).is_equal(offer[0])
+	var result: NightResult = _result(false, 5)
+	result.modifier = offer[0]
+	progress.apply_result(result)
+	assert_bool(progress.choices().has(offer[0])).is_false()
+	# With the last night open the twists stay a choice next to it.
+	progress.depth = Places.NIGHTS_TO_DAWN[0]
+	assert_bool(progress.build_params(Progress.LAST_NIGHT).final_night).is_true()
+	assert_bool(progress.build_params(progress.choices()[0]).final_night).is_false()
+
+
+func test_a_lost_last_night_thins_the_next_horde() -> void:
+	var progress: Progress = Progress.new()
+	progress.depth = Places.NIGHTS_TO_DAWN[0]
+	var before: float = progress.build_params(Progress.LAST_NIGHT).horde_mult
+	var result: NightResult = _result(false, 5)
+	result.final_night = true
+	for lost: int in 12:
+		progress.apply_result(result)
+	var after: float = progress.build_params(Progress.LAST_NIGHT).horde_mult
+	var least: float = before * pow(Progress.THINNED, float(Progress.THINNED_MAX))
+	assert_float(after).is_equal_approx(least, 0.001)

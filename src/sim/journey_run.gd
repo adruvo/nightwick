@@ -1,0 +1,107 @@
+class_name JourneyRun
+extends RefCounted
+## A bot that plays the journey from the first night to the last dawn. The balance test and
+## tools/balance.gd compare builds with it.
+
+var run_seed: int = 1
+var oath: String = ""
+var progress: Progress = Progress.new()
+## Per place: nights played and minutes until its dawn, -1 when it was not reached.
+var nights: PackedInt32Array = PackedInt32Array()
+var minutes: PackedFloat32Array = PackedFloat32Array()
+var last_tries: PackedInt32Array = PackedInt32Array()
+var peak: int = 0
+var first: NightResult
+var first_survived: int = -1
+## One line per night, for tuning.
+var log: PackedStringArray = PackedStringArray()
+var first_survived_seconds: float = 0.0
+
+
+static func play(
+	seed_value: int,
+	with_oath: String,
+	max_nights: int,
+	places: int = Places.COUNT,
+	style: BotPlayer.Style = BotPlayer.Style.MARCHING
+) -> JourneyRun:
+	var run: JourneyRun = JourneyRun.new()
+	run.run_seed = seed_value
+	run.oath = with_oath
+	run.progress.run_seed = seed_value
+	var bot: BotPlayer = BotPlayer.new()
+	bot.oath = with_oath
+	bot.style = style
+	for place: int in places:
+		if not run._play_place(bot, place, max_nights):
+			break
+	return run
+
+
+func reached(place: int) -> bool:
+	return place < minutes.size() and minutes[place] >= 0.0
+
+
+func report() -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	for place: int in minutes.size():
+		parts.append(
+			(
+				"%s %.1f min %d nights %d last tries"
+				% [Places.IDS[place], minutes[place], nights[place], last_tries[place]]
+			)
+		)
+	return (
+		"%s seed %d: %s | win night %d at %.0f s, peak %d, night 1 %d embers, all %d embers %d lit"
+		% [
+			oath,
+			run_seed,
+			", ".join(parts),
+			first_survived,
+			first_survived_seconds,
+			peak,
+			first.embers,
+			progress.total_embers,
+			progress.owned_count(),
+		]
+	)
+
+
+func _play_place(bot: BotPlayer, place: int, max_nights: int) -> bool:
+	progress.travel(place, true)
+	var from_seconds: float = progress.play_seconds
+	var from_nights: int = progress.nights
+	last_tries.append(0)
+	while not progress.dawn_reached and progress.nights - from_nights < max_nights:
+		var result: NightResult = bot.play_night(progress)
+		last_tries[place] += 1 if result.final_night else 0
+		if first == null:
+			first = result
+		if result.survived and first_survived < 0:
+			first_survived = progress.nights
+			first_survived_seconds = progress.play_seconds
+		peak = maxi(peak, result.peak_enemies)
+		var bought: PackedStringArray = bot.shop(progress, true)
+		(
+			log
+			. append(
+				(
+					"%3d %s depth %d %s%s held %3d%% +%d embers, peak %d: %s"
+					% [
+						progress.nights,
+						Places.IDS[place],
+						result.depth,
+						result.modifier,
+						" LAST" if result.final_night else "",
+						int(result.held * 100.0),
+						result.embers,
+						result.peak_enemies,
+						" ".join(bought),
+					]
+				)
+			)
+		)
+	nights.append(progress.nights - from_nights)
+	var spent: float = (progress.play_seconds - from_seconds) / 60.0
+	minutes.append(spent if progress.dawn_reached else -1.0)
+	return progress.dawn_reached

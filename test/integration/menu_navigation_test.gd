@@ -133,8 +133,11 @@ func test_language_cycle_switches_texts_live() -> void:
 	await runner.simulate_frames(3)
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
-	for step: int in 6:
+	for step: int in 20:
 		await _key(runner, KEY_DOWN)
+		var owner: Control = get_viewport().gui_get_focus_owner()
+		if owner is OptionCycle and (owner as OptionCycle).current_text() == "English":
+			break
 	assert_object(get_viewport().gui_get_focus_owner()).is_instanceof(OptionCycle)
 	var cycle: OptionCycle = get_viewport().gui_get_focus_owner()
 	assert_str(cycle.current_text()).is_equal("English")
@@ -152,8 +155,11 @@ func test_rebinding_a_key_from_the_settings_screen() -> void:
 	await _key(runner, KEY_DOWN)
 	await _key(runner, KEY_ENTER)
 	var screen: SettingsScreen = runner.find_child("SettingsScreen")
-	for step: int in 10:
+	for step: int in 24:
 		await _key(runner, KEY_DOWN)
+		var owner: Control = get_viewport().gui_get_focus_owner()
+		if owner is Button and (owner as Button).text == "W":
+			break
 	var button: Button = get_viewport().gui_get_focus_owner()
 	assert_str(button.text).is_equal("W")
 	await _key(runner, KEY_ENTER)
@@ -194,7 +200,7 @@ func test_progress_is_shown_from_save_and_new_game_resets_it() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)
 	var label: Label = runner.find_child("Progress")
-	assert_str(label.text).is_equal("12 embers, 1 lights lit")
+	assert_str(label.text).is_equal("The Standing Stones. 12 embers, 1 lights lit")
 	var play: Button = runner.find_child("Play")
 	assert_str(play.text).is_equal("Continue - night 5")
 	var new_game: Button = runner.find_child("NewGame")

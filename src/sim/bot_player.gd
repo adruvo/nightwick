@@ -5,10 +5,11 @@ extends RefCounted
 ## posts towards the threat (or a plain ring), flare when crowded or at a light-eater, pulse
 ## when cornered, buy the cheapest node.
 
-## STATIC raises a ring of posts once and leaves it alone. MOVING stands them where the
-## horde presses and moves them when it changes sides. Both work the lantern the same way,
-## so the difference is what placement is worth.
-enum Style { STATIC, MOVING }
+## STATIC raises a ring of posts once and leaves it alone. MOVING walks single posts to where
+## the horde presses, one after the other. MARCHING gives one order for all posts when the
+## horde changes sides and corrects a single post now and then. All work the lantern the
+## same way, so the difference is what placement and the hands are worth.
+enum Style { STATIC, MOVING, MARCHING }
 
 const RING: float = 0.62
 const FLARE_CROWD: int = 5
@@ -37,17 +38,36 @@ const COVERED: float = 0.55
 const MOVE_WORTH: float = 1.0
 ## The bot looks this many light radii far for the horde.
 const THREAT_REACH: float = 2.2
+## A march is an order for everybody: only when the threat is clearly on another side.
+const MARCH_EVERY: float = 0.8
+const MARCH_OFF: float = 1.0
+const MARCH_WORTH: float = 1.6
+## Seconds between two single posts the marching bot corrects by hand.
+const CORRECT_EVERY: float = 3.0
+## Twists the bot likes, best first.
+const TWISTS: PackedStringArray = [
+	NightModifiers.SKITTERS,
+	NightModifiers.GLOOM_TIDE,
+	NightModifiers.LOW_WICK,
+	NightModifiers.TEMPEST,
+	NightModifiers.TWO_FRONTS,
+	NightModifiers.ROOTED,
+]
+## An oath node is bought before common ones that cost up to this much less.
+const OATH_LOVE: float = 0.55
 
-var style: Style = Style.MOVING
+var style: Style = Style.MARCHING
+## Oath the bot swears, "" for whichever comes first.
+var oath: String = ""
 ## Share of the light radius the static ring stands at.
 var ring: float = RING
 var moves: int = 0
+var marches: int = 0
 var input: NightInput = NightInput.new()
-## Depth the bot wants before it lights the dawn node.
-var dawn_depth: int = 3
 
 var _flaring: bool = false
 var _move_wait: float = 0.0
+var _march_wait: float = 0.0
 var _threat: PackedFloat32Array = PackedFloat32Array()
 var _spots: PackedVector2Array = PackedVector2Array()
 
@@ -55,7 +75,7 @@ var _spots: PackedVector2Array = PackedVector2Array()
 ## Fills every free slot: a ring, or an arc that faces the front.
 func place_towers(sim: NightSim) -> int:
 	var placed: int = 0
-	if style == Style.MOVING:
+	if style != Style.STATIC:
 		_plan(sim, mini(sim.params.tower_slots, NightTowers.MAX_TOWERS))
 		for spot: Vector2 in _spots:
 			if sim.towers.slots_free(sim) <= 0:
@@ -69,11 +89,20 @@ func place_towers(sim: NightSim) -> int:
 		var angle: float = TAU * (float(index) / float(maxi(slots, 1)) + float(attempt) * 0.07)
 		var radius: float = maxf(sim.light * ring, sim.towers.nearest(sim) + 4.0)
 		var at: Vector2 = Vector2.RIGHT.rotated(angle - PI * 0.5) * radius
+		if sim.terrain.place != Places.NONE:
+			at = sim.towers.free_spot(sim, at, _standing(sim))
 		if sim.towers.place(sim, pick_type(sim.params, index), at) >= 0:
 			placed += 1
 		else:
 			attempt += 1
 	return placed
+
+
+func _standing(sim: NightSim) -> PackedVector2Array:
+	var taken: PackedVector2Array = PackedVector2Array()
+	for index: int in sim.towers.count:
+		taken.append(sim.towers.position(index))
+	return taken
 
 
 ## Tower type for a slot: the bot's taste, limited to what is unlocked.
@@ -87,14 +116,17 @@ func pick_type(params: NightParams, slot: int) -> int:
 
 ## Input for the next tick.
 func decide(sim: NightSim) -> NightInput:
-	if style == Style.MOVING:
+	if style != Style.STATIC:
 		_reposition(sim)
 	var crowd: int = sim.lit_count()
 	var oil_share: float = sim.oil / maxf(sim.params.oil_max, 1.0)
+	var enough: int = 3 if oath == "flame" else FLARE_CROWD
 	if _flaring:
 		_flaring = crowd >= 2 and sim.oil > 0.0
 	else:
-		_flaring = crowd >= FLARE_CROWD and oil_share >= FLARE_KEEP_OIL
+		_flaring = crowd >= enough and oil_share >= FLARE_KEEP_OIL
+	if _moth_angle(sim) != INF:
+		_flaring = sim.boss.mood != NightBoss.Mood.BARE and oil_share >= (0.0 if _flaring else 0.5)
 	input.flare = _flaring
 	var close: int = sim.count_within(sim.light * 0.45)
 	input.pulse = sim.pulse_ready() and close >= PULSE_CROWD
@@ -107,10 +139,47 @@ func decide(sim: NightSim) -> NightInput:
 	elif input.cursor_active:
 		var oldest: int = 0
 		input.cursor = Vector2(sim.embers.x[oldest], sim.embers.y[oldest])
+	input.march = false
+	if style == Style.MARCHING:
+		_order_march(sim)
 	return input
 
 
+## One order for all posts once the horde presses on another side than they stand on.
+func _order_march(sim: NightSim) -> void:
+	_march_wait -= sim.dt
+	if _march_wait > 0.0 or sim.towers.count < 2 or not sim.towers.can_march(sim):
+		return
+	_march_wait = MARCH_EVERY
+	var side: float = sim.terrain.snap(threat_angle(sim))
+	if _moth_angle(sim) != INF and sim.boss.mood == NightBoss.Mood.BARE:
+		side = sim.terrain.snap(sim.boss.angle)
+	var middle: Vector2 = Vector2.ZERO
+	for index: int in sim.towers.count:
+		middle += sim.towers.position(index)
+	if absf(angle_difference(middle.angle(), side)) < MARCH_OFF:
+		return
+	var there: float = _threat_at(Vector2.RIGHT.rotated(side))
+	if there < _threat_at(middle) * MARCH_WORTH:
+		return
+	input.march = true
+	input.cursor_active = true
+	input.cursor = Vector2.RIGHT.rotated(side) * sim.light
+	marches += 1
+	_move_wait = CORRECT_EVERY
+
+
+## Where the Shroudmoth is, INF when there is none.
+func _moth_angle(sim: NightSim) -> float:
+	if sim.boss == null or not sim.boss.is_awake():
+		return INF
+	return sim.boss.angle
+
+
 func _flare_angle(sim: NightSim) -> float:
+	var moth: float = _moth_angle(sim)
+	if moth != INF:
+		return moth
 	for index: int in sim.e_count:
 		if sim.e_type[index] != EnemyTypes.GLOOM:
 			continue
@@ -161,7 +230,10 @@ func _plan(sim: NightSim, posts: int) -> void:
 				best = slice
 		var way: Vector2 = Vector2.RIGHT.rotated(float(best) * TAU / float(SLICES))
 		var edge: float = sim.light_towards(way.x, way.y)
-		_spots.append(way * maxf(edge * STAND, sim.towers.nearest(sim) + 3.0))
+		var wish: Vector2 = way * maxf(edge * STAND, sim.towers.nearest(sim) + 3.0)
+		if sim.terrain.place != Places.NONE:
+			wish = sim.towers.free_spot(sim, wish, _spots)
+		_spots.append(wish)
 		# A negative slice is taken, so two posts never share one.
 		_threat[best] = -1.0
 		for side: int in [1, SLICES - 1, 2, SLICES - 2]:
@@ -173,7 +245,8 @@ func _reposition(sim: NightSim) -> void:
 	_move_wait -= sim.dt
 	if _move_wait > 0.0:
 		return
-	_move_wait = MOVE_EVERY
+	var by_hand: bool = style == Style.MOVING or sim.towers.count < 3
+	_move_wait = MOVE_EVERY if by_hand else CORRECT_EVERY
 	var towers: NightTowers = sim.towers
 	_plan(sim, towers.count)
 	_measure_threat(sim)
@@ -216,11 +289,11 @@ func choose_purchase(progress: Progress, full_game: bool) -> String:
 	for id: String in SkillTree.ids():
 		if progress.check_buy(id, full_game) != Progress.BuyCheck.OK:
 			continue
-		if id == SkillTree.DAWN and progress.depth < dawn_depth:
-			continue
 		var cost: int = SkillTree.cost(id)
-		if id == SkillTree.DAWN:
-			return id
+		if not SkillTree.oath(id).is_empty() and not oath.is_empty():
+			if SkillTree.oath(id) != oath:
+				continue
+			cost = int(float(cost) * OATH_LOVE)
 		if best.is_empty() or cost < best_cost:
 			best = id
 			best_cost = cost
@@ -238,11 +311,26 @@ func shop(progress: Progress, full_game: bool) -> PackedStringArray:
 	return bought
 
 
+## What the bot plays next: a twist when it must pick one, the last night as soon as it is
+## open, and after losing that one ordinary night first to grow.
+func choose_night(progress: Progress) -> String:
+	var offered: PackedStringArray = progress.choices()
+	if offered.is_empty():
+		return ""
+	if progress.is_last_night() and progress.tries % 2 == 0:
+		return Progress.LAST_NIGHT
+	for id: String in TWISTS:
+		if offered.has(id):
+			return id
+	return offered[0]
+
+
 ## Plays one whole night without a view and applies it to the progress.
 func play_night(progress: Progress, tick_seconds: float = 1.0 / 30.0) -> NightResult:
-	var sim: NightSim = NightSim.new(progress.build_params(), tick_seconds)
+	var sim: NightSim = NightSim.new(progress.build_params(choose_night(progress)), tick_seconds)
 	_flaring = false
 	_move_wait = 0.0
+	_march_wait = 0.0
 	input = NightInput.new()
 	sim.step(input)
 	place_towers(sim)

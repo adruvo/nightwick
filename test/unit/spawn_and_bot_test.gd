@@ -96,14 +96,14 @@ func test_deep_night_brings_every_type() -> void:
 	while not sim.over:
 		sim.step(_idle)
 		seen |= sim.ev_new_types
-	assert_int(seen).is_equal((1 << EnemyTypes.COUNT) - 1)
+	assert_int(seen).is_equal((1 << EnemyTypes.COMMON) - 1)
 	for pick: int in 200:
 		var type: int = sim.director.pick_type(sim)
 		assert_bool(SpawnDirector.is_available(type, 4, sim.time)).is_true()
 
 
 func test_last_night_ends_with_one_great_wave() -> void:
-	var sim: NightSim = _sim(Progress.LAST_NIGHT_DEPTH, true)
+	var sim: NightSim = _sim(Places.LAST_DEPTH[0], true)
 	var jump: int = 0
 	while not sim.over:
 		var before: int = sim.e_count
@@ -185,8 +185,9 @@ func test_moving_bot_follows_the_horde_and_the_static_one_stays() -> void:
 		assert_bool(sim.towers.position(0).x > 50.0).is_equal(moved)
 
 
-func test_bot_shops_cheapest_first_and_waits_with_the_dawn() -> void:
+func test_bot_shops_cheapest_first_and_keeps_to_one_oath() -> void:
 	var bot: BotPlayer = BotPlayer.new()
+	bot.oath = "ash"
 	var progress: Progress = Progress.new()
 	assert_str(bot.choose_purchase(progress, true)).is_empty()
 	progress.embers = 30
@@ -194,11 +195,28 @@ func test_bot_shops_cheapest_first_and_waits_with_the_dawn() -> void:
 	assert_array(Array(bought)).is_equal(["ember_1", "pulse"])
 	progress.embers = 10000000
 	bot.shop(progress, false)
-	assert_bool(progress.has_node(SkillTree.DAWN)).is_false()
 	assert_bool(progress.has_node("deep_flame")).is_false()
 	assert_bool(progress.has_node("slot_5")).is_true()
-	progress.depth = bot.dawn_depth
-	assert_str(bot.choose_purchase(progress, false)).is_equal(SkillTree.DAWN)
+	assert_str(progress.oath()).is_equal(bot.oath)
+	assert_str(bot.choose_purchase(progress, false)).is_empty()
+
+
+func test_marching_bot_gives_one_order_for_all_posts() -> void:
+	var params: NightParams = NightParams.new()
+	params.horde_mult = 0.0
+	params.light_radius = 230.0
+	params.tower_slots = 4
+	var sim: NightSim = NightSim.new(params)
+	var bot: BotPlayer = BotPlayer.new()
+	assert_int(bot.style).is_equal(BotPlayer.Style.MARCHING)
+	for angle: float in [2.6, 3.1, 3.7, 4.3]:
+		sim.towers.place(sim, TowerTypes.SPARK, Vector2.RIGHT.rotated(angle) * 140.0)
+	for index: int in 12:
+		sim.spawn_enemy(EnemyTypes.HULK, 260.0, float(index) * 6.0 - 30.0)
+	for tick: int in 90:
+		sim.step(bot.decide(sim))
+	assert_int(bot.marches).is_greater(0)
+	assert_float(sim.towers.position(0).x).is_greater(40.0)
 
 
 func test_bot_plays_a_night_and_progress_takes_it() -> void:

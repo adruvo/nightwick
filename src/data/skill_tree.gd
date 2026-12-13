@@ -4,10 +4,12 @@ extends RefCounted
 ## Name and description keys are NODE_<ID> and NODE_<ID>_DESC in locale/strings.csv.
 ##
 ## Node fields: id, x, y (tree units, lantern at 0,0), cost, req (ids that must be lit),
-## fx (NightParams effect key to value), icon, full (true: not in the demo).
+## fx (NightParams effect key to value), icon, full (true: not in the demo), oath (id of
+## the oath the node belongs to), dawns (places that must have seen their dawn).
 
 const ROOT: String = "wick"
-const DAWN: String = "first_dawn"
+## The three oaths. Only one can be sworn at a time, and giving one back costs nothing.
+const OATHS: PackedStringArray = ["flame", "march", "ash"]
 const NODES: Array[Dictionary] = [
 	{"id": "wick", "x": 0.0, "y": 0.0, "cost": 0, "req": [], "fx": {}, "icon": "flame"},
 	# Flame: the lantern itself.
@@ -163,7 +165,7 @@ const NODES: Array[Dictionary] = [
 		"y": 3.4,
 		"cost": 1800,
 		"req": ["ember_2"],
-		"fx": {"ember_mult": 1.4},
+		"fx": {"ember_mult": 1.3},
 		"icon": "ember"
 	},
 	# Horde: more nightmares, more embers.
@@ -173,7 +175,7 @@ const NODES: Array[Dictionary] = [
 		"y": 1.3,
 		"cost": 70,
 		"req": ["wick"],
-		"fx": {"horde_mult": 1.3, "ember_mult": 1.1},
+		"fx": {"horde_mult": 1.3},
 		"icon": "horde"
 	},
 	{
@@ -182,7 +184,7 @@ const NODES: Array[Dictionary] = [
 		"y": 2.35,
 		"cost": 600,
 		"req": ["horde_1"],
-		"fx": {"horde_mult": 1.3, "ember_mult": 1.1},
+		"fx": {"horde_mult": 1.3},
 		"icon": "horde"
 	},
 	{
@@ -191,7 +193,7 @@ const NODES: Array[Dictionary] = [
 		"y": 3.0,
 		"cost": 3000,
 		"req": ["horde_2"],
-		"fx": {"horde_mult": 1.4, "ember_mult": 1.1},
+		"fx": {"horde_mult": 1.3},
 		"icon": "horde"
 	},
 	# Towers.
@@ -303,46 +305,181 @@ const NODES: Array[Dictionary] = [
 		"fx": {"range_mult": 1.2},
 		"icon": "range"
 	},
-	# Dawn: the end of the demo arc.
+	# Handling the night: no new numbers, other ways to play it.
 	{
-		"id": "first_dawn",
-		"x": 0.5,
-		"y": -3.4,
-		"cost": 6000,
-		"req": ["flame_2", "rate_1"],
-		"fx": {"dawn": 1.0},
-		"icon": "dawn"
+		"id": "drill",
+		"x": 2.5,
+		"y": 2.05,
+		"cost": 240,
+		"req": ["bell"],
+		"fx": {"march_free": 0.35},
+		"icon": "march"
 	},
-	# Deep night: full game only.
+	{
+		"id": "watch",
+		"x": 0.5,
+		"y": -3.2,
+		"cost": 90,
+		"req": ["flame_2"],
+		"fx": {"front_warn_add": 3.0},
+		"icon": "eye"
+	},
+	# Oath of the flame: the lantern is the weapon.
+	{
+		"id": "oath_flame",
+		"x": -4.55,
+		"y": 1.2,
+		"cost": 150,
+		"req": ["oil_1"],
+		"fx": {"cone_burn": 7.5},
+		"icon": "flame",
+		"oath": "flame"
+	},
+	{
+		"id": "flame_oil",
+		"x": -4.65,
+		"y": 0.05,
+		"cost": 320,
+		"req": ["oath_flame"],
+		"fx": {"cone_oil": 2.0},
+		"icon": "oil",
+		"oath": "flame"
+	},
+	{
+		"id": "flame_after",
+		"x": -4.65,
+		"y": -1.1,
+		"cost": 700,
+		"req": ["flame_oil"],
+		"fx": {"afterglow": 2.5},
+		"icon": "dawn",
+		"oath": "flame"
+	},
+	{
+		"id": "flame_burst",
+		"x": -4.3,
+		"y": -2.2,
+		"cost": 1500,
+		"req": ["flame_after"],
+		"fx": {"flashover": 14.0},
+		"icon": "pulse",
+		"oath": "flame"
+	},
+	# Oath of the march: posts that never stand still.
+	{
+		"id": "oath_march",
+		"x": 3.45,
+		"y": 1.65,
+		"cost": 150,
+		"req": ["bell"],
+		"fx": {"march_haste": 1.0},
+		"icon": "march",
+		"oath": "march"
+	},
+	{
+		"id": "march_jump",
+		"x": 4.55,
+		"y": 1.2,
+		"cost": 320,
+		"req": ["oath_march"],
+		"fx": {"spark_jumps": 4},
+		"icon": "spark",
+		"oath": "march"
+	},
+	{
+		"id": "march_brittle",
+		"x": 5.6,
+		"y": 0.7,
+		"cost": 700,
+		"req": ["march_jump"],
+		"fx": {"brittle": 2.0},
+		"icon": "bell",
+		"oath": "march"
+	},
+	{
+		"id": "march_light",
+		"x": 5.65,
+		"y": -0.5,
+		"cost": 1500,
+		"req": ["march_brittle"],
+		"fx": {"own_light": 1.0},
+		"icon": "slot",
+		"oath": "march"
+	},
+	# Oath of ash: the embers fight.
+	{
+		"id": "oath_ash",
+		"x": -2.6,
+		"y": 2.6,
+		"cost": 150,
+		"req": ["draft_1"],
+		"fx": {"ember_burn": 0.44},
+		"icon": "ember",
+		"oath": "ash"
+	},
+	{
+		"id": "ash_trap",
+		"x": -3.7,
+		"y": 3.05,
+		"cost": 320,
+		"req": ["oath_ash"],
+		"fx": {"ember_trap": 1.0},
+		"icon": "damage",
+		"oath": "ash"
+	},
+	{
+		"id": "ash_feed",
+		"x": -4.75,
+		"y": 2.6,
+		"cost": 700,
+		"req": ["ash_trap"],
+		"fx": {"ember_heal": 0.008},
+		"icon": "flame",
+		"oath": "ash"
+	},
+	{
+		"id": "ash_burst",
+		"x": -4.8,
+		"y": 3.75,
+		"cost": 1500,
+		"req": ["ash_feed"],
+		"fx": {"ember_burst": 120},
+		"icon": "pulse",
+		"oath": "ash"
+	},
+	# Deep night: after the first dawn, full game only.
 	{
 		"id": "deep_flame",
-		"x": -0.75,
-		"y": -3.75,
-		"cost": 9000,
-		"req": ["first_dawn"],
+		"x": -0.6,
+		"y": -3.55,
+		"cost": 5000,
+		"req": ["watch"],
 		"fx": {"radius_add": 50.0, "flame_add": 10.0},
 		"icon": "flame",
-		"full": true
+		"full": true,
+		"dawns": 1
 	},
 	{
 		"id": "deep_posts",
-		"x": 1.75,
-		"y": -3.6,
-		"cost": 10000,
-		"req": ["first_dawn"],
+		"x": 1.6,
+		"y": -3.55,
+		"cost": 6000,
+		"req": ["watch"],
 		"fx": {"slots_add": 1.0, "damage_mult": 1.3},
 		"icon": "slot",
-		"full": true
+		"full": true,
+		"dawns": 1
 	},
 	{
 		"id": "deep_horde",
-		"x": 3.0,
-		"y": -3.65,
-		"cost": 14000,
+		"x": 2.75,
+		"y": -3.75,
+		"cost": 8000,
 		"req": ["deep_posts"],
-		"fx": {"horde_mult": 1.8, "ember_mult": 1.3},
+		"fx": {"horde_mult": 1.4, "ember_mult": 1.2},
 		"icon": "horde",
-		"full": true
+		"full": true,
+		"dawns": 1
 	},
 ]
 
@@ -398,6 +535,18 @@ static func icon(id: String) -> String:
 ## True for nodes that are only in the full game.
 static func full_only(id: String) -> bool:
 	var value: bool = _node(id).get("full", false)
+	return value
+
+
+## Oath the node belongs to, "" for the common tree.
+static func oath(id: String) -> String:
+	var value: String = _node(id).get("oath", "")
+	return value
+
+
+## Dawns the player must have reached before the node can be lit.
+static func dawns(id: String) -> int:
+	var value: int = _node(id).get("dawns", 0)
 	return value
 
 

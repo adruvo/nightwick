@@ -255,7 +255,7 @@ static func icon(ci: CanvasItem, name: String, at: Vector2, size: float, color: 
 			ci.draw_arc(at, 7.5 * s, 0.0, TAU, 20, color, 2.6 * s, true)
 			ci.draw_circle(at, 2.4 * s, color)
 		_:
-			ci.draw_circle(at, 8.0 * s, color)
+			NightIcons.draw(ci, name, at, s, color)
 
 
 ## Icon name for a tower type.

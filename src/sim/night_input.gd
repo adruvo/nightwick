@@ -10,3 +10,5 @@ var cursor_active: bool = false
 var flare: bool = false
 ## Pressed this tick: push the nightmares back.
 var pulse: bool = false
+## Pressed this tick: every post walks to the side the pointer shows.
+var march: bool = false

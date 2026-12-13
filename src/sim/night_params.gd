@@ -48,6 +48,50 @@ var ember_draft: float = 22.0
 var auto_collect: bool = false
 var ember_mult: float = 1.0
 var horde_mult: float = 1.0
+## Place of the journey, see Places. NONE is flat open ground.
+var place: int = Places.NONE
+## The last night of this place is a fight with the Shroudmoth.
+var boss: bool = false
+## Share of its health the moth has already lost on earlier nights.
+var boss_wounds: float = 0.0
+
+## Seconds the eyes are open before the horde turns.
+var front_warn: float = 4.0
+## A march moves every post at once: oil it costs and seconds the posts need to set up.
+var march_oil: float = 10.0
+var march_setup: float = 0.8
+
+## Oath of the flame: the aimed cone itself burns, kills in it give oil back, the light
+## stays for a while where it pointed, and letting go throws a burst.
+var cone_burn: float = 0.0
+var cone_oil: float = 0.0
+var afterglow: float = 0.0
+var flashover: float = 0.0
+## Oath of the march: posts that just moved fire faster, sparks jump on, slowed nightmares
+## break easier, posts carry a light of their own (share of their reach).
+var march_haste: float = 0.0
+var spark_jumps: int = 0
+var brittle: float = 0.0
+var own_light: float = 0.0
+## Oath of ash: flying embers burn what they pass, lying embers burn what steps on them,
+## embers feed the flame, and every so many embers throw a small backdraft.
+var ember_burn: float = 0.0
+var ember_trap: float = 0.0
+var ember_heal: float = 0.0
+var ember_burst: int = 0
+
+## Set by NightModifiers.
+var modifier: String = ""
+var wind_turn: float = 0.0
+var skitter_mult: float = 1.0
+var gloom_mult: float = 1.0
+var gloom_always: bool = false
+var gloom_burn_mult: float = 1.0
+## Share of the stream that comes from a second side, below 0 for the usual one.
+var flank_share: float = -1.0
+var enemy_hp_mult: float = 1.0
+## Posts stay where they were raised.
+var rooted: bool = false
 
 
 ## Applies one tree effect. Unknown keys are ignored and reported as false.
@@ -96,8 +140,43 @@ func apply(key: String, value: float) -> bool:
 			ember_mult *= value
 		"horde_mult":
 			horde_mult *= value
-		"dawn":
-			pass
+		_:
+			return _apply_behaviour(key, value)
+	return true
+
+
+## Effects that change how something works instead of how much.
+func _apply_behaviour(key: String, value: float) -> bool:
+	match key:
+		"front_warn_add":
+			front_warn += value
+		"march_free":
+			march_oil = 0.0
+			march_setup = value
+		"cone_burn":
+			cone_burn = value
+		"cone_oil":
+			cone_oil = value
+		"afterglow":
+			afterglow = value
+		"flashover":
+			flashover = value
+		"march_haste":
+			march_haste = value
+		"spark_jumps":
+			spark_jumps = int(value)
+		"brittle":
+			brittle = value
+		"own_light":
+			own_light = value
+		"ember_burn":
+			ember_burn = value
+		"ember_trap":
+			ember_trap = value
+		"ember_heal":
+			ember_heal = value
+		"ember_burst":
+			ember_burst = int(value)
 		_:
 			return false
 	return true
@@ -126,9 +205,13 @@ static func wind_at(night_depth: int) -> float:
 
 
 func hp_scale() -> float:
-	return 1.0 + 0.12 * float(depth)
+	var deep: float = float(depth)
+	return (1.0 + 0.12 * deep + 0.022 * deep * deep) * enemy_hp_mult
 
 
-## Ember value multiplier: tree nodes and deeper nights pay more.
+## Ember value multiplier: tree nodes and deeper nights pay more, and in a bigger horde
+## each nightmare carries a little less.
 func ember_scale() -> float:
-	return ember_mult * (1.0 + 0.1 * float(depth))
+	return (
+		ember_mult * (1.0 + 0.06 * float(depth)) * pow(maxf(horde_mult * light_lure(), 1.0), -0.45)
+	)

@@ -7,6 +7,15 @@ const LIFETIME: float = 9.0
 const FLY_SPEED: float = 520.0
 const FLY_ACCEL: float = 900.0
 const COLLECT_DISTANCE: float = 20.0
+## Reach of an ember that burns: in flight and lying on the ground.
+const BURN_REACH: float = 22.0
+## One flying ember burns so many nightmares at once, else a packed lane melts by itself.
+const BURN_LIMIT: int = 1
+const TRAP_REACH: float = 26.0
+## A lying ember burns only every so many ticks and loses life by it.
+const TRAP_TICKS: int = 10
+const TRAP_WEAR: float = 0.6
+const BURST_REACH: float = 0.75
 const AUTO_DELAY: float = 0.3
 const MAX_EMBERS: int = 1200
 
@@ -25,6 +34,10 @@ var expired: int = 0
 var ev_collected: float = 0.0
 ## Embers that started flying in the last step.
 var ev_lifted: int = 0
+## The embers that arrived threw a small backdraft.
+var ev_burst: bool = false
+## Embers that reached the lantern since the last burst.
+var arrived: int = 0
 
 var _capacity: int = 0
 
@@ -52,7 +65,14 @@ func drop(at_x: float, at_y: float, amount: float) -> void:
 func step(sim: NightSim, input: NightInput) -> void:
 	ev_collected = 0.0
 	ev_lifted = 0
+	ev_burst = false
 	var dt: float = sim.dt
+	# Grows slower than the posts, or the late ash build would not need any.
+	var burn: float = sim.params.ember_burn * sqrt(sim.params.damage_mult) * dt * 60.0
+	var trap: float = sim.params.ember_trap * sim.params.damage_mult
+	var came: int = arrived
+	if burn > 0.0 or trap > 0.0:
+		sim.grid.build(sim)
 	var reach: float = sim.params.collect_radius
 	var reach_squared: float = reach * reach
 	var auto: bool = sim.params.auto_collect
@@ -69,6 +89,8 @@ func step(sim: NightSim, input: NightInput) -> void:
 		if flying > 0.0:
 			flying += dt
 			flight[index] = flying
+			if burn > 0.0:
+				sim.grid.damage_near(sim, ember_x, ember_y, BURN_REACH, burn, BURN_LIMIT)
 			var advance: float = (FLY_SPEED + FLY_ACCEL * flying) * dt
 			if distance <= advance + COLLECT_DISTANCE:
 				gone = true
@@ -89,9 +111,25 @@ func step(sim: NightSim, input: NightInput) -> void:
 		elif sim.is_point_lit(ember_x, ember_y):
 			x[index] = ember_x - ember_x / distance * draft
 			y[index] = ember_y - ember_y / distance * draft
+		if trap > 0.0 and not gone and flying <= 0.0 and (index + sim.ticks) % TRAP_TICKS == 0:
+			if sim.grid.damage_near(sim, ember_x, ember_y, TRAP_REACH, trap) > 0:
+				age[index] += TRAP_WEAR
 		if gone:
 			_remove(index)
 		index -= 1
+	_feed(sim, arrived - came)
+
+
+## What embers do on arrival besides being counted.
+func _feed(sim: NightSim, number: int) -> void:
+	if number <= 0:
+		return
+	if sim.params.ember_heal > 0.0:
+		sim.flame = minf(sim.flame + sim.params.ember_heal * float(number), sim.params.flame_max)
+	if sim.params.ember_burst > 0 and arrived >= sim.params.ember_burst:
+		arrived = 0
+		ev_burst = true
+		sim.throw_back(sim.light * BURST_REACH, sim.params.pulse_damage)
 
 
 ## Night over: everything still on the ground or in the air goes to the lantern.
@@ -115,6 +153,7 @@ func _lift(index: int) -> void:
 func _collect(index: int) -> void:
 	bank += value[index]
 	ev_collected += value[index]
+	arrived += 1
 
 
 func _remove(index: int) -> void:

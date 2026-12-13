@@ -5,6 +5,7 @@ extends Control
 ## Hover or focus chooses a node, pressing the chosen node lights it.
 
 signal night_requested
+signal map_requested
 signal bought(id: String)
 
 const UNIT: float = 118.0
@@ -25,6 +26,10 @@ var _description: Label
 var _state: Label
 var _purse: Label
 var _begin: Button
+var _map: Button
+var _clear: Button
+var _oath: Label
+var _place: Label
 var _unit: float = UNIT
 var _icon: Control
 
@@ -58,6 +63,13 @@ func _ready() -> void:
 	title.text = "TREE_TITLE"
 	title.position = Vector2(48.0, 28.0)
 	add_child(title)
+	_place = Label.new()
+	_place.theme_type_variation = &"DimLabel"
+	_place.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_place.position = Vector2(50.0, 106.0)
+	_place.size = Vector2(430.0, 0.0)
+	_place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_place)
 	_build_card()
 	_layout()
 	refresh()
@@ -122,10 +134,31 @@ func refresh() -> void:
 		_buttons[id].look = _look(id)
 		_buttons[id].queue_redraw()
 	_purse.text = str(progress.embers)
-	var key: String = "TREE_BEGIN_LAST" if progress.is_last_night() else "TREE_BEGIN"
+	var direct_last: bool = progress.is_last_night() and not progress.needs_choice()
+	var key: String = "TREE_BEGIN_LAST" if direct_last else "TREE_BEGIN"
 	_begin.text = tr(key).format({"n": progress.night_number()})
+	_place.text = _place_line()
+	_clear.disabled = progress.owned_count() <= 1
 	_graph.queue_redraw()
 	_refresh_card()
+
+
+## Where the player stands and how far the dawn is.
+func _place_line() -> String:
+	var where: String = tr(Places.NAME_KEYS[progress.place])
+	if progress.dawn_reached:
+		return "%s\n%s" % [where, tr("MAP_DAWN_SEEN")]
+	if progress.is_last_night():
+		return "%s\n%s" % [where, tr("MAP_LAST_OPEN")]
+	return "%s\n%s" % [where, tr("MAP_NIGHTS_LEFT").format({"n": progress.nights_to_dawn()})]
+
+
+func map_button() -> Button:
+	return _map
+
+
+func clear_button() -> Button:
+	return _clear
 
 
 func begin_button() -> Button:
@@ -162,11 +195,11 @@ static func lantern_anchor(view_size: Vector2) -> Vector2:
 
 
 static func _unit_for(area: Vector2) -> float:
-	return minf(UNIT, minf((area.x - 120.0) / 8.0, (area.y - 170.0) / 7.2))
+	return minf(UNIT, minf((area.x - 110.0) / 10.6, (area.y - 190.0) / 7.7))
 
 
 static func _origin_for(area: Vector2) -> Vector2:
-	return area * 0.5 + Vector2(-0.52, 0.15) * _unit_for(area) + Vector2(0.0, 6.0)
+	return area * 0.5 + Vector2(-0.42, 0.0) * _unit_for(area) + Vector2(0.0, 16.0)
 
 
 func _layout() -> void:
@@ -177,6 +210,7 @@ func _layout() -> void:
 	var origin: Vector2 = _origin_for(area)
 	for id: String in _buttons:
 		var button: TreeNodeButton = _buttons[id]
+		button.resize_to(clampf(_unit * 0.68, 40.0, TreeNodeButton.DIAMETER))
 		button.position = origin + SkillTree.position(id) * _unit - button.size * 0.5
 	_graph.queue_redraw()
 
@@ -238,10 +272,15 @@ func _build_card() -> void:
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(_name)
+	_oath = Label.new()
+	_oath.theme_type_variation = &"SectionLabel"
+	_oath.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_oath.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(_oath)
 	_description = Label.new()
 	_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_description.custom_minimum_size = Vector2(0.0, 130.0)
+	_description.custom_minimum_size = Vector2(0.0, 110.0)
 	column.add_child(_description)
 	_state = Label.new()
 	_state.theme_type_variation = &"AccentLabel"
@@ -252,6 +291,15 @@ func _build_card() -> void:
 	var space: Control = Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(space)
+	var tools: HBoxContainer = HBoxContainer.new()
+	tools.add_theme_constant_override("separation", 12)
+	column.add_child(tools)
+	_map = _tool("Map", "TREE_MAP")
+	_map.pressed.connect(map_requested.emit)
+	tools.add_child(_map)
+	_clear = _tool("ClearAll", "TREE_CLEAR")
+	_clear.pressed.connect(_ask_clear)
+	tools.add_child(_clear)
 	_begin = Button.new()
 	_begin.name = "Begin"
 	_begin.theme_type_variation = &"PrimaryButton"
@@ -265,16 +313,76 @@ func _build_card() -> void:
 	column.add_child(hints)
 
 
+func _tool(button_name: String, key: String) -> Button:
+	var button: Button = Button.new()
+	button.name = button_name
+	button.theme_type_variation = &"SmallButton"
+	button.text = key
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.custom_minimum_size = Vector2(0.0, 64.0)
+	button.clip_text = true
+	return button
+
+
+## Asks before a node and everything on it goes out. Every ember comes back.
+func ask_unlight(id: String) -> void:
+	var branch: PackedStringArray = progress.lit_above(id)
+	if branch.is_empty():
+		return
+	var back: int = 0
+	for other: String in branch:
+		back += SkillTree.cost(other)
+	var text: String = tr("TREE_UNLIGHT_TEXT").format({"n": branch.size(), "cost": back})
+	_ask(tr("TREE_UNLIGHT_TITLE"), text, _on_unlight.bind(id))
+
+
+func _ask_clear() -> void:
+	var back: int = 0
+	for id: String in progress.owned:
+		back += SkillTree.cost(id)
+	_ask(tr("TREE_CLEAR_TITLE"), tr("TREE_CLEAR_TEXT").format({"cost": back}), _on_clear)
+
+
+func _ask(title: String, text: String, answer: Callable) -> void:
+	var dialog: ConfirmDialog = ConfirmDialog.create(title, text, "TREE_UNLIGHT_CONFIRM")
+	dialog.finished.connect(answer)
+	UiOverlay.open(self, dialog, get_parent())
+
+
+func _on_unlight(confirmed: bool, id: String) -> void:
+	if confirmed:
+		progress.unlight(id)
+		_after_unlight(id)
+
+
+func _on_clear(confirmed: bool) -> void:
+	if confirmed:
+		progress.unlight_all()
+		_after_unlight(SkillTree.ROOT)
+
+
+func _after_unlight(id: String) -> void:
+	Audio.play_sfx(&"dark")
+	refresh()
+	bought.emit(id)
+
+
 func _refresh_card() -> void:
 	if _chosen.is_empty():
 		return
 	_name.text = SkillTree.name_key(_chosen)
 	_description.text = SkillTree.desc_key(_chosen)
+	var oath: String = SkillTree.oath(_chosen)
+	_oath.visible = not oath.is_empty()
+	if _oath.visible:
+		_oath.text = "OATH_" + oath.to_upper()
+		_oath.modulate = TreeNodeButton.OATH_COLORS[oath]
 	var cost: Dictionary = {"cost": SkillTree.cost(_chosen)}
 	var color: Color = Palette.ACCENT
 	match progress.check_buy(_chosen, full_game):
 		Progress.BuyCheck.OWNED:
-			_state.text = tr("TREE_STATE_LIT")
+			var root: bool = _chosen == SkillTree.ROOT
+			_state.text = tr("TREE_STATE_LIT" if root else "TREE_STATE_LIT_BACK").format(cost)
 		Progress.BuyCheck.OK:
 			_state.text = tr("TREE_STATE_OPEN").format(cost)
 			color = Palette.ACCENT_BRIGHT
@@ -284,6 +392,13 @@ func _refresh_card() -> void:
 		Progress.BuyCheck.FULL_GAME_ONLY:
 			_state.text = tr("TREE_STATE_FULL")
 			color = Palette.NIGHT
+		Progress.BuyCheck.OTHER_OATH:
+			var sworn: String = tr("OATH_" + progress.oath().to_upper())
+			_state.text = tr("TREE_STATE_OATH").format({"name": sworn})
+			color = Palette.TEXT_DIM
+		Progress.BuyCheck.NEEDS_DAWN:
+			_state.text = tr("TREE_STATE_DAWN")
+			color = Palette.TEXT_DIM
 		_:
 			_state.text = tr("TREE_STATE_LOCKED").format(cost)
 			color = Palette.TEXT_DIM
@@ -326,6 +441,9 @@ func _on_node_pressed(id: String) -> void:
 		choose(id)
 		return
 	if _touch and Time.get_ticks_msec() - _chosen_msec < TAP_SHOW_MSEC:
+		return
+	if progress.has_node(id):
+		ask_unlight(id)
 		return
 	buy(id)
 

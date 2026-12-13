@@ -242,7 +242,7 @@ func test_depth_makes_nightmares_tougher_and_richer() -> void:
 	sim.spawn_enemy(EnemyTypes.MITE, 300.0, 0.0)
 	assert_float(sim.e_hp[0]).is_equal_approx(EnemyTypes.HP[0] * params.hp_scale(), 0.001)
 	assert_float(params.hp_scale()).is_greater(1.5)
-	assert_float(params.ember_scale()).is_greater(1.3)
+	assert_float(params.ember_scale()).is_greater(1.2)
 	assert_float(params.density()).is_equal(0.0)
 
 

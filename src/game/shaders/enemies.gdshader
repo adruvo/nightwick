@@ -1,12 +1,18 @@
 shader_type canvas_item;
 // Nightmares: dark bodies with cold glowing eyes. One quad per nightmare from a MultiMesh.
-// INSTANCE_CUSTOM: x = type, y = seed, z = hit flash, w = slowed.
+// INSTANCE_CUSTOM: x = type, y = seed, z = hit flash, w = slowed
+// (for the moth: how much of its shroud is left).
 
 uniform vec2 origin = vec2(960.0, 540.0);
 uniform float zoom = 1.4;
 uniform float light = 165.0;
-// Reach of the light per direction as a share of light, 32 directions from east.
-uniform float shape[32];
+// Reach of the light per direction as a share of light, 64 directions from east.
+uniform float shape[64];
+// Kindled stones: x, y, radius, strength.
+uniform vec4 lamps[4];
+uniform int lamp_count = 0;
+// How hard a hit lights a body up, lower while flashes are off.
+uniform float hit_light = 0.85;
 uniform float time = 0.0;
 uniform float dawn = 0.0;
 uniform float far_fade = 780.0;
@@ -19,12 +25,12 @@ varying float v_slow;
 varying float v_lit;
 varying float v_far;
 
-const float SIZES[5] = float[5](46.0, 64.0, 78.0, 128.0, 96.0);
+const float SIZES[6] = float[6](46.0, 64.0, 78.0, 128.0, 96.0, 250.0);
 
 float light_towards(vec2 world) {
-	float at = fract(atan(world.y, world.x) / 6.2831853 + 1.0) * 32.0;
-	int first = int(at) % 32;
-	return light * mix(shape[first], shape[(first + 1) % 32], fract(at));
+	float at = fract(atan(world.y, world.x) / 6.2831853 + 1.0) * 64.0;
+	int first = int(at) % 64;
+	return light * mix(shape[first], shape[(first + 1) % 64], fract(at));
 }
 
 void vertex() {
@@ -60,6 +66,10 @@ void vertex() {
 		float rock = 0.16 * sin(beat * 1.9);
 		local = mat2(vec2(cos(rock), sin(rock)), vec2(-sin(rock), cos(rock))) * local;
 		local.x += 3.0 * abs(cos(beat * 1.9));
+	} else if (type == 5) {
+		// Moth: beats its wings, heavy while wrapped, frantic when bare.
+		float wing = sin(beat * mix(9.0, 3.0, v_slow));
+		local.y *= 0.86 + 0.14 * wing;
 	} else {
 		// Gloom: hovers, opening and closing like a jellyfish.
 		local *= 1.0 + 0.1 * sin(beat * 2.1);
@@ -67,6 +77,13 @@ void vertex() {
 	VERTEX = forward * local.x + side * local.y;
 	float reach = light_towards(world);
 	v_lit = 1.0 - smoothstep(reach - 30.0, reach + 26.0, dist);
+	for (int i = 0; i < lamp_count; i++) {
+		float away = length(world - lamps[i].xy);
+		v_lit = max(v_lit, (1.0 - smoothstep(lamps[i].z - 20.0, lamps[i].z, away)) * lamps[i].w);
+	}
+	if (type == 5) {
+		v_lit = 1.0 - v_slow;
+	}
 	v_far = 1.0 - smoothstep(far_fade - 140.0, far_fade, dist);
 }
 
@@ -155,6 +172,27 @@ void fragment() {
 		float lid = length(vec2((p.x - 0.22) * 2.4, p.y * 1.1));
 		eyes = (1.0 - smoothstep(0.1, 0.2, lid)) * smoothstep(0.012, 0.04, abs(p.y));
 		eye_color = vec3(1.0, 0.95, 0.85);
+	} else if (type == 5) {
+		// Shroudmoth: four wings with staring eye spots, a furred body, feathered horns.
+		float edge_wave = 0.035 * sin(p.x * 19.0 + beat) + 0.02 * sin(p.x * 41.0);
+		vec2 fore = half_p - vec2(0.1, 0.1);
+		float turn = atan(fore.y, fore.x);
+		float span = length(fore) - (0.5 + 0.28 * sin(turn * 2.0 + 0.5)) - edge_wave;
+		float upper = max(span, 0.05 - fore.y);
+		vec2 hind = half_p - vec2(-0.2, 0.06);
+		float lower = length(hind * vec2(0.82, 1.12) - vec2(-0.14, 0.24)) - 0.33 - edge_wave;
+		body = smin(upper, lower, 0.05);
+		body = smin(body, limb(p, vec2(0.34, 0.0), vec2(-0.52, 0.0), 0.15), 0.04);
+		body = min(body, limb(half_p, vec2(0.36, 0.05), vec2(0.8, 0.34), 0.05));
+		eyes = eye(half_p, vec2(0.36, 0.09), 0.07);
+		float spot = length(half_p - vec2(0.16, 0.5));
+		eyes = max(eyes, exp(-pow((spot - 0.13) / 0.03, 2.0)) * 0.8);
+		eyes = max(eyes, 1.0 - smoothstep(0.02, 0.06, spot));
+		float spot_low = length(half_p - vec2(-0.36, 0.36));
+		eyes = max(eyes, exp(-pow((spot_low - 0.09) / 0.025, 2.0)) * 0.6);
+		// Violet while it is wrapped, burning amber once the flare has stripped it.
+		eye_color = mix(vec3(1.0, 0.62, 0.2), vec3(0.6, 0.5, 1.0), smoothstep(0.0, 0.35, v_slow));
+		blink = 1.0;
 	} else {
 		// Gloom: a hollow mouth in a crown of long arms that slowly turns.
 		float d = length(p);
@@ -177,16 +215,30 @@ void fragment() {
 	float volume = smoothstep(-0.34, 0.0, body);
 	vec3 moonlit = mix(vec3(0.07, 0.06, 0.15), vec3(0.2, 0.19, 0.4), volume * volume);
 	vec3 flesh = mix(moonlit, vec3(0.09, 0.07, 0.19), v_lit * 0.8);
-	flesh = mix(flesh, vec3(0.3, 0.45, 0.75), v_slow * 0.22);
+	flesh = mix(flesh, vec3(0.3, 0.45, 0.75), type == 5 ? 0.0 : v_slow * 0.22);
 	vec3 color = flesh;
 	color = mix(color, rim_color, (1.0 - smoothstep(-0.1, 0.0, body)) * facing * v_lit * 0.85);
 	color += eye_color * outline * mix(0.3, 0.2, v_lit);
-	color = mix(color, vec3(1.0, 0.95, 0.85), clamp(v_hit, 0.0, 1.0) * 0.85);
+	color = mix(color, vec3(1.0, 0.95, 0.85), clamp(v_hit, 0.0, 1.0) * hit_light * (type == 5 ? 0.35 : 1.0));
+	if (type == 5) {
+		// Veins and dust on the wings, so the great shape is not flat.
+		float vein = smoothstep(0.82, 1.0, abs(sin(atan(half_p.y - 0.05, half_p.x - 0.1) * 11.0)));
+		color += eye_color * vein * solid * 0.09;
+		color = mix(color, vec3(0.5, 0.26, 0.12), (1.0 - v_slow) * solid * 0.4);
+	}
 	float glow = clamp(eyes * blink * 1.6, 0.0, 1.0);
 	color = mix(color, eye_color * 1.35, glow);
 	// Bodies are solid in the light and let a little mist through in the dark.
 	float body_alpha = solid * mix(0.88, 1.0, v_lit);
 	float alpha = max(body_alpha, glow) * v_far;
+	if (type == 5) {
+		// The shroud: rags of dust that hang over the wings and thin out as it burns.
+		float rag = sin(p.x * 7.0 + beat * 1.1 + sin(p.y * 5.0 - beat * 0.7) * 1.6);
+		rag = rag * 0.5 + 0.5 * sin(length(p) * 13.0 - beat * 1.6);
+		float veil = smoothstep(0.98, 0.35, length(p)) * smoothstep(-0.5, 0.7, rag) * v_slow;
+		color = mix(color, vec3(0.2, 0.17, 0.4) + 0.14 * rag, veil * 0.72);
+		alpha = max(alpha, veil * 0.8);
+	}
 	// Dawn burns them away from the edges.
 	float burn = smoothstep(dawn * 1.3 - 0.3, dawn * 1.3, 0.25 + 0.75 * fract(v_seed * 13.0));
 	alpha *= mix(1.0, burn, step(0.001, dawn));
