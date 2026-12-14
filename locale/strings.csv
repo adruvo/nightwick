@@ -247,8 +247,10 @@ UNLOCK_BUY,Unlock the full game,Odomknúť plnú hru
 DAWN_TITLE_0,First Dawn,Prvý úsvit
 DAWN_TITLE_1,Dawn on the Water,Úsvit na vode
 DAWN_TITLE_2,Dawn over the Gorge,Úsvit nad roklinou
+DAWN_TITLE_3,Dawn in the Stubble,Úsvit na strnisku
+DAWN_TITLE_4,Dawn under the Ice,Úsvit pod ľadom
 DAWN_ROAD_TEXT,The road leads on. Your tree and your embers come with you.,Cesta vedie ďalej. Strom aj uhlíky idú s tebou.
-DAWN_LAST_TEXT,"This is as far as the road goes for now. The nights here keep getting deeper, and every place can be walked again.",Ďalej cesta zatiaľ nevedie. Noci sú tu stále hlbšie a na každé miesto sa dá vrátiť.
+DAWN_LAST_TEXT,"This is as far as the road goes for now. Every place can be walked again, and its deep night has no end.",Ďalej cesta zatiaľ nevedie. Na každé miesto sa dá vrátiť a jeho hlboká noc nemá koniec.
 TWIST_TITLE,The dark has changed,Tma sa zmenila
 TWIST_TEXT,The same night never comes twice. Choose how this one will be.,"Tá istá noc nepríde dvakrát. Vyber, aká bude táto."
 TWIST_REWARD,{n} % more embers,O {n} % viac uhlíkov
@@ -318,7 +320,7 @@ NODE_MARCH_JUMP_DESC,Sparks leap on to four more nightmares.,Iskry preskočia na
 NODE_MARCH_BRITTLE,Cracked Bell,Puknutý zvon
 NODE_MARCH_BRITTLE_DESC,Nightmares slowed by a bell take three times the damage.,Mory spomalené zvonom dostanú trojnásobný zásah.
 NODE_MARCH_LIGHT,Own Light,Vlastné svetlo
-NODE_MARCH_LIGHT_DESC,Posts carry a light of their own and fight in the dark too.,Stĺpy nesú vlastné svetlo a bojujú aj v tme.
+NODE_MARCH_LIGHT_DESC,"Posts carry a light of their own, fight in the dark too and hit 20 percent harder.","Stĺpy nesú vlastné svetlo, bojujú aj v tme a udierajú o 20 percent silnejšie."
 NODE_OATH_ASH,Burning Embers,Páliace uhlíky
 NODE_OATH_ASH_DESC,Embers flying to the lantern burn what they pass.,"Uhlíky letiace k lampášu pália, čo minú."
 NODE_ASH_TRAP,Ember Traps,Uhlíkové pasce
@@ -327,3 +329,69 @@ NODE_ASH_FEED,Ash Feeds the Flame,Popol živí plameň
 NODE_ASH_FEED_DESC,Every ember that arrives heals the flame a little.,"Každý uhlík, ktorý priletí, trochu zahojí plameň."
 NODE_ASH_BURST,Ember Storm,Uhlíková búrka
 NODE_ASH_BURST_DESC,Every 120 embers throw a small backdraft by themselves.,Každých 120 uhlíkov samo vyvolá malú tlakovú vlnu.
+ENEMY_SHADE,Shade,Tieň
+ENEMY_SNUFFER,Snuffer,Zhášač
+ENEMY_GLEANER,Gleaner,Paberkár
+ENEMY_STAG,Hollow Stag,Dutý jeleň
+TOWER_LENS,Burning Glass,Zápalné sklo
+TOWER_LENS_DESC,One heavy ray at the toughest nightmare. In the flare it gathers light and fires three times as often.,Jeden silný lúč do najodolnejšej mory. V plameni zbiera svetlo a strieľa trikrát častejšie.
+TOWER_HORN,Storm Horn,Búrkový roh
+TOWER_HORN_DESC,"Its blow throws everything near it back into the dark, and off loose planks.","Jeho závan odhodí všetko nablízku späť do tmy, aj z uvoľnených dosák."
+PLACE_MILL,The Turning Mill,Otáčavý mlyn
+PLACE_MILL_RULE,The sails throw two long shadows that turn around the lantern. Posts in them sleep and the horde walks in them. A backdraft sends the sails the other way.,"Krídla mlyna vrhajú dva dlhé tiene, ktoré krúžia okolo lampáša. Stĺpy v nich spia a horda v nich kráča. Tlaková vlna otočí krídla na druhú stranu."
+PLACE_MILL_DAWN,The sails stand still. Over the stubble the sun comes up as red as the last coal.,Krídla zastanú. Nad strniskom vychádza slnko červené ako posledný uhlík.
+PLACE_ICE,The Thin Ice,Tenký ľad
+PLACE_ICE_RULE,"The ice carries a post only for a while. It cracks, then the post sinks and sleeps until you move it. Keep walking.","Ľad unesie stĺp len chvíľu. Najprv praskne, potom sa stĺp prepadne a spí, kým ho nepresunieš. Nezastavuj sa."
+PLACE_ICE_DAWN,The stag lies down and something warm glows between its ribs. The ice sings and lets the morning through.,Jeleň si ľahne a medzi rebrami mu hreje niečo teplé. Ľad spieva a prepúšťa ráno.
+TUTORIAL_MILL,The horde walks in the shadow of the sails. Keep the posts beside it and use the backdraft to turn it around,Horda ide v tieni krídel. Drž stĺpy vedľa neho a tlakovou vlnou ho otoč späť
+TUTORIAL_ICE,The ice cracks under a post that stands too long. March before it sinks,"Pod stĺpom, ktorý stojí pridlho, praská ľad. Presuň ho, kým sa neprepadne"
+TUTORIAL_SINKS,The ice is cracking. Move the post to a fresh spot,Ľad praská. Presuň stĺp na nové miesto
+TUTORIAL_SNUFFED,A snuffer put the post out. Move it a little and it burns again,Zhášač zhasol stĺp. Presuň ho o kúsok a znova sa rozhorí
+TUTORIAL_STAG,"It is hollow, nothing can hurt it. Wait until it stands and lowers its head","Je dutý a nič mu neublíži. Počkaj, kým zastane a skloní hlavu"
+TUTORIAL_STAG_TOUCH,"It is hollow, nothing can hurt it. Wait until it stands and lowers its head","Je dutý a nič mu neublíži. Počkaj, kým zastane a skloní hlavu"
+TUTORIAL_STAG_NOW,Now! Point at it and hold {key}: fill it with light before it reaches the flame,"Teraz! Zamier na jeleňa a drž {key}: naplň ho svetlom, kým nedobehne k plameňu"
+TUTORIAL_STAG_NOW_TOUCH,Now! Tap it and hold the flame button: fill it with light before it reaches the flame,"Teraz! Ťukni na jeleňa a drž tlačidlo plameňa: naplň ho svetlom, kým nedobehne k plameňu"
+TUTORIAL_STAG_FULL,There is light in it: now it can be hit. March after it with {key},Je v ňom svetlo a dá sa zasiahnuť. Presuň za ním stĺpy cez {key}
+TUTORIAL_STAG_FULL_TOUCH,There is light in it: now it can be hit. March the posts after it,Je v ňom svetlo a dá sa zasiahnuť. Presuň za ním stĺpy
+NIGHT_STAG_FULL,Filled with light!,Naplnený svetlom!
+NIGHT_STAG_STOLE,It stole your light!,Ukradol ti svetlo!
+NIGHT_REKINDLED,The flame came back!,Plameň sa vrátil!
+NIGHT_DEEP,Deep night,Hlboká noc
+NIGHT_DEEP_TIME,"Held {time}, depth {n}","Vydržané {time}, hĺbka {n}"
+TWIST_DEEP_DESC,A night without a morning. It gets deeper until the flame dies. How long can you hold?,"Noc bez rána. Prehlbuje sa, kým plameň nezhasne. Ako dlho vydržíš?"
+TWIST_DEEP_REWARD,The best list,Rebríček
+TWIST_DEEP_BEST,Longest here: {time},Najdlhšie tu: {time}
+SUMMARY_DEEP,The deep night took the flame,Hlboká noc zhasla plameň
+SUMMARY_DEEP_TEXT,"It had reached depth {n}. No lantern holds a night without a morning forever.","Dosiahla hĺbku {n}. Noc bez rána neprehorí žiadny lampáš."
+SUMMARY_DEEP_LIST,Longest nights in this place,Najdlhšie noci na tomto mieste
+TREE_STATE_DAWNS,Opens after {n} dawns.,"Otvorí sa, keď uvidíš úsvity: {n}."
+NODE_GLASS_3,Thick Glass,Hrubé sklo
+NODE_GLASS_3_DESC,The flame survives fourteen more bites.,Plameň vydrží o štrnásť uhryznutí viac.
+NODE_SECOND_WIND,Second Wind,Druhý dych
+NODE_SECOND_WIND_DESC,"Once a night the flame comes back when it dies, half full, and throws the horde away.",Raz za noc sa zhasnutý plameň vráti napoly plný a odhodí hordu.
+NODE_FLAME_4,White Wick,Biely knôt
+NODE_FLAME_4_DESC,The light reaches further once more.,Svetlo dosiahne ešte ďalej.
+NODE_PULSE_LIGHT,Afterlight,Dosvit
+NODE_PULSE_LIGHT_DESC,A backdraft leaves the light a quarter wider for three seconds.,Po tlakovej vlne je svetlo tri sekundy o štvrtinu širšie.
+NODE_FLARE_SLOW,Heavy Light,Ťažké svetlo
+NODE_FLARE_SLOW_DESC,Nightmares in the flare walk at half speed.,Mory v plameni kráčajú polovičnou rýchlosťou.
+NODE_EMBER_OIL,Pressed Embers,Lisované uhlíky
+NODE_EMBER_OIL_DESC,Every ember that reaches the lantern brings a little oil.,"Každý uhlík, ktorý doletí k lampášu, prinesie trochu oleja."
+NODE_EMBER_4,White Embers,Biele uhlíky
+NODE_EMBER_4_DESC,Embers are worth 30 percent more.,Uhlíky majú o 30 percent vyššiu hodnotu.
+NODE_HORN,Storm Horn,Búrkový roh
+NODE_HORN_DESC,A new post: its blow throws everything near it back into the dark.,Nový stĺp: jeho závan odhodí všetko nablízku späť do tmy.
+NODE_HORN_SLOW,Long Note,Dlhý tón
+NODE_HORN_SLOW_DESC,What the horn throws back stays slow for three seconds.,"Čo roh odhodí, zostane tri sekundy spomalené."
+NODE_WAKE,Burning Tracks,Horiace stopy
+NODE_WAKE_DESC,A post that walks away leaves fire burning where it stood.,"Stĺp, ktorý odíde, nechá na svojom mieste horieť oheň."
+NODE_STRIKE,Running Start,Rozbeh
+NODE_STRIKE_DESC,For five seconds after a walk a post hits 60 percent harder.,Päť sekúnd po presune udiera stĺp o 60 percent silnejšie.
+NODE_LENS,Burning Glass,Zápalné sklo
+NODE_LENS_DESC,A new post: one heavy ray at the toughest nightmare. Hold the flare on it and it fires three times as often.,Nový stĺp: jeden silný lúč do najodolnejšej mory. Drž naň plameň a strieľa trikrát častejšie.
+NODE_LENS_LINE,Clear Glass,Číre sklo
+NODE_LENS_LINE_DESC,The ray of the burning glass goes through everything in its way.,"Lúč zápalného skla prejde všetkým, čo mu stojí v ceste."
+NODE_CINDER,Live Cinders,Živý popol
+NODE_CINDER_DESC,Mortar shells leave the ground burning for three seconds.,Po výbuchu mažiara horí zem ešte tri sekundy.
+NODE_DMG_3,White Heat,Biely žiar
+NODE_DMG_3_DESC,Posts hit 35 percent harder.,Stĺpy udierajú o 35 percent silnejšie.

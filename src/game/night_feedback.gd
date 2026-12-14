@@ -2,6 +2,9 @@ class_name NightFeedback
 extends RefCounted
 ## Sounds, shake, floating words and toasts for what happened in a step of the night.
 
+## Sound of a post per TowerTypes id.
+const SHOTS: Array[StringName] = [&"shot", &"bell", &"shot", &"shot", &"lens", &"horn"]
+
 var _view: NightView
 var _hud: NightHud
 var _shake: ScreenShake
@@ -37,12 +40,12 @@ func react(sim: NightSim, progress: Progress, was_flaring: bool) -> void:
 		for index: int in range(2, sim.ev_kills.size(), 3):
 			var type: int = int(sim.ev_kills[index])
 			Audio.play_sfx_limited(NightSounds.KILLS[type], 0.05, 0.18)
-			if type == EnemyTypes.HULK or type == EnemyTypes.MOTH:
+			if type == EnemyTypes.HULK or EnemyTypes.IS_BOSS[type] == 1:
 				_shake.add_trauma(0.3)
 				HitStop.trigger(_view.get_tree(), 0.04)
 	if not sim.towers.ev_shots.is_empty():
 		var first: int = sim.towers.ev_shots[0]
-		var sound: StringName = &"bell" if sim.towers.type[first] == TowerTypes.BELL else &"shot"
+		var sound: StringName = SHOTS[sim.towers.type[first]]
 		Audio.play_sfx_limited(sound, 0.07 if sound == &"shot" else 0.5, 0.15)
 	if not sim.towers.ev_blasts.is_empty():
 		Audio.play_sfx_limited(&"blast", 0.08, 0.1)
@@ -84,6 +87,10 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		_shake.add_trauma(0.25)
 	if sim.ev_fallen > 0:
 		_hud.note(_view.tr("NIGHT_FALLEN").format({"n": sim.ev_fallen}))
+	if sim.ev_rekindled:
+		Audio.play_sfx(&"kindle")
+		_shake.add_trauma(0.6)
+		_hud.note(_view.tr("NIGHT_REKINDLED"), true)
 	if sim.boss == null:
 		return
 	if sim.boss.ev_dive:
@@ -91,7 +98,14 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 	if sim.boss.ev_bare:
 		Audio.play_sfx(&"kill_gloom")
 		_shake.add_trauma(0.3)
-		_hud.note(_view.tr("NIGHT_MOTH_BARE"), true)
+		_hud.note(_view.tr(_bare_key(sim.boss)), true)
+
+
+static func _bare_key(boss: NightBoss) -> String:
+	if boss is StagBoss:
+		var stag: StagBoss = boss
+		return "NIGHT_STAG_FULL" if stag.pinned else "NIGHT_STAG_STOLE"
+	return "NIGHT_MOTH_BARE"
 
 
 ## A post that loses the light says so once.

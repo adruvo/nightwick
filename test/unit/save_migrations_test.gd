@@ -57,7 +57,7 @@ func test_v1_becomes_the_first_place_and_pays_the_dawn_node_back() -> void:
 		}
 	}
 	var data: Dictionary = SaveMigrations.migrate(old)
-	assert_int(SaveMigrations.version_of(data)).is_equal(2)
+	assert_int(SaveMigrations.version_of(data)).is_equal(SaveMigrations.CURRENT_VERSION)
 	var progress: Progress = Progress.from_save(data)
 	assert_int(progress.embers).is_equal(50 + SaveMigrations.V1_DAWN_COST)
 	assert_int(progress.owned_count()).is_equal(2)
@@ -90,3 +90,17 @@ func test_the_v2_fixture_loads() -> void:
 	assert_int(progress.place_lost[Places.STONES]).is_equal(1)
 	assert_str(progress.last_modifier).is_equal("tempest")
 	assert_int(progress.towers.size()).is_equal(1)
+	assert_int(progress.deep_nights).is_equal(0)
+	assert_float(progress.place_deep[Places.STONES]).is_equal(0.0)
+
+
+func test_the_v3_fixture_loads() -> void:
+	var text: String = FileAccess.get_file_as_string("res://test/fixtures/saves/v3.json")
+	var parsed: Dictionary = JSON.parse_string(text)
+	var progress: Progress = Progress.from_save(SaveMigrations.migrate(parsed))
+	assert_int(progress.place).is_equal(Places.MILL)
+	assert_int(progress.dawn_count()).is_equal(3)
+	assert_bool(progress.is_open(Places.ICE)).is_false()
+	assert_int(progress.deep_nights).is_equal(2)
+	assert_float(progress.place_deep[Places.STONES]).is_equal_approx(151.25, 0.001)
+	assert_float(progress.towers[0].z).is_equal(float(TowerTypes.LENS))

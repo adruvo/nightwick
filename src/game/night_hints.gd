@@ -43,9 +43,17 @@ func pick(sim: NightSim, progress: Progress, held: bool, aiming: bool) -> String
 func _moth_hint(sim: NightSim) -> Array[StringName]:
 	if sim.boss == null or not sim.boss.is_awake():
 		return []
+	if sim.boss is StagBoss:
+		return _stag_hint(sim.boss)
 	if sim.boss.mood == NightBoss.Mood.BARE:
 		return [&"TUTORIAL_MOTH_BARE", &"march"]
 	return [&"TUTORIAL_MOTH", &"flare"]
+
+
+func _stag_hint(stag: NightBoss) -> Array[StringName]:
+	if stag.mood == NightBoss.Mood.BARE:
+		return [&"TUTORIAL_STAG_FULL", &"march"]
+	return [&"TUTORIAL_STAG_NOW" if stag.wants_flare() else &"TUTORIAL_STAG", &"flare"]
 
 
 ## Hints about posts, the side of the horde and the wind.
@@ -57,11 +65,29 @@ func _post_hint(sim: NightSim, progress: Progress, held: bool) -> String:
 		return "TUTORIAL_PLACE_TOUCH" if touch else "TUTORIAL_PLACE"
 	if sim.towers.slots_free(sim) > 0 and sim.time < 20.0:
 		return "TUTORIAL_SLOT"
+	if sim.terrain.is_ice and _sinks(sim):
+		return "TUTORIAL_SINKS"
+	if _is_snuffed(sim) and sim.kills_by_type[EnemyTypes.SNUFFER] < 3:
+		return "TUTORIAL_SNUFFED"
 	if progress.nights <= 2 and sim.director.front_warning:
 		return "TUTORIAL_TURN"
 	if progress.nights <= 2 and sim.lit_count() >= 2 and sim.towers.side_is_empty(sim):
 		return "TUTORIAL_SIDE"
 	return ""
+
+
+static func _sinks(sim: NightSim) -> bool:
+	for index: int in sim.towers.count:
+		if sim.towers.stood[index] > Places.ICE_CRACKS:
+			return true
+	return false
+
+
+static func _is_snuffed(sim: NightSim) -> bool:
+	for index: int in sim.towers.count:
+		if sim.towers.snuffed[index] > 0.0:
+			return true
+	return false
 
 
 ## Hints that name a lantern control: the text key and the action, or nothing.
@@ -106,6 +132,12 @@ func _place_hint(sim: NightSim, progress: Progress) -> String:
 		Places.BRIDGE:
 			if progress.depth <= 1:
 				return "TUTORIAL_BRIDGE"
+		Places.MILL:
+			if progress.depth <= 1:
+				return "TUTORIAL_MILL"
+		Places.ICE:
+			if progress.depth <= 1:
+				return "TUTORIAL_ICE"
 	return ""
 
 

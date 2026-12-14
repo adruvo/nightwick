@@ -4,14 +4,14 @@ extends GdUnitTestSuite
 var _idle: NightInput = NightInput.new()
 
 
-func _sim(effects: Dictionary[String, float] = {}, boss: bool = false) -> NightSim:
+func _sim(effects: Dictionary[String, float] = {}, boss: int = EnemyTypes.NONE) -> NightSim:
 	var params: NightParams = NightParams.new()
 	params.horde_mult = 0.0
 	params.light_radius = 230.0
 	params.oil_max = 100000.0
 	params.flame_max = 100000.0
 	params.tower_slots = 5
-	params.tower_unlocked = [true, true, true, true]
+	params.tower_unlocked = [true, true, true, true, true, true]
 	params.boss = boss
 	for key: String in effects:
 		assert_bool(params.apply(key, effects[key])).is_true()
@@ -33,7 +33,7 @@ func _raise(sim: NightSim, angles: Array[float]) -> void:
 
 
 func test_the_moth_is_safe_until_the_flare_burns_its_shroud() -> void:
-	var sim: NightSim = _sim({}, true)
+	var sim: NightSim = _sim({}, EnemyTypes.MOTH)
 	_raise(sim, [0.0, 1.2, 2.4, 3.6, 4.8])
 	assert_bool(sim.boss.is_awake()).is_false()
 	while not sim.boss.is_awake():
@@ -61,7 +61,7 @@ func test_the_moth_is_safe_until_the_flare_burns_its_shroud() -> void:
 
 
 func test_the_moth_dives_at_the_flame_and_warns_first() -> void:
-	var sim: NightSim = _sim({}, true)
+	var sim: NightSim = _sim({}, EnemyTypes.MOTH)
 	var warned: bool = false
 	var dived: bool = false
 	for tick: int in 60 * 45:
@@ -78,7 +78,7 @@ func test_the_moth_dives_at_the_flame_and_warns_first() -> void:
 
 
 func test_the_dawn_waits_for_the_moth() -> void:
-	var sim: NightSim = _sim({}, true)
+	var sim: NightSim = _sim({}, EnemyTypes.MOTH)
 	sim.params.duration = 20.0
 	for tick: int in 60 * 25:
 		sim.step(_idle)
@@ -97,7 +97,7 @@ func test_the_dawn_waits_for_the_moth() -> void:
 
 
 func test_a_lost_last_night_leaves_its_wounds() -> void:
-	var sim: NightSim = _sim({}, true)
+	var sim: NightSim = _sim({}, EnemyTypes.MOTH)
 	sim.params.boss_wounds = 0.24
 	while not sim.boss.is_awake():
 		sim.step(_idle)
@@ -247,7 +247,7 @@ func test_posts_in_the_cone_feed_the_burning_beam() -> void:
 
 
 func test_a_boss_stays_between_the_lanes_of_the_hud() -> void:
-	var sim: NightSim = _sim({"radius_add": 200.0}, true)
+	var sim: NightSim = _sim({"radius_add": 200.0}, EnemyTypes.MOTH)
 	for tick: int in 60 * 60:
 		sim.step(_idle)
 		if sim.time > NightBoss.WAKE_AT + 12.0:

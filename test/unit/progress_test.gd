@@ -298,3 +298,36 @@ func test_a_lost_last_night_thins_the_next_horde() -> void:
 	var after: float = progress.build_params(Progress.LAST_NIGHT).horde_mult
 	var least: float = before * pow(Progress.THINNED, float(Progress.THINNED_MAX))
 	assert_float(after).is_equal_approx(least, 0.001)
+
+
+func test_a_deep_night_counts_only_against_deep_nights() -> void:
+	var progress: Progress = Progress.new()
+	assert_bool(progress.build_params(Progress.DEEP_NIGHT).endless).is_false()
+	progress.dawn_reached = true
+	progress.depth = 7
+	var params: NightParams = progress.build_params(Progress.DEEP_NIGHT)
+	assert_bool(params.endless).is_true()
+	assert_bool(params.final_night).is_false()
+	assert_int(params.depth).is_equal(Places.LAST_DEPTH[Places.STONES])
+	var result: NightResult = _result(false, 60, 900, 130.0)
+	result.endless = true
+	assert_array(Array(progress.apply_result(result))).contains_exactly(["seconds"])
+	assert_float(progress.place_deep[Places.STONES]).is_equal(130.0)
+	assert_float(progress.best_seconds).is_equal(0.0)
+	assert_int(progress.depth).is_equal(7)
+	assert_int(progress.tries).is_equal(0)
+	assert_int(progress.embers).is_equal(60)
+	result.seconds = 90.0
+	assert_array(Array(progress.apply_result(result))).is_empty()
+	assert_float(progress.place_deep[Places.STONES]).is_equal(130.0)
+	assert_int(progress.deep_nights).is_equal(2)
+	var again: Progress = Progress.from_dict(progress.to_dict())
+	assert_float(again.place_deep[Places.STONES]).is_equal(130.0)
+
+
+func test_bosses_wait_at_the_end_of_the_fen_and_the_ice() -> void:
+	for place: int in Places.COUNT:
+		var progress: Progress = Progress.new()
+		progress.place = place
+		progress.depth = Places.NIGHTS_TO_DAWN[place]
+		assert_int(progress.build_params().boss).is_equal(Places.BOSS[place])

@@ -5,6 +5,12 @@ extends RefCounted
 
 ## A nightmare looks where it stands once in so many ticks, see _look_around.
 const LOOK_EVERY: int = 4
+## Value of e_wet of a snuffer that has put out its post and goes for the flame now.
+const SPENT: int = 2
+## Value of e_hit while no post can see a shade, so the picture knows it too.
+const UNSEEN: float = -1.0
+## Seconds a nightmare stays slow after the flare with the node Heavy Light.
+const HOLD_SECONDS: float = 0.35
 ## Strength of the burning cone of the flame oath without posts in it, what posts add
 ## (with the square of their number: they must stand together), the most of it, and how close
 ## to the aim they must stand, in radians.
@@ -46,7 +52,7 @@ func walk(sim: NightSim) -> void:
 		if hits[index] > 0.0:
 			hits[index] -= hit_fade
 		var type: int = types[index]
-		if type == EnemyTypes.MOTH:
+		if EnemyTypes.IS_BOSS[type] == 1:
 			continue
 		var distance: float = dists[index]
 		var stun: float = stuns[index]
@@ -65,6 +71,11 @@ func walk(sim: NightSim) -> void:
 		if type == EnemyTypes.GLOOM:
 			if wets[index] == 1:
 				continue
+		elif type == EnemyTypes.SNUFFER and distance > advance:
+			_hunt(sim, index, advance)
+			if sim.e_dist[index] < NightSim.LANTERN_CORE:
+				_bite(sim, index)
+			continue
 		elif has_water and wets[index] == 1 and type != EnemyTypes.SKITTER:
 			advance *= Terrain.WATER_SLOW
 		if distance <= advance:
@@ -102,13 +113,14 @@ func _look_around(sim: NightSim, look: int) -> void:
 	if sim.flaring and sim.params.cone_burn > 0.0:
 		_feed_beam(sim)
 		scorch = sim.params.cone_burn * sim.beam_feed * sim.params.damage_mult * span
+	var hold: bool = sim.flaring and sim.params.flare_hold
 	var aim_x: float = cos(sim.aim_angle)
 	var aim_y: float = sin(sim.aim_angle)
 	var has_water: bool = not sim.terrain.pools.is_empty()
 	var per_radian: float = float(NightSim.SECTORS) / TAU
 	for index: int in range(look, sim.e_count, LOOK_EVERY):
 		var type: int = types[index]
-		if type == EnemyTypes.MOTH:
+		if EnemyTypes.IS_BOSS[type] == 1:
 			continue
 		var distance: float = sim.e_dist[index]
 		var x: float = sim.e_x[index]
@@ -125,18 +137,23 @@ func _look_around(sim: NightSim, look: int) -> void:
 				lit = 1
 		if lit == 0 and sim.terrain.lamps > 0 and sim.terrain.lamp_lit(x, y):
 			lit = 1
+		if type == EnemyTypes.SHADE:
+			lit = _unveil(sim, index, lit, x, y, distance)
 		sim.e_lit[index] = lit
 		if type == EnemyTypes.GLOOM:
 			_settle(sim, index, x, y, distance, burn)
-		elif has_water:
+		elif has_water and type != EnemyTypes.SNUFFER:
 			sim.e_wet[index] = 1 if sim.terrain.is_water(x, y) else 0
-		if scorch > 0.0 and lit == 1 and distance > 0.001:
+		if (scorch > 0.0 or hold) and lit == 1 and distance > 0.001:
 			# The cone that water throws back shines, but it does not burn.
 			var along: float = (x * aim_x + y * aim_y) / distance
 			var strength: float = along * along * along
 			if strength > 0.1:
-				sim.e_hp[index] -= scorch * strength
-				sim.e_hit[index] = maxf(sim.e_hit[index], 0.3)
+				if hold:
+					sim.e_slow[index] = maxf(sim.e_slow[index], HOLD_SECONDS)
+				if scorch > 0.0:
+					sim.e_hp[index] -= scorch * strength
+					sim.e_hit[index] = maxf(sim.e_hit[index], 0.3)
 
 
 ## Posts that stand in the cone feed it. Alone the beam only singes.
@@ -156,6 +173,44 @@ func _bite(sim: NightSim, index: int) -> void:
 	sim.flame -= bite
 	sim.ev_bite += bite
 	sim.e_hp[index] = NightSim.BITTEN
+
+
+## A shade is a shadow on the ground until the flare or the flame itself falls on it.
+func _unveil(sim: NightSim, index: int, lit: int, x: float, y: float, distance: float) -> int:
+	if lit == 1 and distance > sim.light * EnemyTypes.SHADE_SEEN:
+		var along: float = cos(atan2(y, x) - sim.aim_angle)
+		lit = 1 if sim.flaring and sim.cone(along) > 0.3 else 0
+	if lit == 1:
+		sim.e_hit[index] = maxf(sim.e_hit[index], 0.0)
+	elif sim.e_hit[index] <= 0.0:
+		sim.e_hit[index] = UNSEEN
+	return lit
+
+
+## A snuffer runs to the closest post that still burns and puts it out. Without one it goes
+## for the flame like everybody else.
+func _hunt(sim: NightSim, index: int, advance: float) -> void:
+	var at: Vector2 = Vector2(sim.e_x[index], sim.e_y[index])
+	var goal: Vector2 = Vector2.ZERO
+	if sim.e_wet[index] != SPENT:
+		var prey: int = -1
+		var nearest: float = INF
+		for post: int in sim.towers.count:
+			var away: float = at.distance_squared_to(sim.towers.position(post))
+			if sim.towers.snuffed[post] <= 0.0 and away < nearest:
+				nearest = away
+				prey = post
+		if prey >= 0:
+			goal = sim.towers.position(prey)
+			if nearest <= EnemyTypes.SNUFF_REACH * EnemyTypes.SNUFF_REACH:
+				sim.towers.snuff(prey)
+				sim.e_wet[index] = SPENT
+	var way: Vector2 = (goal - at).normalized()
+	sim.e_turn[index] = (-at).angle_to(way)
+	at += way * advance
+	sim.e_x[index] = at.x
+	sim.e_y[index] = at.y
+	sim.e_dist[index] = at.length()
 
 
 ## A gloom that reached the edge stays there and eats the light, until the flare burns it.

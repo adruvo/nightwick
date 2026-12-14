@@ -5,8 +5,12 @@ extends RefCounted
 enum Look { OPEN, DAWN, FOG }
 
 const FOG: Color = Color("1d1930")
-const SKY_LOW: Array[Color] = [Color("4a3768"), Color("1d575c"), Color("4a577f")]
-const SKY_HIGH: Array[Color] = [Color("100c1f"), Color("07161b"), Color("0c1020")]
+const SKY_LOW: Array[Color] = [
+	Color("4a3768"), Color("1d575c"), Color("4a577f"), Color("7c4338"), Color("2d5d85")
+]
+const SKY_HIGH: Array[Color] = [
+	Color("100c1f"), Color("07161b"), Color("0c1020"), Color("170c14"), Color("060d1a")
+]
 const ROAD_STEPS: int = 72
 
 
@@ -73,6 +77,10 @@ static func stop(ci: Pen, area: Vector2, place: int, look: Look, chosen: bool, t
 			_fen(ci, middle, radius, tone, low.lerp(Color.WHITE, 0.14), time)
 		Places.BRIDGE:
 			_bridge(ci, middle, s, tone.darkened(0.15))
+		Places.MILL:
+			_mill(ci, middle, radius, tone.darkened(0.2), time)
+		Places.ICE:
+			_ice(ci, middle, radius, tone, low.lerp(Color.WHITE, 0.35), time)
 	if look == Look.DAWN:
 		NightPainter.icon(ci, "dawn", middle + Vector2(0.0, -46.0 * s), 64.0 * s, Color("fff3cf"))
 	elif look == Look.OPEN:
@@ -149,6 +157,67 @@ static func _bridge(ci: Pen, middle: Vector2, s: float, tone: Color) -> void:
 	for board: int in 5:
 		var at: Vector2 = middle + Vector2(-25.0 + 11.0 * float(board), 9.0 + 3.0 * (board % 2)) * s
 		ci.draw_line(at, at + Vector2(7.0, 0.6) * s, tone.lightened(0.18), 4.0 * s, true)
+
+
+static func _mill(ci: Pen, middle: Vector2, radius: float, tone: Color, time: float) -> void:
+	var s: float = radius / 110.0
+	_hill(ci, middle, radius, 0.36, 0.14, tone)
+	var foot: Vector2 = middle + Vector2(44.0, 30.0) * s
+	var tower: PackedVector2Array = PackedVector2Array(
+		[
+			foot + Vector2(-19.0, 14.0) * s,
+			foot + Vector2(-11.0, -44.0) * s,
+			foot + Vector2(0.0, -56.0) * s,
+			foot + Vector2(11.0, -44.0) * s,
+			foot + Vector2(19.0, 14.0) * s,
+		]
+	)
+	ci.draw_colored_polygon(tower, tone.darkened(0.35))
+	var hub: Vector2 = foot + Vector2(0.0, -42.0) * s
+	for arm: int in 4:
+		var way: Vector2 = Vector2.RIGHT.rotated(time * 0.35 + TAU * float(arm) / 4.0)
+		var side: Vector2 = way.orthogonal()
+		ci.draw_line(hub, hub + way * 44.0 * s, tone.darkened(0.35), 3.0 * s, true)
+		for lath: int in 5:
+			var at: Vector2 = hub + way * (14.0 + 7.0 * float(lath)) * s
+			ci.draw_line(at, at + side * 9.0 * s, tone.darkened(0.35), 2.2 * s, true)
+		ci.draw_line(
+			hub + way * 12.0 * s + side * 9.0 * s,
+			hub + way * 44.0 * s + side * 9.0 * s,
+			tone.darkened(0.35),
+			2.0 * s,
+			true
+		)
+
+
+static func _ice(
+	ci: Pen, middle: Vector2, radius: float, tone: Color, bright: Color, time: float
+) -> void:
+	var s: float = radius / 110.0
+	# Northern lights over a flat white plain.
+	for band: int in 3:
+		var veil: PackedVector2Array = PackedVector2Array()
+		for step: int in 13:
+			var part: float = float(step) / 12.0 * 2.0 - 1.0
+			var wave: float = sin(part * 4.0 + time * 0.6 + float(band) * 1.7) * 8.0
+			veil.append(middle + Vector2(part * 78.0, -62.0 + 15.0 * float(band) + wave) * s)
+		var green: Color = Color("6ff0c0").lerp(Color("8fa0ff"), float(band) * 0.4)
+		ci.draw_polyline(veil, Color(green, 0.2), 15.0 * s, true)
+		ci.draw_polyline(veil, Color(green, 0.4), 3.0 * s, true)
+	_hill(ci, middle, radius, 0.22, 0.03, tone.lerp(bright, 0.28))
+	for crack: int in 5:
+		var from: Vector2 = middle + Vector2(-70.0 + 34.0 * float(crack), 32.0) * s
+		var to: Vector2 = from + Vector2(-26.0 + 13.0 * float(crack), 34.0) * s
+		ci.draw_line(from, to, Color(bright, 0.6), 2.0 * s, true)
+	# Two dead pines at the shore.
+	for tree: Vector2 in [Vector2(-62.0, 26.0), Vector2(66.0, 27.0)]:
+		var foot: Vector2 = middle + tree * s
+		ci.draw_line(foot, foot + Vector2(0.0, -46.0) * s, tone.darkened(0.4), 3.4 * s, true)
+		for twig: int in 4:
+			var at: Vector2 = foot + Vector2(0.0, -14.0 - 9.0 * float(twig)) * s
+			var wide: float = 14.0 - 3.0 * float(twig)
+			ci.draw_line(at, at + Vector2(-wide, 6.0) * s, tone.darkened(0.4), 2.4 * s, true)
+			ci.draw_line(at, at + Vector2(wide, 6.0) * s, tone.darkened(0.4), 2.4 * s, true)
 
 
 ## A circle that fades from one colour at the top to another at the bottom.

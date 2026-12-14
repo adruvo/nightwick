@@ -27,6 +27,14 @@ const TASTE: PackedInt32Array = [
 	TowerTypes.BEAM,
 ]
 
+## Slots the late posts take once they are unlocked.
+const LENS_SLOT: int = 3
+const HORN_SLOT: int = 4
+## A post is moved off its crack when it has sunk this far.
+const TOO_DEEP: float = 0.7
+## How far around the light a post that must leave its spot looks for a new one, radians.
+const STEP_ASIDE: float = 0.3
+
 ## Where the moving posts stand: a share of the light edge on that side.
 const STAND: float = 0.62
 ## A person needs about this long to click a post and its new place.
@@ -112,6 +120,10 @@ func _standing(sim: NightSim) -> PackedVector2Array:
 
 ## Tower type for a slot: the bot's taste, limited to what is unlocked.
 func pick_type(params: NightParams, slot: int) -> int:
+	if slot == LENS_SLOT and params.tower_unlocked[TowerTypes.LENS]:
+		return TowerTypes.LENS
+	if slot == HORN_SLOT and params.tower_unlocked[TowerTypes.HORN]:
+		return TowerTypes.HORN
 	for offset: int in TASTE.size():
 		var type: int = TASTE[(slot + offset) % TASTE.size()]
 		if params.tower_unlocked[type]:
@@ -136,8 +148,9 @@ func decide(sim: NightSim) -> NightInput:
 		_flaring = crowd >= 2 and sim.oil > 0.0
 	else:
 		_flaring = crowd >= enough and oil_share >= FLARE_KEEP_OIL
-	if _moth_angle(sim) != INF:
-		_flaring = sim.boss.mood != NightBoss.Mood.BARE and oil_share >= (0.0 if _flaring else 0.5)
+	if _boss_angle(sim) != INF:
+		var ready: bool = oil_share >= (0.0 if _flaring or sim.boss.is_diving_soon() else 0.5)
+		_flaring = sim.boss.wants_flare() and ready
 	input.flare = _flaring
 	input.pulse = sim.pulse_ready() and _close >= PULSE_CROWD
 	input.cursor_active = sim.embers.count > 0
@@ -162,7 +175,7 @@ func _order_march(sim: NightSim) -> void:
 		return
 	_march_wait = MARCH_EVERY
 	var side: float = sim.terrain.snap(threat_angle(sim))
-	if _moth_angle(sim) != INF and sim.boss.mood == NightBoss.Mood.BARE:
+	if _boss_angle(sim) != INF and sim.boss.mood == NightBoss.Mood.BARE:
 		side = sim.terrain.snap(sim.boss.angle)
 	var middle: Vector2 = Vector2.ZERO
 	for index: int in sim.towers.count:
@@ -179,17 +192,16 @@ func _order_march(sim: NightSim) -> void:
 	_move_wait = CORRECT_EVERY
 
 
-## Where the Shroudmoth is, INF when there is none.
-func _moth_angle(sim: NightSim) -> float:
+## Where the boss is, INF when there is none.
+func _boss_angle(sim: NightSim) -> float:
 	if sim.boss == null or not sim.boss.is_awake():
 		return INF
 	return sim.boss.angle
 
 
 func _flare_angle(sim: NightSim) -> float:
-	var moth: float = _moth_angle(sim)
-	if moth != INF:
-		return moth
+	if _boss_angle(sim) != INF and sim.boss.wants_flare():
+		return sim.boss.angle
 	for index: int in sim.e_count:
 		if sim.e_type[index] != EnemyTypes.GLOOM:
 			continue
@@ -265,6 +277,8 @@ func _reposition(sim: NightSim) -> void:
 	var by_hand: bool = style == Style.MOVING or sim.towers.count < 3
 	_move_wait = MOVE_EVERY if by_hand else CORRECT_EVERY
 	var towers: NightTowers = sim.towers
+	if _save_post(sim):
+		return
 	_plan(sim, towers.count)
 	_measure_threat(sim)
 	var idle: Array[int] = []
@@ -293,6 +307,19 @@ func _reposition(sim: NightSim) -> void:
 		return
 	if towers.move(sim, calm, _spots[open_spot]):
 		moves += 1
+
+
+## A post that was put out or that sinks into the ice takes a step aside.
+func _save_post(sim: NightSim) -> bool:
+	var towers: NightTowers = sim.towers
+	for index: int in towers.count:
+		if towers.snuffed[index] <= 0.0 and towers.sunk(sim, index) < TOO_DEEP:
+			continue
+		for turn: float in [STEP_ASIDE, -STEP_ASIDE, STEP_ASIDE * 2.0, -STEP_ASIDE * 2.0]:
+			if towers.move(sim, index, towers.position(index).rotated(turn)):
+				moves += 1
+				return true
+	return false
 
 
 func _threat_at(at: Vector2) -> float:

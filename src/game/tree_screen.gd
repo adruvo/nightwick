@@ -195,11 +195,11 @@ static func lantern_anchor(view_size: Vector2) -> Vector2:
 
 
 static func _unit_for(area: Vector2) -> float:
-	return minf(UNIT, minf((area.x - 110.0) / 10.6, (area.y - 190.0) / 7.7))
+	return minf(UNIT, minf((area.x - 110.0) / 12.6, (area.y - 190.0) / 7.7))
 
 
 static func _origin_for(area: Vector2) -> Vector2:
-	return area * 0.5 + Vector2(-0.42, 0.0) * _unit_for(area) + Vector2(0.0, 16.0)
+	return area * 0.5 + Vector2(-0.47, 0.0) * _unit_for(area) + Vector2(0.0, 16.0)
 
 
 func _layout() -> void:
@@ -397,7 +397,10 @@ func _refresh_card() -> void:
 			_state.text = tr("TREE_STATE_OATH").format({"name": sworn})
 			color = Palette.TEXT_DIM
 		Progress.BuyCheck.NEEDS_DAWN:
+			var dawns: int = SkillTree.dawns(_chosen)
 			_state.text = tr("TREE_STATE_DAWN")
+			if dawns > 1:
+				_state.text = tr("TREE_STATE_DAWNS").format({"n": dawns})
 			color = Palette.TEXT_DIM
 		_:
 			_state.text = tr("TREE_STATE_LOCKED").format(cost)

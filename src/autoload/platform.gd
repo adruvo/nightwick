@@ -9,11 +9,21 @@ const OWNED_PATH: String = "user://purchases.cfg"
 var backend: PlatformBackend
 var iap: IapBackend
 var entitlements: Entitlements
+## The longest deep nights, kept on this device whatever the platform is.
+var deep: DeepBoard
+
+var _local: NullBackend
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	backend = PlatformFactory.create(GameConfig.STEAM_APP_ID, NULL_STORAGE_PATH)
+	if backend is NullBackend:
+		_local = backend
+	else:
+		_local = NullBackend.new(NULL_STORAGE_PATH)
+		_local.initialize()
+	deep = DeepBoard.new(backend, _local)
 	iap = _create_iap()
 	entitlements = Entitlements.new(
 		backend,

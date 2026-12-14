@@ -53,6 +53,11 @@ static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -
 			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index])
 			ci.draw_line(top, aim, Color(1.0, 0.5, 0.2, 0.4), 9.0)
 			ci.draw_line(top, aim, Color(1.0, 0.92, 0.75, 0.9), 2.6)
+		if towers.type[index] == TowerTypes.LENS and towers.since_shot[index] < 0.3:
+			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index])
+			var left_over: float = 1.0 - towers.since_shot[index] / 0.3
+			ci.draw_line(top, aim, Color(1.0, 0.45, 0.15, 0.45 * left_over), 22.0 * left_over)
+			ci.draw_line(top, aim, Color(1.0, 0.95, 0.8, left_over), 5.0)
 	for index: int in 0 if sim.over else towers.shell_count:
 		var turn: float = 1.0 - towers.shell_time[index] / TowerTypes.MORTAR_FLIGHT
 		var from: Vector2 = Vector2(towers.shell_from_x[index], towers.shell_from_y[index])
@@ -112,11 +117,15 @@ static func march(ci: Pen, sim: NightSim, spots: PackedVector2Array, ok: bool) -
 		ci.draw_arc(to + Vector2(0.0, 5.0), 17.0, 0.0, TAU, 24, Color(color, 0.9), 1.8, true)
 
 
-## Ring around the moth: how much of the shroud is left, and the line of its dive.
-static func moth(ci: Pen, boss: NightBoss, time: float) -> void:
+## Ring around a boss: how much of its shroud is left, and the line of its attack.
+static func boss(ci: Pen, boss: NightBoss, time: float) -> void:
 	if not boss.is_awake():
 		return
 	var at: Vector2 = boss.position()
+	if boss is StagBoss and not boss.wants_flare():
+		var stag: StagBoss = boss
+		_stag(ci, stag, at, time)
+		return
 	if boss.mood == NightBoss.Mood.BARE:
 		var beat: float = 0.6 + 0.4 * sin(time * 7.0)
 		NightPainter.glow(ci, at, 130.0, Color(1.0, 0.55, 0.2, 0.28 * beat))
@@ -126,7 +135,28 @@ static func moth(ci: Pen, boss: NightBoss, time: float) -> void:
 	var left: float = TAU * boss.shroud
 	ci.draw_arc(at, 92.0, 0.0, TAU, 48, Color(0.6, 0.55, 1.0, 0.18), 5.0, true)
 	ci.draw_arc(at, 92.0, -PI * 0.5, left - PI * 0.5, 48, Color(0.72, 0.68, 1.0, 0.85), 5.0, true)
+	if boss is StagBoss:
+		# Only now it can be filled: the ring calls for the flare.
+		var call: float = 0.5 + 0.5 * sin(time * 10.0)
+		ci.draw_arc(at, 100.0 + 6.0 * call, 0.0, TAU, 48, Color(1.0, 0.8, 0.45, 0.6 * call), 3.0)
 	if boss.mood == NightBoss.Mood.DIVE or boss.is_diving_soon():
 		var blink: float = 0.45 + 0.35 * sin(time * 12.0)
 		var way: Vector2 = at.normalized()
 		ci.draw_dashed_line(way * 50.0, at - way * 95.0, Color(0.75, 0.6, 1.0, blink), 3.5, 16.0)
+
+
+## The Hollow Stag: a cold breath while it prowls, a lamp on legs once it has light inside.
+static func _stag(ci: Pen, stag: StagBoss, at: Vector2, time: float) -> void:
+	if stag.mood != NightBoss.Mood.BARE:
+		NightPainter.glow(ci, at, 130.0, Color(0.4, 0.7, 0.95, 0.16))
+		return
+	var beat: float = 0.7 + 0.3 * sin(time * 9.0)
+	NightPainter.glow(ci, at, 170.0, Color(1.0, 0.5, 0.14, 0.75 * beat))
+	ci.draw_arc(at, 92.0, 0.0, TAU, 48, Color(1.0, 0.78, 0.4, 0.5), 2.5, true)
+	if stag.pinned:
+		return
+	# Sparks of the stolen light trail behind it.
+	for spark: int in 7:
+		var behind: float = stag.angle - 0.07 * float(spark + 1) * stag.heading()
+		var off: Vector2 = Vector2.RIGHT.rotated(behind) * at.length()
+		NightPainter.glow(ci, off, 26.0 - 3.0 * float(spark), Color(1.0, 0.66, 0.3, 0.5))

@@ -14,6 +14,10 @@ var best_seconds: float = 0.0
 ## Nights still to survive before the last night of the place, -1 when it is behind.
 var nights_to_dawn: int = -1
 
+## The longest deep nights of the place and which of them was this one.
+var runs: Array[LeaderboardEntry] = []
+var run: String = ""
+
 var _continue: Button
 var _embers: Label
 var _panel: PanelContainer
@@ -46,6 +50,8 @@ func _ready() -> void:
 	)
 	caption.uppercase = true
 	var title_key: String = "SUMMARY_SURVIVED" if result.survived else "SUMMARY_LOST"
+	if result.endless:
+		title_key = "SUMMARY_DEEP"
 	var title: Label = _text(column, &"HeaderLabel", title_key)
 	title.modulate = Palette.ACCENT_BRIGHT if result.survived else Palette.NIGHT
 	if result.survived and nights_to_dawn == 0:
@@ -54,6 +60,8 @@ func _ready() -> void:
 		_plain(column, &"DimLabel", tr("SUMMARY_DAWN_IN").format({"n": nights_to_dawn}))
 	elif result.survived:
 		_text(column, &"DimLabel", "SUMMARY_SURVIVED_TEXT")
+	elif result.endless:
+		_plain(column, &"DimLabel", tr("SUMMARY_DEEP_TEXT").format({"n": result.depth}))
 	elif result.final_night:
 		_text(column, &"DimLabel", "SUMMARY_LOST_LAST")
 	else:
@@ -62,8 +70,11 @@ func _ready() -> void:
 	var line: Control = Control.new()
 	line.custom_minimum_size = Vector2(0.0, 34.0)
 	line.draw.connect(_draw_night.bind(line))
+	line.visible = not result.endless
 	column.add_child(line)
 	column.add_child(HSeparator.new())
+	if result.endless:
+		_list_runs(column)
 	var minutes: String = "%d:%02d" % [int(result.seconds) / 60, int(result.seconds) % 60]
 	_row(column, "SUMMARY_TIME", minutes, records.has("seconds"))
 	_row(column, "SUMMARY_KILLS", str(result.kills), records.has("kills"))
@@ -102,6 +113,29 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_panel.pivot_offset = _panel.size * 0.5
 	Juice.pop(_panel, 0.3, 0.9)
+
+
+## The local best list. The row of this night is lit.
+func _list_runs(column: VBoxContainer) -> void:
+	_text(column, &"SectionLabel", "SUMMARY_DEEP_LIST")
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 34)
+	grid.add_theme_constant_override("v_separation", 6)
+	column.add_child(grid)
+	for entry: LeaderboardEntry in runs:
+		var words: PackedStringArray = [
+			"%d." % entry.rank,
+			tr("NIGHT_NUMBER").format({"n": entry.player_name}),
+			"%d:%02d" % [entry.score / 60, entry.score % 60],
+		]
+		for word: String in words:
+			var cell: Label = Label.new()
+			cell.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+			cell.text = word
+			cell.theme_type_variation = &"AccentLabel" if entry.player_id == run else &"DimLabel"
+			grid.add_child(cell)
+	column.add_child(HSeparator.new())
 
 
 func continue_button() -> Button:

@@ -1,0 +1,337 @@
+class_name NightShots
+extends RefCounted
+## The shooting half of the posts: what each kind of post aims at and what its shot does.
+## NightTowers decides where posts stand and when they fire.
+
+const MAX_TOWERS: int = 12
+const MAX_SHELLS: int = 32
+## Sparks jump this far.
+const JUMP_REACH: float = 95.0
+const JUMP_SHARE: float = 1.0
+
+var count: int = 0
+var type: PackedInt32Array = PackedInt32Array()
+var x: PackedFloat32Array = PackedFloat32Array()
+var y: PackedFloat32Array = PackedFloat32Array()
+## Where the tower last aimed, for drawing.
+var aim_x: PackedFloat32Array = PackedFloat32Array()
+var aim_y: PackedFloat32Array = PackedFloat32Array()
+## Seconds since the last shot, for recoil and the beam.
+var since_shot: PackedFloat32Array = PackedFloat32Array()
+## Seconds the post still works faster because it arrived with a march.
+var rush: PackedFloat32Array = PackedFloat32Array()
+## Seconds the post still hits harder after it walked.
+var keen: PackedFloat32Array = PackedFloat32Array()
+
+var shell_count: int = 0
+var shell_x: PackedFloat32Array = PackedFloat32Array()
+var shell_y: PackedFloat32Array = PackedFloat32Array()
+var shell_from_x: PackedFloat32Array = PackedFloat32Array()
+var shell_from_y: PackedFloat32Array = PackedFloat32Array()
+var shell_time: PackedFloat32Array = PackedFloat32Array()
+
+## Events of the last step: tower index per shot, x and y per mortar blast.
+var ev_shots: PackedInt32Array = PackedInt32Array()
+var ev_blasts: PackedFloat32Array = PackedFloat32Array()
+## Spark jumps: from x, from y, to x, to y.
+var ev_jumps: PackedFloat32Array = PackedFloat32Array()
+
+
+func _init() -> void:
+	type.resize(MAX_TOWERS)
+	x.resize(MAX_TOWERS)
+	y.resize(MAX_TOWERS)
+	aim_x.resize(MAX_TOWERS)
+	aim_y.resize(MAX_TOWERS)
+	since_shot.resize(MAX_TOWERS)
+	rush.resize(MAX_TOWERS)
+	keen.resize(MAX_TOWERS)
+	shell_x.resize(MAX_SHELLS)
+	shell_y.resize(MAX_SHELLS)
+	shell_from_x.resize(MAX_SHELLS)
+	shell_from_y.resize(MAX_SHELLS)
+	shell_time.resize(MAX_SHELLS)
+
+
+func position(index: int) -> Vector2:
+	return Vector2(x[index], y[index])
+
+
+func reach(sim: NightSim, index: int) -> float:
+	var far: float = reach_of(sim, type[index])
+	if rush[index] > 0.0 and sim.params.march_haste > 0.0:
+		# With the oath of the march a post that just moved looks over the mist.
+		far /= sim.terrain.sight
+	return far
+
+
+## Reach of a kind of post on this ground.
+static func reach_of(sim: NightSim, tower_type: int) -> float:
+	return TowerTypes.RANGE[tower_type] * sim.params.range_mult * sim.terrain.sight
+
+
+func _fire(sim: NightSim, index: int) -> bool:
+	match type[index]:
+		TowerTypes.SPARK:
+			return _fire_spark(sim, index)
+		TowerTypes.BELL:
+			return _fire_bell(sim, index)
+		TowerTypes.BEAM:
+			return _fire_beam(sim, index)
+		TowerTypes.MORTAR:
+			return _fire_mortar(sim, index)
+		TowerTypes.LENS:
+			return _fire_lens(sim, index)
+		TowerTypes.HORN:
+			return _fire_horn(sim, index)
+	return false
+
+
+## Lit nightmare in reach chosen by a score. mode 0: closest to the lantern, 1: closest to
+## the tower, 2: farthest from the lantern, 3: the toughest.
+func _target(sim: NightSim, index: int, mode: int) -> int:
+	var tower_x: float = x[index]
+	var tower_y: float = y[index]
+	var range_squared: float = reach(sim, index) ** 2
+	var own_squared: float = range_squared * sim.params.own_light * sim.params.own_light
+	var best: int = -1
+	var best_score: float = INF
+	var hps: PackedFloat32Array = sim.e_hp
+	var lits: PackedByteArray = sim.e_lit
+	var dists: PackedFloat32Array = sim.e_dist
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var types: PackedInt32Array = sim.e_type
+	for enemy: int in sim.e_count:
+		if hps[enemy] <= 0.0:
+			continue
+		if lits[enemy] == 0 and own_squared <= 0.0:
+			continue
+		var to_lantern: float = dists[enemy]
+		var dx: float = xs[enemy] - tower_x
+		var dy: float = ys[enemy] - tower_y
+		var squared: float = dx * dx + dy * dy
+		if squared > range_squared or (lits[enemy] == 0 and squared > own_squared):
+			continue
+		if lits[enemy] == 0 and EnemyTypes.IS_BOSS[types[enemy]] == 1:
+			continue
+		var score: float = to_lantern
+		if mode == 1:
+			score = squared
+		elif mode == 2:
+			score = -to_lantern
+		elif mode == 3:
+			score = -sim.e_hp[enemy]
+		if EnemyTypes.IS_BOSS[types[enemy]] == 1:
+			# It is bare for a few seconds only: every post in reach turns to it.
+			score = -INF
+		if score < best_score or best < 0:
+			best_score = score
+			best = enemy
+	return best
+
+
+func _fire_spark(sim: NightSim, index: int) -> bool:
+	var target: int = _target(sim, index, 0)
+	if target < 0:
+		return false
+	aim_x[index] = sim.e_x[target]
+	aim_y[index] = sim.e_y[target]
+	var amount: float = _force(sim, index)
+	sim.damage(target, amount)
+	var from: int = target
+	for jump: int in sim.params.spark_jumps:
+		amount *= JUMP_SHARE
+		from = _jump(sim, target, from, amount)
+		if from < 0:
+			break
+	return true
+
+
+## The spark leaps on to the closest other nightmare. Returns it, -1 when none is near.
+func _jump(sim: NightSim, first: int, from: int, amount: float) -> int:
+	var best: int = -1
+	var best_squared: float = JUMP_REACH * JUMP_REACH
+	var from_x: float = sim.e_x[from]
+	var from_y: float = sim.e_y[from]
+	var hps: PackedFloat32Array = sim.e_hp
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var types: PackedInt32Array = sim.e_type
+	for enemy: int in sim.e_count:
+		if enemy == from or enemy == first or hps[enemy] <= 0.0:
+			continue
+		var dx: float = xs[enemy] - from_x
+		var dy: float = ys[enemy] - from_y
+		var squared: float = dx * dx + dy * dy
+		if squared < best_squared and EnemyTypes.IS_BOSS[types[enemy]] == 0:
+			best = enemy
+			best_squared = squared
+	if best < 0:
+		return -1
+	ev_jumps.append(from_x)
+	ev_jumps.append(from_y)
+	ev_jumps.append(sim.e_x[best])
+	ev_jumps.append(sim.e_y[best])
+	sim.damage(best, amount)
+	return best
+
+
+func _fire_bell(sim: NightSim, index: int) -> bool:
+	var tower_x: float = x[index]
+	var tower_y: float = y[index]
+	var range_squared: float = reach(sim, index) ** 2
+	var slowed: int = 0
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var slows: PackedFloat32Array = sim.e_slow
+	for enemy: int in sim.e_count:
+		var dx: float = xs[enemy] - tower_x
+		var dy: float = ys[enemy] - tower_y
+		if dx * dx + dy * dy <= range_squared:
+			slows[enemy] = TowerTypes.BELL_SECONDS
+			slowed += 1
+	return slowed > 0
+
+
+func _fire_beam(sim: NightSim, index: int) -> bool:
+	var target: int = _target(sim, index, 1)
+	if target < 0:
+		return false
+	var tower_x: float = x[index]
+	var tower_y: float = y[index]
+	var dx: float = sim.e_x[target] - tower_x
+	var dy: float = sim.e_y[target] - tower_y
+	var length: float = sqrt(dx * dx + dy * dy)
+	if length < 0.001:
+		return false
+	dx /= length
+	dy /= length
+	var range_now: float = reach(sim, index)
+	aim_x[index] = tower_x + dx * range_now
+	aim_y[index] = tower_y + dy * range_now
+	var amount: float = _force(sim, index)
+	_burn_line(sim, index, Vector2(dx, dy), range_now, amount)
+	return true
+
+
+## Hits everything lit on a line from the post.
+func _burn_line(sim: NightSim, index: int, way: Vector2, length: float, amount: float) -> void:
+	var tower_x: float = x[index]
+	var tower_y: float = y[index]
+	var lits: PackedByteArray = sim.e_lit
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var types: PackedInt32Array = sim.e_type
+	for enemy: int in sim.e_count:
+		if lits[enemy] == 0:
+			continue
+		var ex: float = xs[enemy] - tower_x
+		var ey: float = ys[enemy] - tower_y
+		var along: float = ex * way.x + ey * way.y
+		if along < 0.0 or along > length:
+			continue
+		var across: float = absf(ex * way.y - ey * way.x)
+		if across <= TowerTypes.BEAM_WIDTH + EnemyTypes.RADIUS[types[enemy]] * 0.5:
+			sim.damage(enemy, amount)
+
+
+## One heavy ray at the toughest nightmare in reach.
+func _fire_lens(sim: NightSim, index: int) -> bool:
+	var target: int = _target(sim, index, 3)
+	if target < 0:
+		return false
+	var at: Vector2 = position(index)
+	var to: Vector2 = Vector2(sim.e_x[target], sim.e_y[target])
+	var amount: float = _force(sim, index)
+	if sim.params.lens_line and at.distance_to(to) > 1.0:
+		var way: Vector2 = (to - at).normalized()
+		var length: float = reach(sim, index)
+		_burn_line(sim, index, way, length, amount)
+		to = at + way * length
+	else:
+		sim.damage(target, amount)
+	aim_x[index] = to.x
+	aim_y[index] = to.y
+	return true
+
+
+## Throws everything lit in reach back towards the dark.
+func _fire_horn(sim: NightSim, index: int) -> bool:
+	var range_squared: float = reach(sim, index) ** 2
+	var amount: float = _force(sim, index)
+	var thrown: int = 0
+	for enemy: int in sim.e_count:
+		if sim.e_lit[enemy] == 0 or EnemyTypes.IS_BOSS[sim.e_type[enemy]] == 1:
+			continue
+		var dx: float = sim.e_x[enemy] - x[index]
+		var dy: float = sim.e_y[enemy] - y[index]
+		if dx * dx + dy * dy > range_squared:
+			continue
+		sim.throw_one(enemy, TowerTypes.HORN_STUN, amount)
+		if sim.params.horn_slow > 0.0:
+			sim.e_slow[enemy] = maxf(sim.e_slow[enemy], sim.params.horn_slow)
+		thrown += 1
+	aim_x[index] = x[index] * 2.0
+	aim_y[index] = y[index] * 2.0
+	return thrown > 0
+
+
+## Damage of one hit of a post now.
+func _force(sim: NightSim, index: int) -> float:
+	var amount: float = TowerTypes.DAMAGE[type[index]] * sim.params.damage_mult
+	return amount * (1.0 + sim.params.strike) if keen[index] > 0.0 else amount
+
+
+func _fire_mortar(sim: NightSim, index: int) -> bool:
+	if shell_count >= MAX_SHELLS:
+		return false
+	var target: int = _target(sim, index, 2)
+	if target < 0:
+		return false
+	# Lead the target: it keeps walking to the lantern while the shell flies.
+	var lead: float = sim.e_speed[target] * TowerTypes.MORTAR_FLIGHT
+	var distance: float = maxf(sim.e_dist[target], 0.001)
+	var scale: float = maxf(distance - lead, 0.0) / distance
+	aim_x[index] = sim.e_x[target] * scale
+	aim_y[index] = sim.e_y[target] * scale
+	shell_x[shell_count] = aim_x[index]
+	shell_y[shell_count] = aim_y[index]
+	shell_from_x[shell_count] = x[index]
+	shell_from_y[shell_count] = y[index]
+	shell_time[shell_count] = TowerTypes.MORTAR_FLIGHT
+	shell_count += 1
+	return true
+
+
+func _step_shells(sim: NightSim) -> void:
+	var index: int = shell_count - 1
+	while index >= 0:
+		shell_time[index] -= sim.dt
+		if shell_time[index] <= 0.0:
+			_blast(sim, shell_x[index], shell_y[index])
+			var last: int = shell_count - 1
+			shell_x[index] = shell_x[last]
+			shell_y[index] = shell_y[last]
+			shell_from_x[index] = shell_from_x[last]
+			shell_from_y[index] = shell_from_y[last]
+			shell_time[index] = shell_time[last]
+			shell_count = last
+		index -= 1
+
+
+func _blast(sim: NightSim, at_x: float, at_y: float) -> void:
+	ev_blasts.append(at_x)
+	ev_blasts.append(at_y)
+	var amount: float = TowerTypes.DAMAGE[TowerTypes.MORTAR] * sim.params.damage_mult
+	var blast_squared: float = TowerTypes.MORTAR_BLAST * TowerTypes.MORTAR_BLAST
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	for enemy: int in sim.e_count:
+		var dx: float = xs[enemy] - at_x
+		var dy: float = ys[enemy] - at_y
+		if dx * dx + dy * dy <= blast_squared:
+			sim.damage(enemy, amount)
+	if sim.params.cinder > 0.0:
+		var strength: float = sim.params.cinder * sim.params.damage_mult
+		sim.fires.add(at_x, at_y, NightFires.CINDER_SECONDS, strength)

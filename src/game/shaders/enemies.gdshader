@@ -26,8 +26,9 @@ varying float v_hit;
 varying float v_slow;
 varying float v_lit;
 varying float v_far;
+varying float v_veil;
 
-const float SIZES[6] = float[6](46.0, 64.0, 78.0, 128.0, 96.0, 250.0);
+const float SIZES[10] = float[10](46.0, 64.0, 78.0, 128.0, 96.0, 250.0, 72.0, 66.0, 104.0, 250.0);
 
 float light_towards(vec2 world) {
 	float at = fract(atan(world.y, world.x) / 6.2831853 + 1.0) * 64.0;
@@ -45,8 +46,11 @@ void vertex() {
 	v_type = floor(look);
 	v_seed = fract(look);
 	v_hit = read(3, INSTANCE_ID);
+	// Below zero: a shade that nobody can see.
+	v_veil = step(v_hit, -0.5);
+	v_hit = max(v_hit, 0.0);
 	v_slow = step(0.0001, read(4, INSTANCE_ID));
-	if (int(v_type + 0.5) == 5) {
+	if (int(v_type + 0.5) == 5 || int(v_type + 0.5) == 9) {
 		v_slow = shroud;
 	}
 	float dist = max(length(world), 0.001);
@@ -82,6 +86,25 @@ void vertex() {
 		// Moth: beats its wings, heavy while wrapped, frantic when bare.
 		float wing = sin(beat * mix(9.0, 3.0, v_slow));
 		local.y *= 0.86 + 0.14 * wing;
+	} else if (type == 6) {
+		// Shade: slides without a step, its cloak billows.
+		local.y *= 1.0 + 0.1 * sin(beat * 2.7);
+		local.y += 5.0 * sin(beat * 1.7);
+	} else if (type == 7) {
+		// Snuffer: hurried steps, nodding its long cap.
+		float nod = 0.14 * sin(beat * 9.0);
+		local = mat2(vec2(cos(nod), sin(nod)), vec2(-sin(nod), cos(nod))) * local;
+		local.x += 3.0 * abs(sin(beat * 9.0));
+	} else if (type == 8) {
+		// Gleaner: waddles under its full belly.
+		float sway = 0.12 * sin(beat * 2.6);
+		local = mat2(vec2(cos(sway), sin(sway)), vec2(-sin(sway), cos(sway))) * local;
+		local *= 1.0 + 0.04 * sin(beat * 5.2);
+	} else if (type == 9) {
+		// Stag: a slow heavy gait, nervous once there is light in it.
+		float gait = sin(beat * mix(7.0, 2.2, v_slow));
+		local.x += 4.0 * gait;
+		local.y *= 1.0 + 0.02 * gait;
 	} else {
 		// Gloom: hovers, opening and closing like a jellyfish.
 		local *= 1.0 + 0.1 * sin(beat * 2.1);
@@ -93,7 +116,7 @@ void vertex() {
 		float away = length(world - lamps[i].xy);
 		v_lit = max(v_lit, (1.0 - smoothstep(lamps[i].z - 20.0, lamps[i].z, away)) * lamps[i].w);
 	}
-	if (type == 5) {
+	if (type == 5 || type == 9) {
 		v_lit = 1.0 - v_slow;
 	}
 	v_far = 1.0 - smoothstep(far_fade - 140.0, far_fade, dist);
@@ -205,6 +228,81 @@ void fragment() {
 		// Violet while it is wrapped, burning amber once the flare has stripped it.
 		eye_color = mix(vec3(1.0, 0.62, 0.2), vec3(0.6, 0.5, 1.0), smoothstep(0.0, 0.35, v_slow));
 		blink = 1.0;
+	} else if (type == 6) {
+		// Shade: a hooded cloak that tears into strips behind it, two narrow slits.
+		float torn = 0.12 * sin(p.y * 17.0 + beat * 2.4) * smoothstep(0.2, -0.8, p.x);
+		float cloak = length(vec2(min(p.x - 0.1, 0.0) * 0.62 + max(p.x - 0.1, 0.0) * 1.25, p.y * 1.5));
+		body = cloak - 0.56 + torn;
+		body = min(body, limb(half_p, vec2(-0.1, 0.2), vec2(0.42, 0.62), 0.09));
+		for (int finger = 0; finger < 3; finger++) {
+			float spread = float(finger) * 0.15;
+			body = min(body, limb(half_p, vec2(0.4, 0.6), vec2(0.72 - spread * 0.4, 0.5 + spread), 0.035));
+		}
+		vec2 slit = half_p - vec2(0.34, 0.12);
+		eyes = 1.0 - smoothstep(0.02, 0.085, length(vec2(slit.x + slit.y * 0.5, slit.y * 0.55)));
+		eye_color = vec3(0.75, 0.9, 1.0);
+	} else if (type == 7) {
+		// Snuffer: a bent little thief under a tall cap, with the long hook of a candle snuffer.
+		float cap = max(abs(p.y) - 0.34 * (0.62 - p.x) * 0.72, max(p.x - 0.5, -0.42 - p.x));
+		body = smin(cap, circle(p, vec2(-0.36, 0.0), 0.3), 0.08);
+		float steps = 0.16 * sin(beat * 9.0 + flip * 1.57);
+		body = min(body, limb(half_p, vec2(-0.4, 0.2), vec2(-0.5 + steps, 0.6), 0.07));
+		body = min(body, limb(p, vec2(-0.2, 0.3), vec2(0.66, 0.56), 0.055));
+		body = min(body, max(abs(p.y - 0.56) - 0.16 * (p.x - 0.45) * 2.2, max(p.x - 0.86, 0.5 - p.x)));
+		eyes = eye(half_p, vec2(-0.16, 0.1), 0.085);
+		eye_color = vec3(0.62, 1.0, 0.82);
+	} else if (type == 8) {
+		// Gleaner: a toad with a wide mouth, what it swallowed glows through its belly.
+		body = length(p * vec2(1.0, 0.86) - vec2(-0.16, 0.0)) - 0.56 - 0.03 * sin(beat * 5.2);
+		body = smin(body, length((p - vec2(0.36, 0.0)) * vec2(1.35, 0.8)) - 0.38, 0.1);
+		float reach_out = 0.1 * sin(beat * 2.6 + flip * 1.57);
+		body = min(body, limb(half_p, vec2(0.2, 0.42), vec2(0.6 + reach_out, 0.78), 0.11));
+		body = min(body, limb(half_p, vec2(-0.5, 0.4), vec2(-0.78 - reach_out, 0.74), 0.13));
+		body = min(body, circle(half_p, vec2(0.42, 0.3), 0.13));
+		eyes = eye(half_p, vec2(0.45, 0.3), 0.1);
+		float jaw = abs(length(p - vec2(0.2, 0.0)) - 0.5);
+		eyes = max(eyes, (1.0 - smoothstep(0.012, 0.035, jaw)) * smoothstep(0.42, 0.5, p.x));
+		for (int coal = 0; coal < 5; coal++) {
+			float at_turn = float(coal) * 1.257 + beat * 0.25;
+			vec2 at = vec2(-0.2, 0.0) + vec2(cos(at_turn), sin(at_turn)) * (0.2 + 0.08 * sin(float(coal) * 2.4));
+			eyes = max(eyes, eye(p, at, 0.13) * (0.65 + 0.3 * sin(beat * 3.0 + float(coal))));
+		}
+		eye_color = vec3(1.0, 0.62, 0.24);
+		blink = 1.0;
+	} else if (type == 9) {
+		// Hollow Stag: seen from above, a long skull between two crowns of antlers and a cage
+		// of ribs with nothing inside, until the light gets in.
+		body = limb(p, vec2(0.16, 0.0), vec2(0.56, 0.0), 0.11);
+		body = smin(body, circle(p, vec2(0.12, 0.0), 0.12), 0.06);
+		body = min(body, limb(half_p, vec2(0.08, 0.08), vec2(-0.02, 0.22), 0.05));
+		vec2 crown = vec2(0.3, 0.42);
+		body = min(body, limb(half_p, vec2(0.12, 0.08), vec2(0.12, 0.3), 0.045));
+		body = min(body, limb(half_p, vec2(0.12, 0.3), crown, 0.042));
+		body = min(body, limb(half_p, crown, vec2(0.62, 0.62), 0.04));
+		body = min(body, limb(half_p, vec2(0.12, 0.3), vec2(-0.1, 0.56), 0.04));
+		body = min(body, limb(half_p, vec2(-0.1, 0.56), vec2(-0.06, 0.86), 0.034));
+		body = min(body, limb(half_p, vec2(-0.1, 0.56), vec2(-0.34, 0.68), 0.032));
+		body = min(body, limb(half_p, crown, vec2(0.36, 0.78), 0.034));
+		body = min(body, limb(half_p, vec2(0.46, 0.52), vec2(0.72, 0.44), 0.03));
+		body = min(body, limb(half_p, vec2(0.2, 0.36), vec2(0.46, 0.24), 0.028));
+		// Spine, ribs and haunches.
+		body = min(body, limb(p, vec2(0.08, 0.0), vec2(-0.86, 0.0), 0.065));
+		for (int rib = 0; rib < 5; rib++) {
+			float at_x = -0.08 - 0.135 * float(rib);
+			float wide = 0.3 - 0.035 * abs(float(rib) - 1.5);
+			vec2 arc = half_p - vec2(at_x - 0.02, 0.0);
+			float bow = abs(length(arc * vec2(1.5, 1.0) - vec2(-0.02, 0.0)) - wide) - 0.02;
+			body = min(body, max(bow, -arc.x - 0.04));
+		}
+		body = smin(body, circle(half_p, vec2(-0.72, 0.14), 0.1), 0.05);
+		eyes = eye(half_p, vec2(0.28, 0.065), 0.05);
+		// The stolen light burns between the ribs.
+		float heart = length((p - vec2(-0.36, 0.0)) * vec2(0.85, 1.25));
+		float full = 1.0 - v_slow;
+		float lick = 0.8 + 0.2 * sin(beat * 8.0 + p.x * 12.0);
+		eyes = max(eyes, (1.0 - smoothstep(0.1, 0.5, heart)) * full * lick);
+		eye_color = mix(vec3(1.0, 0.56, 0.14), vec3(0.75, 0.92, 1.0), v_slow);
+		blink = 1.0;
 	} else {
 		// Gloom: a hollow mouth in a crown of long arms that slowly turns.
 		float d = length(p);
@@ -227,11 +325,11 @@ void fragment() {
 	float volume = smoothstep(-0.34, 0.0, body);
 	vec3 moonlit = mix(vec3(0.07, 0.06, 0.15), vec3(0.2, 0.19, 0.4), volume * volume);
 	vec3 flesh = mix(moonlit, vec3(0.09, 0.07, 0.19), v_lit * 0.8);
-	flesh = mix(flesh, vec3(0.3, 0.45, 0.75), type == 5 ? 0.0 : v_slow * 0.22);
+	flesh = mix(flesh, vec3(0.3, 0.45, 0.75), (type == 5 || type == 9) ? 0.0 : v_slow * 0.22);
 	vec3 color = flesh;
 	color = mix(color, rim_color, (1.0 - smoothstep(-0.1, 0.0, body)) * facing * v_lit * 0.85);
 	color += eye_color * outline * mix(0.3, 0.2, v_lit);
-	color = mix(color, vec3(1.0, 0.95, 0.85), clamp(v_hit, 0.0, 1.0) * hit_light * (type == 5 ? 0.35 : 1.0));
+	color = mix(color, vec3(1.0, 0.95, 0.85), clamp(v_hit, 0.0, 1.0) * hit_light * ((type == 5 || type == 9) ? 0.35 : 1.0));
 	if (type == 5) {
 		// Veins and dust on the wings, so the great shape is not flat.
 		float vein = smoothstep(0.82, 1.0, abs(sin(atan(half_p.y - 0.05, half_p.x - 0.1) * 11.0)));
@@ -243,6 +341,15 @@ void fragment() {
 	// Bodies are solid in the light and let a little mist through in the dark.
 	float body_alpha = solid * mix(0.88, 1.0, v_lit);
 	float alpha = max(body_alpha, glow) * v_far;
+	if (type == 9) {
+		// Old bone, pale in the dark, so the great shape reads against the snow.
+		color = mix(color, mix(vec3(0.95, 0.72, 0.42), vec3(0.5, 0.6, 0.74), v_slow), solid * (1.0 - glow) * 0.6);
+	}
+	if (type == 6) {
+		// Unseen it is only a dent in the light: the outline and a hint of the eyes.
+		float ghost = solid * 0.2 + outline * 0.3 + glow * 0.3;
+		alpha = mix(alpha, ghost * v_far, v_veil);
+	}
 	if (type == 5) {
 		// The shroud: rags of dust that hang over the wings and thin out as it burns.
 		float rag = sin(p.x * 7.0 + beat * 1.1 + sin(p.y * 5.0 - beat * 0.7) * 1.6);

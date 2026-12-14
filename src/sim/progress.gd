@@ -9,6 +9,8 @@ const SAVE_KEY: String = "progress"
 ## What build_params takes besides the id of a twist.
 const LAST_NIGHT: String = "last"
 const PLAIN_NIGHT: String = "plain"
+## A night without a morning, offered in every place that has seen its dawn.
+const DEEP_NIGHT: String = "deep"
 ## No night is lost for nothing, what burned does not come back. After a lost last night the
 ## next one meets a horde thinner by THINNED, after any other by CALMED, up to so many times,
 ## and the moth keeps this share of its wounds.
@@ -16,6 +18,8 @@ const THINNED: float = 0.91
 const THINNED_MAX: int = 5
 const CALMED: float = 0.965
 const CALMED_MAX: int = 8
+## Seconds over which the stream of a deep night grows to its full strength.
+const DEEP_RAMP: float = 90.0
 const WOUNDS: float = 0.12
 const WOUNDS_MAX: float = 0.48
 
@@ -48,6 +52,9 @@ var place_tries: PackedInt32Array = PackedInt32Array()
 var place_dawn: PackedByteArray = PackedByteArray()
 ## Last nights lost per place. What burned in them does not come back, see build_params.
 var place_lost: PackedInt32Array = PackedInt32Array()
+## Longest deep night per place in seconds, and how many were played.
+var place_deep: PackedFloat32Array = PackedFloat32Array()
+var deep_nights: int = 0
 ## Twist of the last night that had one, so it is not offered twice in a row.
 var last_modifier: String = ""
 var best_seconds: float = 0.0
@@ -71,6 +78,7 @@ func _init() -> void:
 	place_tries.resize(Places.COUNT)
 	place_dawn.resize(Places.COUNT)
 	place_lost.resize(Places.COUNT)
+	place_deep.resize(Places.COUNT)
 	for index: int in Places.COUNT:
 		var layout: Array[Vector3] = []
 		_layouts.append(layout)
@@ -86,6 +94,7 @@ static func from_dict(data: Dictionary) -> Progress:
 	progress.best_embers = maxi(_int(data, "best_embers"), 0)
 	progress.total_kills = maxi(_int(data, "total_kills"), 0)
 	progress.play_seconds = maxf(_float(data, "play_seconds"), 0.0)
+	progress.deep_nights = maxi(_int(data, "deep_nights"), 0)
 	progress.seen_types = maxi(_int(data, "seen_types"), 0)
 	progress.run_seed = _int(data, "run_seed") if data.has("run_seed") else 1
 	var twist: Variant = data.get("last_modifier", "")
@@ -114,6 +123,7 @@ func _read_place(index: int, record: Dictionary) -> void:
 	place_depth[index] = maxi(_int(record, "depth"), 0)
 	place_tries[index] = maxi(_int(record, "tries"), 0)
 	place_lost[index] = maxi(_int(record, "lost"), 0)
+	place_deep[index] = maxf(_float(record, "deep"), 0.0)
 	var reached: Variant = record.get("dawn", false)
 	place_dawn[index] = 1 if reached is bool and reached else 0
 	var layout: Variant = record.get("towers", [])
@@ -153,6 +163,7 @@ func to_dict() -> Dictionary:
 			"tries": place_tries[index],
 			"lost": place_lost[index],
 			"dawn": place_dawn[index] == 1,
+			"deep": snappedf(place_deep[index], 0.01),
 			"towers": layout,
 		}
 	return {
@@ -168,6 +179,7 @@ func to_dict() -> Dictionary:
 		"best_embers": best_embers,
 		"total_kills": total_kills,
 		"play_seconds": snappedf(play_seconds, 0.01),
+		"deep_nights": deep_nights,
 		"seen_types": seen_types,
 		"run_seed": run_seed,
 	}
@@ -358,12 +370,16 @@ func build_params(choice: String = "") -> NightParams:
 	params.depth = Places.BASE_DEPTH[place] + depth
 	params.seed_value = ("%d:%d" % [run_seed, nights]).hash()
 	params.duration = NightParams.seconds_at(params.depth)
-	if is_last_night() and (choice.is_empty() or choice == LAST_NIGHT):
+	if choice == DEEP_NIGHT and dawn_reached:
+		params.endless = true
+		params.depth = Places.LAST_DEPTH[place]
+		params.duration = DEEP_RAMP
+	elif is_last_night() and (choice.is_empty() or choice == LAST_NIGHT):
 		params.final_night = true
 		params.depth = Places.LAST_DEPTH[place]
 		params.duration = NightParams.LAST_NIGHT_SECONDS
-		params.boss = place == Places.BOSS_PLACE
-		if params.boss:
+		params.boss = Places.BOSS[place]
+		if params.boss != EnemyTypes.NONE:
 			params.horde_mult *= Places.BOSS_HORDE
 			params.boss_wounds = minf(float(place_lost[place]) * WOUNDS, WOUNDS_MAX)
 		params.horde_mult *= pow(THINNED, float(mini(place_lost[place], THINNED_MAX)))
@@ -389,6 +405,8 @@ func apply_result(result: NightResult) -> PackedStringArray:
 	total_embers += result.embers
 	total_kills += result.kills
 	play_seconds += result.seconds
+	if result.endless:
+		return _apply_deep(result)
 	if result.seconds > best_seconds:
 		best_seconds = result.seconds
 		records.append("seconds")
@@ -412,6 +430,15 @@ func apply_result(result: NightResult) -> PackedStringArray:
 		if result.final_night:
 			place_lost[place] += 1
 	return records
+
+
+## A deep night only counts against other deep nights of the place.
+func _apply_deep(result: NightResult) -> PackedStringArray:
+	deep_nights += 1
+	if result.seconds <= place_deep[place]:
+		return PackedStringArray()
+	place_deep[place] = result.seconds
+	return PackedStringArray(["seconds"])
 
 
 ## Marks enemy types as met. Returns the bits that are new.

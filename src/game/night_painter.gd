@@ -140,6 +140,8 @@ static func tower(
 			ci.draw_line(at + Vector2(0.0, 2.0) * s, mouth, trim, 11.0 * s)
 			ci.draw_circle(mouth, 5.5 * s, iron)
 			ci.draw_circle(mouth, 3.2 * s, hot.darkened(0.2))
+		_:
+			NightIcons.late_tower(ci, type, at, s, aim, [iron, trim, hot], kick)
 
 
 ## Small monochrome icon for tree nodes and buttons, centred on at.
@@ -265,4 +267,8 @@ static func tower_icon(type: int) -> String:
 			return "beam"
 		TowerTypes.MORTAR:
 			return "mortar"
+		TowerTypes.LENS:
+			return "lens"
+		TowerTypes.HORN:
+			return "horn"
 	return "spark"

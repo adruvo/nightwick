@@ -39,7 +39,7 @@ var pulse_cooldown: float = 11.0
 var pulse_damage: float = 2.0
 var pulse_push: float = 130.0
 var tower_slots: int = 1
-var tower_unlocked: Array[bool] = [true, false, false, false]
+var tower_unlocked: Array[bool] = [true, false, false, false, false, false]
 var damage_mult: float = 1.0
 var rate_mult: float = 1.0
 var range_mult: float = 1.0
@@ -50,8 +50,8 @@ var ember_mult: float = 1.0
 var horde_mult: float = 1.0
 ## Place of the journey, see Places. NONE is flat open ground.
 var place: int = Places.NONE
-## The last night of this place is a fight with the Shroudmoth.
-var boss: bool = false
+## The boss of this last night, EnemyTypes.NONE for most nights.
+var boss: int = EnemyTypes.NONE
 ## Share of its health the moth has already lost on earlier nights.
 var boss_wounds: float = 0.0
 
@@ -79,6 +79,23 @@ var ember_burn: float = 0.0
 var ember_trap: float = 0.0
 var ember_heal: float = 0.0
 var ember_burst: int = 0
+
+## Deep nodes for every build. Shots of the burning glass go through everything in line, the
+## horn slows what it throws back, walking posts leave fire in their tracks and strike harder
+## for a moment, the backdraft leaves light behind, the flame comes back once a night, embers
+## bring oil, mortar shells leave cinders, the flare holds nightmares back.
+var lens_line: bool = false
+var horn_slow: float = 0.0
+var wake: float = 0.0
+var strike: float = 0.0
+var pulse_glow: float = 0.0
+var second_wind: float = 0.0
+var ember_oil: float = 0.0
+var cinder: float = 0.0
+var flare_hold: bool = false
+
+## The night has no morning: it gets deeper until the flame dies.
+var endless: bool = false
 
 ## Set by NightModifiers.
 var modifier: String = ""
@@ -177,6 +194,31 @@ func _apply_behaviour(key: String, value: float) -> bool:
 			ember_heal = value
 		"ember_burst":
 			ember_burst = int(value)
+		_:
+			return _apply_deep(key, value)
+	return true
+
+
+func _apply_deep(key: String, value: float) -> bool:
+	match key:
+		"lens_line":
+			lens_line = value > 0.0
+		"horn_slow":
+			horn_slow = value
+		"wake":
+			wake = value
+		"strike":
+			strike = value
+		"pulse_glow":
+			pulse_glow = value
+		"second_wind":
+			second_wind = value
+		"ember_oil":
+			ember_oil = value
+		"cinder":
+			cinder = value
+		"flare_hold":
+			flare_hold = value > 0.0
 		_:
 			return false
 	return true

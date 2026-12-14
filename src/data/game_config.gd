@@ -28,6 +28,8 @@ const STORE_ITEMS: Dictionary[String, int] = {
 
 ## Leaderboard names exactly as created in Steamworks.
 const LEADERBOARD_DAILY: String = "daily_seed"
+## Longest deep night in seconds, one board per place: deep_stones, deep_fen and so on.
+const LEADERBOARD_DEEP: String = "deep_%s"
 
 ## Achievement and stat api names exactly as created in Steamworks.
 const ACHIEVEMENT_FIRST_NIGHT: String = "ACH_FIRST_NIGHT"

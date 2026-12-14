@@ -106,6 +106,7 @@ func bend(sim: NightSim, idle_wind: Vector2, idle_terrain: Terrain) -> void:
 			var wanted: float = 1.0 + way.dot(idle_wind)
 			if idle_terrain != null:
 				wanted *= 1.0 + idle_terrain.stretch[sector]
+				wanted *= idle_terrain.shade[sector]
 			_shape[sector] = lerpf(_shape[sector], wanted, 0.12)
 	_look.set_shader_parameter("shape", _shape)
 	_look.set_shader_parameter("lamps", _lamps)

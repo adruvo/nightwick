@@ -1,6 +1,7 @@
 class_name NightBoss
 extends RefCounted
-## The Shroudmoth, the last night of the fen. A shroud of dust hides it from every post: the
+## A boss, and as it stands here the Shroudmoth, the last night of the fen. Other bosses
+## extend it, see StagBoss. The moth: A shroud of dust hides it from every post: the
 ## aimed flare burns the shroud off, and only then it falls into the light and can be hit.
 ## It lives in the enemy arrays of NightSim, this class moves it and decides what it does.
 
@@ -38,6 +39,9 @@ var ev_bare: bool = false
 var ev_dive: bool = false
 var ev_dead: bool = false
 
+## Share of the light radius the boss carries around with it.
+var stolen: float = 0.0
+
 var _slot: int = -1
 var _left: float = 0.0
 var _dive_in: float = DIVE_EVERY
@@ -45,6 +49,19 @@ var _call_in: float = CALL_EVERY
 var _turn: float = 1.0
 var _distance: float = 0.0
 var _floor: float = 0.0
+
+
+static func make(of_kind: int) -> NightBoss:
+	return StagBoss.new() if of_kind == EnemyTypes.STAG else NightBoss.new()
+
+
+func kind() -> int:
+	return EnemyTypes.MOTH
+
+
+## True while the flare should point at it.
+func wants_flare() -> bool:
+	return mood != Mood.BARE
 
 
 func is_awake() -> bool:
@@ -83,7 +100,7 @@ func step(sim: NightSim) -> void:
 	_slot = _find(sim)
 	if _slot < 0:
 		_wake(sim)
-	_burn_shroud(sim)
+	_feel_flare(sim)
 	match mood:
 		Mood.CIRCLE:
 			_circle(sim)
@@ -97,26 +114,26 @@ func step(sim: NightSim) -> void:
 
 func _wake(sim: NightSim) -> void:
 	if mood == Mood.ASLEEP:
-		hp_max = EnemyTypes.HP[EnemyTypes.MOTH] * sim.params.hp_scale()
+		hp_max = EnemyTypes.HP[kind()] * sim.params.hp_scale()
 		hp = hp_max * (1.0 - sim.params.boss_wounds)
 		# From above or from below, the sides of the screen belong to the HUD.
 		angle = PI * 0.5 if sim.director.front_angle < PI else PI * 1.5
 		_distance = sim.spawn_radius * 0.8
 		mood = Mood.CIRCLE
 	var at: Vector2 = position()
-	_slot = sim.spawn_enemy(EnemyTypes.MOTH, at.x, at.y)
+	_slot = sim.spawn_enemy(kind(), at.x, at.y)
 
 
 func _find(sim: NightSim) -> int:
-	if _slot >= 0 and _slot < sim.e_count and sim.e_type[_slot] == EnemyTypes.MOTH:
+	if _slot >= 0 and _slot < sim.e_count and sim.e_type[_slot] == kind():
 		return _slot
 	for index: int in sim.e_count:
-		if sim.e_type[index] == EnemyTypes.MOTH:
+		if sim.e_type[index] == kind():
 			return index
 	return -1
 
 
-func _burn_shroud(sim: NightSim) -> void:
+func _feel_flare(sim: NightSim) -> void:
 	if mood != Mood.CIRCLE and mood != Mood.DIVE:
 		return
 	var glow: float = sim.flare_at(angle)
@@ -127,10 +144,15 @@ func _burn_shroud(sim: NightSim) -> void:
 	if shroud > 0.0:
 		return
 	shroud = 0.0
+	_lay_bare(BARE_SECONDS)
+
+
+## From now on it can be hurt, for so many seconds and so much of its health.
+func _lay_bare(seconds: float) -> void:
 	mood = Mood.BARE
 	rounds += 1
 	ev_bare = true
-	_left = BARE_SECONDS
+	_left = seconds
 	_floor = maxf(hp - hp_max * ROUND_SHARE, 0.0)
 
 
@@ -141,30 +163,45 @@ func _circle(sim: NightSim) -> void:
 		# The cone must be able to reach it, so it does not flee from its own light.
 		wanted = minf(wanted, sim.light * 1.4)
 	_distance = move_toward(_distance, minf(wanted, FARTHEST), 120.0 * sim.dt)
-	_call_in -= sim.dt
-	if _call_in <= 0.0:
-		_call_in = CALL_EVERY
-		for mite: int in CALL_COUNT:
-			var spread: Vector2 = Vector2.RIGHT.rotated(sim.rng.range_float(0.0, TAU)) * 30.0
-			sim.spawn_enemy(EnemyTypes.MITE, position().x + spread.x, position().y + spread.y)
+	_call(sim, EnemyTypes.MITE)
 	_dive_in -= sim.dt
 	if _dive_in <= 0.0:
 		mood = Mood.DIVE
 		ev_dive = true
 
 
+## A few small ones come out of the dark with it now and then.
+func _call(sim: NightSim, small: int) -> void:
+	_call_in -= sim.dt
+	if _call_in > 0.0:
+		return
+	_call_in = CALL_EVERY
+	for index: int in CALL_COUNT:
+		var spread: Vector2 = Vector2.RIGHT.rotated(sim.rng.range_float(0.0, TAU)) * 30.0
+		sim.spawn_enemy(small, position().x + spread.x, position().y + spread.y)
+
+
 func _dive(sim: NightSim) -> void:
 	_distance -= DIVE_SPEED * sim.dt
 	if _distance > NightSim.LANTERN_CORE + 14.0:
 		return
-	bites += 1
-	sim.flame -= EnemyTypes.BITE[EnemyTypes.MOTH]
-	sim.ev_bite += EnemyTypes.BITE[EnemyTypes.MOTH]
+	_bite(sim)
 	_back_to_circle(sim)
+
+
+func _bite(sim: NightSim) -> void:
+	bites += 1
+	sim.flame -= EnemyTypes.BITE[kind()]
+	sim.ev_bite += EnemyTypes.BITE[kind()]
 
 
 func _lie_bare(sim: NightSim) -> void:
 	_distance = move_toward(_distance, sim.light * sim.base_at(angle) * BARE_AT, 160.0 * sim.dt)
+	_count_down(sim)
+
+
+## Ends the time it can be hurt: dead, hurt enough for one round, or wrapped up again.
+func _count_down(sim: NightSim) -> void:
 	_left -= sim.dt
 	if hp <= 0.0:
 		mood = Mood.DEAD
@@ -177,11 +214,16 @@ func _lie_bare(sim: NightSim) -> void:
 func _back_to_circle(sim: NightSim) -> void:
 	mood = Mood.CIRCLE
 	shroud = 1.0
-	_dive_in = DIVE_EVERY
+	_dive_in = _rest()
 	_turn = -_turn
 	# It opens its wings on another side, never where the flare already points.
 	angle = fposmod(angle + sim.rng.range_float(1.6, 3.2) * _turn, TAU)
 	_distance = minf(sim.light * CIRCLE_AT + 160.0, FARTHEST)
+
+
+## Seconds between two attacks.
+func _rest() -> float:
+	return DIVE_EVERY
 
 
 func _write(sim: NightSim) -> void:

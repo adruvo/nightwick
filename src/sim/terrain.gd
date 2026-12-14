@@ -29,6 +29,13 @@ var pools: PackedVector3Array = PackedVector3Array()
 var is_bridge: bool = false
 ## Share of the radius the light leans towards the side the horde comes from.
 var draught: float = 0.0
+## The sails of the mill: the direction of one arm, the other one is opposite. Their shadow
+## turns with them, and shade is what it leaves of the light per direction.
+var has_sails: bool = false
+var sail_angle: float = 0.0
+var shade: PackedFloat32Array = PackedFloat32Array()
+## Posts crack the ice when they stand too long.
+var is_ice: bool = false
 ## Share of their reach that posts see here.
 var sight: float = 1.0
 ## Distance to the stone that stops the light, per direction. INF where nothing stands.
@@ -44,6 +51,8 @@ var lamps: int = 0
 var ev_kindled: PackedInt32Array = PackedInt32Array()
 
 var _draught_side: float = EAST
+var _sail_way: float = 1.0
+var _sail_speed: float = Places.SAIL_SPEED
 ## Ring around the lantern in which stones stand, to skip the loop for everything else.
 var _near: float = INF
 var _far: float = 0.0
@@ -56,6 +65,10 @@ func _init(place_id: int = Places.NONE, sectors: int = 64) -> void:
 	elif place == Places.FEN:
 		pools = Places.POOLS_AT
 	is_bridge = place == Places.BRIDGE
+	has_sails = place == Places.MILL
+	is_ice = place == Places.ICE
+	shade.resize(sectors)
+	shade.fill(1.0)
 	sight = Places.SIGHT[place] if Places.is_valid(place) else 1.0
 	draught = Places.DRAUGHT if is_bridge else 0.0
 	block.resize(sectors)
@@ -101,6 +114,39 @@ func step(sim: NightSim) -> void:
 			heat[index] = maxf(heat[index] - sim.dt * 0.5, 0.0)
 		if shine[index] > 0.0:
 			lamps += 1
+
+
+## 1 when the sails turn clockwise on the screen, -1 the other way.
+func sail_heading() -> float:
+	return _sail_way
+
+
+## A backdraft throws the sails around: they turn the other way from now on.
+func push_sails() -> void:
+	_sail_way = -_sail_way
+
+
+## Where the arm will stand in so many seconds if nobody pushes it.
+func sail_in(seconds: float) -> float:
+	return sail_angle + _sail_way * Places.SAIL_SPEED * seconds
+
+
+func set_sails(angle: float) -> void:
+	sail_angle = angle
+	turn_sails(0.0)
+
+
+func turn_sails(dt: float) -> void:
+	if not has_sails:
+		return
+	_sail_speed = move_toward(_sail_speed, _sail_way * Places.SAIL_SPEED, dt * 0.12)
+	sail_angle = fposmod(sail_angle + _sail_speed * dt, TAU)
+	var sector_turn: float = 2.0 * TAU / float(shade.size())
+	for sector: int in shade.size():
+		# Two arms: the same shadow every half turn.
+		var off: float = angle_difference(sail_angle * 2.0, float(sector) * sector_turn)
+		var edge: float = absf(off) * 0.5 / Places.SAIL_HALF
+		shade[sector] = 1.0 - Places.SAIL_SHADE * (1.0 - smoothstep(0.8, 1.2, edge))
 
 
 ## The end of the bridge the light leans to: where more of the horde is close.

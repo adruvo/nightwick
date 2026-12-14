@@ -1,7 +1,7 @@
 // What the ground of each place is made of, without any light on it. Shared by the full
 // ground shader and by the one that bakes it into a texture for phones.
 
-// 0 the ring of stones, 1 the fen, 2 the bridge.
+// 0 the ring of stones, 1 the fen, 2 the bridge, 3 the mill, 4 the ice.
 uniform int place = 0;
 // Pools of the fen: x, y, radius in world units.
 uniform vec3 pools[3];
@@ -142,6 +142,72 @@ vec4 bridge_ground(vec2 world) {
 	return vec4(color, max(solid, side * 0.95));
 }
 
+vec4 mill_ground(vec2 world) {
+	float dist = length(world);
+	float grain = value_fbm(world / 9.0);
+	float wide = value_fbm(world / 85.0 + 5.0);
+	// Stubble in long rows that bend a little with the land.
+	float row = world.y * 0.94 + world.x * 0.34 + (wide - 0.5) * 30.0;
+	float furrow = abs(fract(row / 30.0) - 0.5) * 2.0;
+	float along = world.x * 0.94 - world.y * 0.34;
+	// Cut stalks stand in tufts along a row, whole patches of it lie bare.
+	float tuft = value_noise(vec2(along / 6.0, floor(row / 30.0) * 7.3));
+	float stalk = value_noise(vec2(along / 2.2, row / 3.4)) * 0.55 + grain * 0.45;
+	float bare = smoothstep(0.52, 0.7, value_fbm(world / 62.0 + 31.0));
+	vec3 soil = mix(vec3(0.27, 0.2, 0.14), vec3(0.44, 0.33, 0.22), grain);
+	vec3 straw = mix(vec3(0.4, 0.31, 0.16), vec3(0.68, 0.55, 0.3), stalk);
+	float cut = smoothstep(0.45, 0.8, furrow + (tuft - 0.5) * 0.7 + (stalk - 0.5) * 0.5);
+	vec3 color = mix(soil, straw, cut * (0.75 - 0.6 * bare));
+	// Cart tracks that lead to the mill.
+	float track = world.y * 0.5 - world.x * 0.85 + 26.0 * sin(world.x / 170.0);
+	float ruts = exp(-pow((abs(track) - 13.0) / 4.5, 2.0)) * smoothstep(60.0, 120.0, dist);
+	color = mix(color, soil * 0.75, ruts * 0.8);
+	// Sheaves that were left lying.
+	vec2 cell = floor(world / 96.0);
+	vec2 spot = (cell + 0.3 + 0.4 * vec2(hash21(cell), hash21(cell + 9.0))) * 96.0;
+	vec2 off = world - spot;
+	float turn = hash21(cell + 4.0) * 6.28;
+	off = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * off;
+	float sheaf = length(off * vec2(0.5, 1.25 + 0.5 * cos(off.x / 7.0))) - 8.0;
+	float there = step(0.62, hash21(cell + 2.0)) * step(150.0, length(spot));
+	float ends = value_noise(vec2(off.x / 12.0, off.y / 1.6));
+	color = mix(color, soil * 0.5, there * (1.0 - smoothstep(0.0, 5.0, sheaf)) * 0.7);
+	color = mix(color, mix(vec3(0.55, 0.4, 0.16), vec3(0.92, 0.74, 0.36), ends), there * (1.0 - smoothstep(-1.0, 1.0, sheaf)));
+	// The round floor of the mill: flags laid in rings around the lantern.
+	float ring = dist / 21.0;
+	float at = atan(world.y, world.x) / 6.2831853 * (6.0 * floor(ring) + 5.0) + floor(ring) * 0.37;
+	float joint = max(smoothstep(0.42, 0.5, abs(fract(ring) - 0.5)), smoothstep(0.44, 0.5, abs(fract(at) - 0.5)));
+	float tone = hash21(vec2(floor(at), floor(ring)));
+	vec3 flag = mix(vec3(0.4, 0.33, 0.28), vec3(0.6, 0.5, 0.4), tone) * (0.7 + 0.45 * grain) * mix(1.0, 0.32, joint);
+	float floor_edge = 1.0 - smoothstep(84.0, 88.0, dist + (grain - 0.5) * 14.0);
+	color = mix(color, flag, floor_edge);
+	return vec4(color, 1.0);
+}
+
+vec4 ice_ground(vec2 world) {
+	float grain = value_fbm(world / 8.0);
+	float wide = value_fbm(world / 120.0 + 13.0);
+	// Deep clear ice with white cracks that run through it at two sizes.
+	vec3 deep = mix(vec3(0.17, 0.21, 0.29), vec3(0.38, 0.45, 0.54), value_fbm(world / 52.0 + 2.0));
+	vec2 bend = vec2(value_noise(world / 30.0), value_noise(world / 30.0 + 40.0)) * 0.35;
+	vec2 plate = cobbles(world / 118.0 + bend);
+	vec2 chip = cobbles(world / 41.0 + bend * 2.0 + 7.0);
+	float crack = 1.0 - smoothstep(0.0, 0.022, plate.x);
+	float fine = (1.0 - smoothstep(0.0, 0.03, chip.x)) * smoothstep(0.45, 0.7, chip.y);
+	float halo = exp(-plate.x * 16.0) * 0.2;
+	vec3 ice = deep * (0.85 + 0.35 * plate.y) + vec3(0.62, 0.68, 0.76) * (crack * 0.7 + fine * 0.32 + halo);
+	// Bubbles caught under the surface.
+	vec2 cell = floor(world / 17.0);
+	vec2 spot = fract(world / 17.0) - 0.3 - 0.4 * vec2(hash21(cell), hash21(cell + 3.0));
+	float bubble = 1.0 - smoothstep(0.02, 0.1 + 0.08 * hash21(cell + 8.0), length(spot));
+	ice += vec3(0.4, 0.56, 0.62) * bubble * step(0.72, hash21(cell + 5.0)) * 0.45;
+	// Wind-blown snow in long drifts.
+	float drift = value_fbm(vec2(world.x / 120.0 + world.y / 300.0, world.y / 34.0) + wide);
+	float snow = smoothstep(0.53, 0.66, drift + (grain - 0.5) * 0.14);
+	vec3 powder = mix(vec3(0.56, 0.6, 0.68), vec3(0.8, 0.83, 0.9), grain);
+	return vec4(mix(ice, powder, snow), mix(0.74, 1.0, snow));
+}
+
 // rgb = colour in white light, a = 1 firm ground, 0.5 water, 0 the open gorge.
 vec4 surface(vec2 world) {
 	if (place == 1) {
@@ -149,6 +215,12 @@ vec4 surface(vec2 world) {
 	}
 	if (place == 2) {
 		return bridge_ground(world);
+	}
+	if (place == 3) {
+		return mill_ground(world);
+	}
+	if (place == 4) {
+		return ice_ground(world);
 	}
 	return stones_ground(world);
 }

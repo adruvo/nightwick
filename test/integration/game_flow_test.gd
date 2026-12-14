@@ -438,3 +438,28 @@ func test_bot_can_drive_the_game_scene() -> void:
 	Engine.time_scale = 1.0
 	assert_int(game.sim.towers.count).is_equal(1)
 	assert_int(game.view().enemy_instances()).is_greater(0)
+
+
+func test_a_deep_night_ends_in_the_best_list() -> void:
+	var progress: Progress = Progress.new()
+	progress.nights = 9
+	progress.run_seed = 77001
+	progress.depth = 7
+	progress.dawn_reached = true
+	var runner: GdUnitSceneRunner = await _open(progress)
+	var game: Game = _game(runner)
+	game.open_tree()
+	game.ask_night()
+	await runner.simulate_frames(3)
+	game.twists().cards()[-1].pressed.emit()
+	await runner.simulate_frames(3)
+	assert_bool(game.sim.params.endless).is_true()
+	game.sim.time = 64.0
+	game.sim.flame = 0.0
+	await _wait_for(runner, Game.State.SUMMARY)
+	var runs: Array[LeaderboardEntry] = Platform.deep.top(Places.STONES, 50)
+	var found: bool = false
+	for entry: LeaderboardEntry in runs:
+		found = found or entry.player_id == DeepBoard.run_id(77001, 10)
+	assert_bool(found).is_true()
+	assert_float(game.progress.place_deep[Places.STONES]).is_greater(63.0)

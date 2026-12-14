@@ -6,8 +6,8 @@ extends GdUnitTestSuite
 const SEEDS: PackedInt32Array = [1, 2, 3]
 const MAX_NIGHTS: int = 60
 ## Minutes of bot play a place may take, per seed.
-const LEAST: PackedFloat32Array = [13.0, 4.0, 4.0]
-const MOST: PackedFloat32Array = [32.0, 20.0, 26.0]
+const LEAST: PackedFloat32Array = [13.0, 4.0, 4.0, 4.0, 4.0]
+const MOST: PackedFloat32Array = [32.0, 20.0, 26.0, 26.0, 32.0]
 ## No build may need more than this many times the minutes of another one.
 const SPREAD: float = 1.5
 
@@ -82,7 +82,9 @@ func test_the_first_minutes() -> void:
 ## Same tree, same nights, same hands on the lantern: the only difference is whether the
 ## posts follow the horde, one by one or all together. It must pay twice over, with every
 ## oath and in every place.
-func test_posts_that_follow_the_horde_beat_a_static_ring() -> void:
+##
+## A build machine with two cores needs minutes for five places, hence the timeout.
+func test_posts_that_follow_the_horde_beat_a_static_ring(_timeout: int = 1800000) -> void:
 	var threads: Array[Thread] = []
 	var total: StyleDuel = StyleDuel.new()
 	total.oath = "every oath"

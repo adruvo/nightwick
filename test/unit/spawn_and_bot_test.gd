@@ -96,7 +96,8 @@ func test_deep_night_brings_every_type() -> void:
 	while not sim.over:
 		sim.step(_idle)
 		seen |= sim.ev_new_types
-	assert_int(seen).is_equal((1 << EnemyTypes.COMMON) - 1)
+	for type: int in EnemyTypes.COMMON:
+		assert_bool(seen & (1 << type) != 0).is_equal(EnemyTypes.MIN_DEPTH[type] <= 4)
 	for pick: int in 200:
 		var type: int = sim.director.pick_type(sim)
 		assert_bool(SpawnDirector.is_available(type, 4, sim.time)).is_true()
@@ -119,7 +120,7 @@ func test_last_night_ends_with_one_great_wave() -> void:
 func test_bot_fills_slots_with_unlocked_types_inside_the_light() -> void:
 	var sim: NightSim = _sim()
 	sim.params.tower_slots = 5
-	sim.params.tower_unlocked = [true, true, false, true]
+	sim.params.tower_unlocked = [true, true, false, true, false, false]
 	var bot: BotPlayer = BotPlayer.new()
 	assert_int(bot.place_towers(sim)).is_equal(5)
 	assert_int(bot.place_towers(sim)).is_equal(0)

@@ -16,4 +16,6 @@ var peak_enemies: int = 0
 var kills_by_type: PackedInt32Array = PackedInt32Array()
 var place: int = Places.NONE
 var modifier: String = ""
+## A deep night: no morning, the seconds are the score.
+var endless: bool = false
 var boss_rounds: int = 0

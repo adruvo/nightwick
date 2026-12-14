@@ -1,0 +1,90 @@
+class_name NightTraces
+extends RefCounted
+## What the night leaves on the ground around the posts: cracks in the ice, posts that were
+## put out, burning tracks and cinders. Called by NightView.
+
+const CRACK: Color = Color("d8f2ff")
+const WATER: Color = Color("04121f")
+
+
+## Cracks grow under a post that stands too long on the ice, then it sinks.
+static func ice(ci: Pen, sim: NightSim, shown: PackedVector2Array) -> void:
+	var towers: NightTowers = sim.towers
+	var first: float = Places.ICE_CRACKS / Places.ICE_SINKS
+	for index: int in towers.count:
+		var sunk: float = towers.sunk(sim, index)
+		if sunk < first:
+			continue
+		var grown: float = (sunk - first) / (1.0 - first)
+		var at: Vector2 = shown[index] + Vector2(0.0, 6.0)
+		if sunk >= 1.0:
+			ci.draw_set_transform(at, 0.0, Vector2(1.0, 0.62))
+			ci.draw_circle(Vector2.ZERO, 25.0, CRACK)
+			ci.draw_circle(Vector2.ZERO, 21.0, WATER)
+			ci.draw_set_transform(Vector2.ZERO)
+		for arm: int in 7:
+			var angle: float = TAU * float(arm) / 7.0 + float(index)
+			var from: Vector2 = at
+			var length: float = (16.0 + 9.0 * float((arm * 5 + index) % 3)) * (0.4 + grown)
+			for part: int in 2:
+				var bend: float = 0.45 if (arm + part) % 2 == 0 else -0.45
+				var way: Vector2 = Vector2.RIGHT.rotated(angle + bend * float(part))
+				var to: Vector2 = from + Vector2(way.x, way.y * 0.7) * length
+				ci.draw_line(from, to, Color(CRACK, 0.5 + 0.5 * grown), 2.6 - float(part), true)
+				from = to
+
+
+## A thin thread of smoke over every post that a snuffer put out.
+static func smoke(ci: Pen, sim: NightSim, shown: PackedVector2Array, time: float) -> void:
+	for index: int in sim.towers.count:
+		var left: float = sim.towers.snuffed[index]
+		if left <= 0.0:
+			continue
+		var at: Vector2 = shown[index] + Vector2(0.0, -18.0)
+		var thread: PackedVector2Array = PackedVector2Array()
+		for step: int in 9:
+			var up: float = float(step) * 5.0
+			thread.append(at + Vector2(sin(time * 2.4 + up * 0.14) * up * 0.16, -up))
+		ci.draw_polyline(thread, Color(0.72, 0.76, 0.86, 0.7), 2.4, true)
+		var share: float = TAU * (1.0 - left / EnemyTypes.SNUFF_SECONDS)
+		var ring: Color = Color(0.62, 0.95, 0.82, 0.8)
+		ci.draw_arc(
+			shown[index] + Vector2(0.0, 5.0), 19.0, -PI * 0.5, share - PI * 0.5, 28, ring, 2.4
+		)
+
+
+## Fire in the tracks of posts and where a shell fell, on the additive layer.
+static func fires(ci: Pen, fires_now: NightFires, time: float) -> void:
+	for index: int in fires_now.count:
+		var at: Vector2 = Vector2(fires_now.x[index], fires_now.y[index])
+		var left: float = clampf(fires_now.left[index] / 1.5, 0.0, 1.0)
+		var beat: float = 0.85 + 0.15 * sin(time * 9.0 + float(index) * 2.0)
+		NightPainter.glow(ci, at, NightFires.REACH, Color(1.0, 0.36, 0.1, 0.5 * left * beat))
+		for tongue: int in 6:
+			var angle: float = TAU * float(tongue) / 6.0 + float(index)
+			var foot: Vector2 = at + Vector2(cos(angle) * 23.0, sin(angle) * 15.0)
+			var high: float = (12.0 + 5.0 * sin(time * 11.0 + float(tongue) * 1.9)) * left
+			var lean: float = 3.0 * sin(time * 6.0 + float(tongue))
+			_tongue(ci, foot, Vector2(lean, -high), Color(1.0, 0.42, 0.12, 0.7 * left))
+			_tongue(ci, foot, Vector2(lean, -high) * 0.55, Color(1.0, 0.8, 0.4, 0.8 * left))
+
+
+## One flame: round at the foot, a thin bent tip.
+static func _tongue(ci: Pen, foot: Vector2, tip: Vector2, color: Color) -> void:
+	var wide: float = absf(tip.y) * 0.32
+	(
+		ci
+		. draw_colored_polygon(
+			PackedVector2Array(
+				[
+					foot + Vector2(0.0, wide * 0.5),
+					foot + Vector2(-wide, -wide * 0.4),
+					foot + Vector2(-wide * 0.6, tip.y * 0.5),
+					foot + tip,
+					foot + Vector2(wide * 0.75, tip.y * 0.4),
+					foot + Vector2(wide, -wide * 0.4),
+				]
+			),
+			color
+		)
+	)

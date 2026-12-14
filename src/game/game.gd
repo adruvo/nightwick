@@ -134,7 +134,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		cycle_tower(-1)
 	elif event is InputEventKey:
 		var key: InputEventKey = event
-		if key.pressed and key.keycode >= KEY_1 and key.keycode <= KEY_4:
+		if key.pressed and key.keycode >= KEY_1 and key.keycode <= KEY_6:
 			var type: int = _hud.tray_type(key.keycode - KEY_1)
 			if type >= 0:
 				select_tower(type)
@@ -182,7 +182,7 @@ func start_night(choice: String = "") -> void:
 	_view.dawn = 0.0
 	_view.out_amount = 0.0
 	_view.clear_effects()
-	_view.frame_light(params.light_radius, params.boss)
+	_view.frame_light(params.light_radius, params.boss != EnemyTypes.NONE)
 	_hud.setup(params, progress.night_number())
 	_hud.visible = true
 	_hud.modulate.a = 1.0
@@ -495,7 +495,7 @@ func _begin_ending() -> void:
 	_last_result = sim.result()
 	_last_records = progress.apply_result(_last_result)
 	save_progress()
-	NightReport.send(_last_result)
+	NightReport.send(_last_result, progress)
 	var tween: Tween = create_tween()
 	if _last_result.survived:
 		Audio.play_sfx(&"dawn" if _last_result.final_night else &"night_won")
@@ -534,6 +534,9 @@ func _show_outcome() -> void:
 	summary.result = _last_result
 	summary.records = _last_records
 	summary.night_number = progress.nights
+	if _last_result.endless:
+		summary.runs = Platform.deep.top(progress.place)
+		summary.run = DeepBoard.run_id(progress.run_seed, progress.nights)
 	summary.nights_to_dawn = progress.nights_to_dawn() if not progress.dawn_reached else -1
 	summary.embers_to_next = progress.embers_to_next(Platform.entitlements.is_full_game())
 	summary.continued.connect(open_tree)

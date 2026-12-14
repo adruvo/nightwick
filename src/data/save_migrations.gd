@@ -7,8 +7,9 @@ extends RefCounted
 ##
 ## v1: {version, progress: {...}}, one arena: depth, dawn_reached, towers, node first_dawn.
 ## v2: the journey. progress.place and progress.places: {id: {depth, tries, dawn, towers}}.
+## v3: deep nights. progress.deep_nights and the best time per place: {..., deep}.
 
-const CURRENT_VERSION: int = 2
+const CURRENT_VERSION: int = 3
 ## What the node of the first dawn cost in v1. It is gone, its embers come back.
 const V1_DAWN_NODE: String = "first_dawn"
 const V1_DAWN_COST: int = 6000
@@ -50,6 +51,8 @@ static func migrate(data: Dictionary) -> Dictionary:
 		match version:
 			1:
 				result = _v1_to_v2(result)
+			2:
+				result = _v2_to_v3(result)
 		version += 1
 		result["version"] = version
 	return _fill_missing(result, defaults())
@@ -81,6 +84,25 @@ static func _v1_to_v2(data: Dictionary) -> Dictionary:
 				var had: Variant = progress.get(key, 0)
 				var number: float = had if had is float or had is int else 0.0
 				progress[key] = int(number) + V1_DAWN_COST
+	return data
+
+
+## No deep night was played yet.
+static func _v2_to_v3(data: Dictionary) -> Dictionary:
+	var raw: Variant = data.get("progress")
+	if not raw is Dictionary:
+		return data
+	var progress: Dictionary = raw
+	if progress.is_empty():
+		return data
+	progress["deep_nights"] = 0
+	var places: Variant = progress.get("places")
+	if places is Dictionary:
+		var by_id: Dictionary = places
+		for id: Variant in by_id:
+			if by_id[id] is Dictionary:
+				var record: Dictionary = by_id[id]
+				record["deep"] = 0.0
 	return data
 
 

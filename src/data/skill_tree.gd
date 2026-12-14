@@ -6,6 +6,7 @@ extends RefCounted
 ## Node fields: id, x, y (tree units, lantern at 0,0), cost, req (ids that must be lit),
 ## fx (NightParams effect key to value), icon, full (true: not in the demo), oath (id of
 ## the oath the node belongs to), dawns (places that must have seen their dawn).
+## The list goes on in SkillFarNodes.
 
 const ROOT: String = "wick"
 ## The three oaths. Only one can be sworn at a time, and giving one back costs nothing.
@@ -34,7 +35,7 @@ const NODES: Array[Dictionary] = [
 	{
 		"id": "flame_3",
 		"x": -1.75,
-		"y": -2.95,
+		"y": -2.7,
 		"cost": 2400,
 		"req": ["flame_2"],
 		"fx": {"radius_add": 40.0},
@@ -402,7 +403,7 @@ const NODES: Array[Dictionary] = [
 		"y": -0.5,
 		"cost": 1500,
 		"req": ["march_brittle"],
-		"fx": {"own_light": 1.0},
+		"fx": {"own_light": 1.0, "damage_mult": 1.2},
 		"icon": "slot",
 		"oath": "march"
 	},
@@ -447,53 +448,18 @@ const NODES: Array[Dictionary] = [
 		"icon": "pulse",
 		"oath": "ash"
 	},
-	# Deep night: after the first dawn, full game only.
-	{
-		"id": "deep_flame",
-		"x": -0.6,
-		"y": -3.55,
-		"cost": 5000,
-		"req": ["watch"],
-		"fx": {"radius_add": 50.0, "flame_add": 10.0},
-		"icon": "flame",
-		"full": true,
-		"dawns": 1
-	},
-	{
-		"id": "deep_posts",
-		"x": 1.6,
-		"y": -3.55,
-		"cost": 6000,
-		"req": ["watch"],
-		"fx": {"slots_add": 1.0, "damage_mult": 1.3},
-		"icon": "slot",
-		"full": true,
-		"dawns": 1
-	},
-	{
-		"id": "deep_horde",
-		"x": 2.75,
-		"y": -3.75,
-		"cost": 8000,
-		"req": ["deep_posts"],
-		"fx": {"horde_mult": 1.4, "ember_mult": 1.2},
-		"icon": "horde",
-		"full": true,
-		"dawns": 1
-	},
 ]
 
-static var _index: Dictionary[String, int] = {}
+static var _index: Dictionary[String, Dictionary] = {}
 
 
 static func count() -> int:
-	return NODES.size()
+	return NODES.size() + SkillFarNodes.NODES.size()
 
 
 static func ids() -> PackedStringArray:
 	var result: PackedStringArray = PackedStringArray()
-	for node: Dictionary in NODES:
-		var id: String = node["id"]
+	for id: String in _lookup():
 		result.append(id)
 	return result
 
@@ -559,18 +525,17 @@ static func desc_key(id: String) -> String:
 
 
 static func _node(id: String) -> Dictionary:
-	var index: int = _lookup().get(id, -1)
-	if index < 0:
-		return {}
-	return NODES[index]
+	var node: Dictionary = _lookup().get(id, {})
+	return node
 
 
-static func _lookup() -> Dictionary[String, int]:
+static func _lookup() -> Dictionary[String, Dictionary]:
 	if _index.is_empty():
 		# Filled aside first: the balance runs ask from many threads at once.
-		var index_of: Dictionary[String, int] = {}
-		for index: int in NODES.size():
-			var id: String = NODES[index]["id"]
-			index_of[id] = index
-		_index = index_of
+		var by_id: Dictionary[String, Dictionary] = {}
+		for list: Array[Dictionary] in [NODES, SkillFarNodes.NODES]:
+			for node: Dictionary in list:
+				var id: String = node["id"]
+				by_id[id] = node
+		_index = by_id
 	return _index

@@ -11,7 +11,7 @@ func _sim(place: int, change: Callable = Callable()) -> NightSim:
 	params.light_radius = 220.0
 	params.oil_max = 400.0
 	params.tower_slots = 6
-	params.tower_unlocked = [true, true, true, true]
+	params.tower_unlocked.fill(true)
 	if change.is_valid():
 		change.call(params)
 	return NightSim.new(params)
@@ -36,6 +36,8 @@ func test_place_tables_have_one_row_per_place() -> void:
 		Places.LAST_DEPTH,
 		Places.HORDE,
 		Places.FLANK,
+		Places.BOSS,
+		Places.SIGHT,
 		Places.MAP_AT,
 	]:
 		assert_int(len(table)).is_equal(Places.COUNT)

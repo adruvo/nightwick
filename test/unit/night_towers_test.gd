@@ -8,7 +8,7 @@ func _sim(slots: int = 4) -> NightSim:
 	var params: NightParams = NightParams.new()
 	params.horde_mult = 0.0
 	params.tower_slots = slots
-	params.tower_unlocked = [true, true, true, true]
+	params.tower_unlocked.fill(true)
 	return NightSim.new(params)
 
 

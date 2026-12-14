@@ -23,6 +23,13 @@ func test_skill_tree_is_a_connected_tree_with_sane_costs() -> void:
 	assert_bool(SkillTree.has("nope")).is_false()
 
 
+func test_the_far_nodes_are_part_of_the_tree() -> void:
+	assert_int(SkillFarNodes.NODES.size()).is_greater(0)
+	for node: Dictionary in SkillFarNodes.NODES:
+		var id: String = node["id"]
+		assert_bool(SkillTree.has(id)).override_failure_message(id).is_true()
+
+
 func test_skill_tree_nodes_do_not_overlap() -> void:
 	var ids: PackedStringArray = SkillTree.ids()
 	for a: int in ids.size():
@@ -114,8 +121,8 @@ func test_enemy_and_tower_tables_have_one_row_per_type() -> void:
 	assert_int(TowerTypes.DESC_KEYS.size()).is_equal(TowerTypes.COUNT)
 	for type: int in EnemyTypes.COUNT:
 		assert_float(EnemyTypes.HP[type]).is_greater(0.0)
-		# The moth circles on its own, see NightBoss.
-		if type != EnemyTypes.MOTH:
+		# The bosses move on their own, see NightBoss.
+		if EnemyTypes.IS_BOSS[type] == 0:
 			assert_float(EnemyTypes.SPEED[type]).is_greater(0.0)
 	assert_int(EnemyTypes.MIN_DEPTH[EnemyTypes.MITE]).is_equal(0)
 	assert_float(EnemyTypes.MIN_TIME[EnemyTypes.MITE]).is_equal(0.0)

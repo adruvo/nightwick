@@ -3,32 +3,46 @@ extends RefCounted
 ## The places of the journey as parallel tables indexed by place id. Plain data, no rules:
 ## Terrain turns a place into light, water, stone and the sides the horde comes from.
 
-enum { NONE = -1, STONES, FEN, BRIDGE }
+enum { NONE = -1, STONES, FEN, BRIDGE, MILL, ICE }
 
-const COUNT: int = 3
+const COUNT: int = 5
 ## Places a demo player can walk to.
 const DEMO_COUNT: int = 2
-const IDS: PackedStringArray = ["stones", "fen", "bridge"]
-const NAME_KEYS: PackedStringArray = ["PLACE_STONES", "PLACE_FEN", "PLACE_BRIDGE"]
-const RULE_KEYS: PackedStringArray = ["PLACE_STONES_RULE", "PLACE_FEN_RULE", "PLACE_BRIDGE_RULE"]
-const DAWN_KEYS: PackedStringArray = ["PLACE_STONES_DAWN", "PLACE_FEN_DAWN", "PLACE_BRIDGE_DAWN"]
+const IDS: PackedStringArray = ["stones", "fen", "bridge", "mill", "ice"]
+const NAME_KEYS: PackedStringArray = [
+	"PLACE_STONES", "PLACE_FEN", "PLACE_BRIDGE", "PLACE_MILL", "PLACE_ICE"
+]
+const RULE_KEYS: PackedStringArray = [
+	"PLACE_STONES_RULE", "PLACE_FEN_RULE", "PLACE_BRIDGE_RULE", "PLACE_MILL_RULE", "PLACE_ICE_RULE"
+]
+const DAWN_KEYS: PackedStringArray = [
+	"PLACE_STONES_DAWN", "PLACE_FEN_DAWN", "PLACE_BRIDGE_DAWN", "PLACE_MILL_DAWN", "PLACE_ICE_DAWN"
+]
 ## Added to the nights survived in a place, so a later place starts harder.
-const BASE_DEPTH: PackedInt32Array = [0, 5, 9]
+const BASE_DEPTH: PackedInt32Array = [0, 5, 9, 12, 15]
 ## Nights to survive in a place before its last night opens.
-const NIGHTS_TO_DAWN: PackedInt32Array = [6, 5, 5]
+const NIGHTS_TO_DAWN: PackedInt32Array = [6, 5, 5, 5, 5]
 ## Difficulty of the last night of a place.
-const LAST_DEPTH: PackedInt32Array = [5, 9, 12]
+const LAST_DEPTH: PackedInt32Array = [5, 9, 12, 15, 18]
 ## Size of the horde and share of it from a second side, against the open ground.
-const HORDE: PackedFloat32Array = [1.0, 1.0, 0.95]
-const FLANK: PackedFloat32Array = [-1.0, -1.0, 0.05]
+const HORDE: PackedFloat32Array = [1.0, 1.0, 1.6, 0.82, 0.8]
+const FLANK: PackedFloat32Array = [-1.0, -1.0, 0.05, 0.05, -1.0]
 ## How far posts see, against the open ground. The mist of the fen hides what is not close.
-const SIGHT: PackedFloat32Array = [1.0, 0.77, 1.0]
-## The moth comes with a thinner horde, so there is light left for it.
+const SIGHT: PackedFloat32Array = [1.0, 0.77, 1.0, 1.0, 1.0]
+## Boss of the last night, and how thin the horde is that comes with it, so there is light
+## left for the fight.
+const BOSS: PackedInt32Array = [
+	EnemyTypes.NONE, EnemyTypes.MOTH, EnemyTypes.NONE, EnemyTypes.NONE, EnemyTypes.STAG
+]
 const BOSS_HORDE: float = 0.6
-## Place whose last night is a fight with the Shroudmoth.
-const BOSS_PLACE: int = FEN
 ## Where the place stands on the journey map, as a share of the map.
-const MAP_AT: PackedVector2Array = [Vector2(0.17, 0.66), Vector2(0.48, 0.42), Vector2(0.8, 0.6)]
+const MAP_AT: PackedVector2Array = [
+	Vector2(0.11, 0.7),
+	Vector2(0.3, 0.36),
+	Vector2(0.5, 0.66),
+	Vector2(0.7, 0.34),
+	Vector2(0.89, 0.62),
+]
 
 ## Standing stones: x, y, radius. They stand at the edge of the first light, so a growing
 ## flame throws longer shadows.
@@ -52,6 +66,15 @@ const DRAUGHT: float = 0.46
 const DECK_HALF: float = 92.0
 const PLANKS_EAST: Vector2 = Vector2(238.0, 292.0)
 const PLANKS_WEST: Vector2 = Vector2(-330.0, -268.0)
+
+## The mill: how fast the sails turn, how wide the shadow of an arm is to each side and how
+## much of the light it takes.
+const SAIL_SPEED: float = 0.075
+const SAIL_HALF: float = 0.45
+const SAIL_SHADE: float = 0.48
+## Seconds a post may stand on one spot of the ice before it cracks, and before it sinks.
+const ICE_CRACKS: float = 16.0
+const ICE_SINKS: float = 28.0
 
 
 static func is_valid(place: int) -> bool:

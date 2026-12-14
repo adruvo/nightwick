@@ -3,13 +3,29 @@ extends RefCounted
 ## What stands in a place and how its darkness and dawn are coloured. Stones, reeds and the
 ## rails of the bridge are drawn with canvas primitives on top of the ground shader.
 
-const NIGHT: Array[Color] = [Color("120f20"), Color("0a1a1d"), Color("0f1220")]
-const MIST: Array[Color] = [Color("6f69a3"), Color("3d8a86"), Color("6c7796")]
-const HORDE: Array[Color] = [Color("7c7ccf"), Color("4fbdb0"), Color("8d9be0")]
-const SUN_LOW: Array[Color] = [Color("ffbd95"), Color("ff9fb6"), Color("ff8a66")]
-const SUN_HIGH: Array[Color] = [Color("ffeed4"), Color("ffe9e2"), Color("ffe2b4")]
+const NIGHT: Array[Color] = [
+	Color("120f20"), Color("0a1a1d"), Color("0f1220"), Color("1a1012"), Color("08121f")
+]
+const MIST: Array[Color] = [
+	Color("6f69a3"), Color("3d8a86"), Color("6c7796"), Color("96604f"), Color("4f86ad")
+]
+const HORDE: Array[Color] = [
+	Color("7c7ccf"), Color("4fbdb0"), Color("8d9be0"), Color("d07a5c"), Color("6fd0d8")
+]
+const SUN_LOW: Array[Color] = [
+	Color("ffbd95"), Color("ff9fb6"), Color("ff8a66"), Color("ff8e58"), Color("ff9cb4")
+]
+const SUN_HIGH: Array[Color] = [
+	Color("ffeed4"), Color("ffe9e2"), Color("ffe2b4"), Color("ffd9a6"), Color("fdeef2")
+]
 ## Screen direction the sun comes from.
-const SUN_FROM: Array[Vector2] = [Vector2(0.0, -1.0), Vector2(-0.8, -0.6), Vector2(1.0, -0.15)]
+const SUN_FROM: Array[Vector2] = [
+	Vector2(0.0, -1.0),
+	Vector2(-0.8, -0.6),
+	Vector2(1.0, -0.15),
+	Vector2(0.7, -0.7),
+	Vector2(-1.0, -0.1),
+]
 const ROCK_DARK: Color = Color("17131f")
 const ROCK: Color = Color("3a3340")
 const ROCK_WARM: Color = Color("a37550")

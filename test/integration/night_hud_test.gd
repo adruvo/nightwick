@@ -33,10 +33,10 @@ func after() -> void:
 
 
 ## The fullest night there is: every post, every power, wind, a twist, a boss, two messages.
-func _full_night() -> NightSim:
+func _full_night(boss: int = EnemyTypes.MOTH) -> NightSim:
 	var params: NightParams = NightParams.new()
 	params.place = Places.FEN
-	params.boss = true
+	params.boss = boss
 	params.final_night = true
 	params.pulse_unlocked = true
 	params.wind_power = 0.3
@@ -61,7 +61,11 @@ func _longest(prefix: String) -> String:
 
 
 func test_lanes_never_overlap_and_leave_the_middle_free() -> void:
-	var sim: NightSim = _full_night()
+	for boss: int in [EnemyTypes.MOTH, EnemyTypes.STAG]:
+		await _look_at(_full_night(boss))
+
+
+func _look_at(sim: NightSim) -> void:
 	for language: String in ["en", "sk"]:
 		Settings.set_language(language)
 		for id: String in CANVASES:
@@ -117,3 +121,19 @@ func test_messages_go_to_the_lane_and_the_oldest_leaves() -> void:
 	assert_array(lane.texts()).contains_exactly(["two", "three"])
 	lane.clear()
 	assert_int(lane.texts().size()).is_equal(0)
+
+
+func test_a_deep_night_counts_the_time_it_was_held() -> void:
+	var params: NightParams = NightParams.new()
+	params.endless = true
+	params.depth = 5
+	var sim: NightSim = NightSim.new(params)
+	var hud: NightHud = auto_free(NightHud.new())
+	add_child(hud)
+	hud.setup(params, 30)
+	sim.time = 75.0
+	hud.refresh(sim, TowerTypes.SPARK)
+	var told: bool = false
+	for label: Label in hud.find_children("*", "Label", true, false):
+		told = told or label.text.contains("1:15")
+	assert_bool(told).is_true()

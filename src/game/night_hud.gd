@@ -58,6 +58,8 @@ var _last_night: bool = false
 var _shown_embers: int = -1
 var _shown_progress: float = -1.0
 var _shown_kills: int = -1
+var _endless: bool = false
+var _shown_second: int = -1
 
 
 func _ready() -> void:
@@ -93,11 +95,17 @@ func _ready() -> void:
 ## Rebuilds the tower tray for the night that starts.
 func setup(params: NightParams, night_number: int) -> void:
 	_last_night = params.final_night
+	_endless = params.endless
+	_shown_second = -1
+	_clock.visible = not _endless
+	_boss_name.text = EnemyTypes.NAME_KEYS[maxi(params.boss, 0)]
 	_night_label.text = (
 		tr("NIGHT_LAST") if params.final_night else tr("NIGHT_NUMBER").format({"n": night_number})
 	)
-	_twist.visible = not params.modifier.is_empty()
-	if _twist.visible:
+	if _endless:
+		_night_label.text = tr("NIGHT_DEEP")
+	_twist.visible = not params.modifier.is_empty() or _endless
+	if _twist.visible and not _endless:
 		_twist.text = tr(NightModifiers.name_key(params.modifier))
 	_boss.visible = false
 	_notes.clear()
@@ -146,6 +154,10 @@ func refresh(sim: NightSim, selected_type: int) -> void:
 		if grew:
 			_embers_label.pivot_offset = _embers_label.size * 0.5
 			Juice.punch(_embers_label, 0.16, 0.14)
+	if _endless and int(sim.time) != _shown_second:
+		_shown_second = int(sim.time)
+		var held: String = "%d:%02d" % [_shown_second / 60, _shown_second % 60]
+		_twist.text = tr("NIGHT_DEEP_TIME").format({"time": held, "n": sim.params.depth})
 	if sim.kills != _shown_kills:
 		_shown_kills = sim.kills
 		_kills_label.text = tr("NIGHT_KILLS").format({"n": sim.kills})

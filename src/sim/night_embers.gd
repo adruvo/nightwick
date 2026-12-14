@@ -17,6 +17,9 @@ const TRAP_TICKS: int = 10
 const TRAP_WEAR: float = 0.6
 const BURST_REACH: float = 0.75
 const AUTO_DELAY: float = 0.3
+const GLEAN_TICKS: int = 4
+const GLEAN_SQUARED: float = EnemyTypes.GLEAN_REACH * EnemyTypes.GLEAN_REACH
+const SPILL: int = 6
 const MAX_EMBERS: int = 1280
 
 var count: int = 0
@@ -118,6 +121,8 @@ func step(sim: NightSim, input: NightInput) -> void:
 			_remove(index)
 		index -= 1
 	_feed(sim, arrived - came)
+	if sim.alive[EnemyTypes.GLEANER] > 0 and sim.ticks % GLEAN_TICKS == 0:
+		_glean(sim)
 
 
 ## What embers do on arrival besides being counted.
@@ -126,10 +131,36 @@ func _feed(sim: NightSim, number: int) -> void:
 		return
 	if sim.params.ember_heal > 0.0:
 		sim.flame = minf(sim.flame + sim.params.ember_heal * float(number), sim.params.flame_max)
+	if sim.params.ember_oil > 0.0:
+		sim.oil = minf(sim.oil + sim.params.ember_oil * float(number), sim.params.oil_max)
 	if sim.params.ember_burst > 0 and arrived >= sim.params.ember_burst:
 		arrived = 0
 		ev_burst = true
 		sim.throw_back(sim.light * BURST_REACH, sim.params.pulse_damage)
+
+
+## Gleaners swallow what lies or flies near them.
+func _glean(sim: NightSim) -> void:
+	for enemy: int in sim.e_count:
+		if sim.e_type[enemy] != EnemyTypes.GLEANER or sim.e_stun[enemy] > 0.0:
+			continue
+		var at_x: float = sim.e_x[enemy]
+		var at_y: float = sim.e_y[enemy]
+		var index: int = count - 1
+		while index >= 0:
+			var dx: float = x[index] - at_x
+			var dy: float = y[index] - at_y
+			if age[index] > 0.2 and dx * dx + dy * dy <= GLEAN_SQUARED:
+				sim.e_bag[enemy] += value[index]
+				_remove(index)
+			index -= 1
+
+
+## What a dead gleaner had swallowed falls out in a few pieces.
+func spill(at_x: float, at_y: float, amount: float) -> void:
+	for piece: int in SPILL:
+		var way: Vector2 = Vector2.RIGHT.rotated(TAU * float(piece) / float(SPILL)) * 18.0
+		drop(at_x + way.x, at_y + way.y, amount / float(SPILL))
 
 
 ## Night over: everything still on the ground or in the air goes to the lantern.

@@ -1,7 +1,8 @@
 class_name TwistPanel
 extends Control
 ## Before a night that was tried before: two twists, pick one. Each changes how the night is
-## played and pays for it. When the last night is open it waits here as a third card.
+## played and pays for it. When the last night is open it waits here as a third card, and after
+## the dawn of the place the deep night does.
 
 ## choice goes into Game.start_night, "" when the player went back.
 signal finished(choice: String)
@@ -48,6 +49,14 @@ func _ready() -> void:
 		var words: String = tr("TWIST_LAST_AGAIN" if again else "TWIST_LAST_DESC")
 		var more: String = tr("TWIST_LAST_REWARD")
 		_row.add_child(_card(Progress.LAST_NIGHT, "dawn", tr("NIGHT_LAST"), words, more))
+	if progress.dawn_reached:
+		var best: int = int(progress.place_deep[progress.place])
+		var more: String = tr("TWIST_DEEP_REWARD")
+		if best > 0:
+			more = tr("TWIST_DEEP_BEST").format({"time": "%d:%02d" % [best / 60, best % 60]})
+		_row.add_child(
+			_card(Progress.DEEP_NIGHT, "deep", tr("NIGHT_DEEP"), tr("TWIST_DEEP_DESC"), more)
+		)
 	var hints: HintBar = HintBar.new()
 	hints.alignment = BoxContainer.ALIGNMENT_CENTER
 	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_BACK"])

@@ -24,6 +24,8 @@ const FRONT_SECONDS: float = 22.0
 const FRONT_WARN: float = 4.0
 ## On a bridge the horde does not always change the end it comes from.
 const BRIDGE_TURNS: float = 0.7
+## At the mill it walks in the shadow of one arm and often changes to the other one.
+const MILL_TURNS: float = 0.6
 ## A fight that outlasts the night gets thicker by this share every second.
 const OVERTIME_GAIN: float = 0.02
 const FRONT_ARC: float = 0.42
@@ -52,6 +54,7 @@ var _front_in: float = 0.0
 var _front_set: bool = false
 ## The place has only two ways in, opposite to each other.
 var _two_ends: bool = false
+var _far_arm: bool = false
 var _weights: PackedFloat32Array = PackedFloat32Array()
 
 
@@ -114,20 +117,27 @@ func flank_angle() -> float:
 func _step_front(sim: NightSim) -> void:
 	if not _front_set:
 		_front_set = true
-		_two_ends = sim.terrain.is_bridge
+		_two_ends = sim.terrain.is_bridge or sim.terrain.has_sails
 		front_angle = sim.terrain.snap(sim.rng.range_float(0.0, TAU))
+		if sim.terrain.has_sails:
+			front_angle = sim.terrain.sail_angle
 		_front_in = FRONT_SECONDS + GRACE_SECONDS
 		fronts = 1
 		sim.ev_front = true
 		sim.ev_front_angle = front_angle
 		return
 	_front_in -= sim.dt
+	if sim.terrain.has_sails:
+		front_angle = fposmod(sim.terrain.sail_angle + (PI if _far_arm else 0.0), TAU)
 	if not front_warning and _front_in <= sim.params.front_warn:
 		front_warning = true
 		next_front_angle = _next_side(sim)
 		sim.ev_front = true
 		sim.ev_front_angle = next_front_angle
 	if _front_in <= 0.0:
+		if sim.terrain.has_sails:
+			var off: float = angle_difference(sim.terrain.sail_angle, next_front_angle)
+			_far_arm = absf(off) > PI * 0.5
 		front_angle = fposmod(next_front_angle, TAU)
 		front_warning = false
 		_front_in = FRONT_SECONDS
@@ -136,6 +146,9 @@ func _step_front(sim: NightSim) -> void:
 
 ## The side the horde turns to. On a bridge it may stay where it is: the eyes tell.
 func _next_side(sim: NightSim) -> float:
+	if sim.terrain.has_sails:
+		var arm: float = sim.terrain.sail_in(_front_in) + (PI if _far_arm else 0.0)
+		return arm + (PI if sim.rng.chance(MILL_TURNS) else 0.0)
 	if _two_ends:
 		return front_angle + (PI if sim.rng.chance(BRIDGE_TURNS) else 0.0)
 	return front_angle + sim.rng.range_float(1.3, TAU - 1.3)

@@ -11,6 +11,10 @@ const NAMES: Array[StringName] = [
 	&"kill_hulk",
 	&"kill_gloom",
 	&"kill_moth",
+	&"kill_shade",
+	&"kill_snuffer",
+	&"kill_gleaner",
+	&"kill_stag",
 	&"moth",
 	&"march",
 	&"kindle",
@@ -20,6 +24,8 @@ const NAMES: Array[StringName] = [
 	&"flare",
 	&"blast",
 	&"bell",
+	&"lens",
+	&"horn",
 	&"surge",
 	&"turn",
 	&"dark",
@@ -31,7 +37,16 @@ const NAMES: Array[StringName] = [
 ]
 ## Kill sound per EnemyTypes id.
 const KILLS: Array[StringName] = [
-	&"kill_mite", &"kill_skitter", &"kill_brood", &"kill_hulk", &"kill_gloom", &"kill_moth"
+	&"kill_mite",
+	&"kill_skitter",
+	&"kill_brood",
+	&"kill_hulk",
+	&"kill_gloom",
+	&"kill_moth",
+	&"kill_shade",
+	&"kill_snuffer",
+	&"kill_gleaner",
+	&"kill_stag",
 ]
 const LOOP_SECONDS: float = 8.0
 
@@ -50,6 +65,32 @@ static func make(sound: StringName) -> AudioStreamWAV:
 						SfxSynth.noise(0.05, 5200.0, 1600.0, 0.5, 5),
 					],
 					0.2
+				)
+			)
+		&"lens":
+			# Glass that sings and a hot hiss where the ray lands.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(1760.0, 1320.0, 0.34, 0.5, 0.0),
+						SfxSynth.tone(2640.0, 1980.0, 0.3, 0.25, 0.0),
+						SfxSynth.noise(0.3, 1800.0, 6200.0, 0.4, 61),
+					],
+					0.3
+				)
+			)
+		&"horn":
+			# A short low blow that pushes the air.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(98.0, 131.0, 0.55, 0.8, 0.25),
+						SfxSynth.tone(196.0, 262.0, 0.5, 0.4, 0.2),
+						SfxSynth.noise(0.5, 700.0, 180.0, 0.45, 62),
+					],
+					0.4
 				)
 			)
 		&"kill_mite":
@@ -124,6 +165,55 @@ static func make(sound: StringName) -> AudioStreamWAV:
 						SfxSynth.tone(320.0, 36.0, 1.6, 0.9, 0.05, 41),
 						SfxSynth.noise(1.8, 2400.0, 120.0, 0.8, 42),
 						SfxSynth.chord([392.0, 587.0, 784.0], 1.6, 0.5, 0.2),
+					],
+					0.6
+				)
+			)
+		&"kill_shade":
+			# A breath that was never there.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.noise(0.4, 300.0, 3600.0, 0.6, 71),
+						SfxSynth.tone(700.0, 350.0, 0.3, 0.3, 0.1, 72),
+					],
+					0.26
+				)
+			)
+		&"kill_snuffer":
+			# A wet finger on a wick.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.noise(0.3, 5200.0, 1500.0, 0.8, 73),
+						SfxSynth.tone(260.0, 120.0, 0.12, 0.6, 0.1),
+					],
+					0.28
+				)
+			)
+		&"kill_gleaner":
+			# A full belly tears and the embers ring out of it.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.noise(0.3, 1100.0, 160.0, 0.9, 74),
+						SfxSynth.chord([523.0, 659.0, 784.0, 1047.0], 0.5, 0.7, 0.05),
+					],
+					0.42
+				)
+			)
+		&"kill_stag":
+			# The ribs crack one after the other, then the ice answers from far below.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.noise(0.12, 4200.0, 900.0, 0.9, 75),
+						SfxSynth.tone(150.0, 40.0, 1.7, 0.9, 0.05, 76),
+						SfxSynth.chord([294.0, 440.0, 659.0], 1.7, 0.5, 0.25),
 					],
 					0.6
 				)

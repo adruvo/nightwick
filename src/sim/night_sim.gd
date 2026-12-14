@@ -32,6 +32,9 @@ const FLASHOVER_HOLD: float = 0.8
 const FLASHOVER_CONE: float = 0.6
 ## Radians per second the draught on a bridge turns.
 const DRAUGHT_TURN: float = 1.1
+## Light after a backdraft with the node Afterlight, against the plain light.
+const PULSE_LIGHT: float = 1.28
+const DEEPER_SECONDS: float = 22.0
 const SURVIVE_BONUS: float = 1.25
 const BITTEN: float = -1000000.0
 
@@ -41,6 +44,7 @@ var towers: NightTowers = NightTowers.new()
 var embers: NightEmbers = NightEmbers.new()
 var director: SpawnDirector = SpawnDirector.new()
 var horde: NightHorde = NightHorde.new()
+var fires: NightFires = NightFires.new()
 var terrain: Terrain
 var grid: EnemyGrid = EnemyGrid.new()
 ## Only on the last night of the fen, null otherwise.
@@ -79,6 +83,8 @@ var pulse_wait: float = 0.0
 var kills: int = 0
 var peak_enemies: int = 0
 var kills_by_type: PackedInt32Array = PackedInt32Array()
+## Nightmares of each kind that walk now.
+var alive: PackedInt32Array = PackedInt32Array()
 var glooms_at_edge: int = 0
 
 var e_count: int = 0
@@ -101,6 +107,8 @@ var e_wet: PackedByteArray = PackedByteArray()
 var e_look: PackedFloat32Array = PackedFloat32Array()
 ## Angle between where the nightmare faces and the way to the lantern.
 var e_turn: PackedFloat32Array = PackedFloat32Array()
+## Embers a gleaner carries.
+var e_bag: PackedFloat32Array = PackedFloat32Array()
 
 ## Events of the last step. x, y, type per kill.
 var ev_kills: PackedFloat32Array = PackedFloat32Array()
@@ -110,6 +118,8 @@ var ev_pulse: bool = false
 var ev_flashover: bool = false
 ## Nightmares the backdraft threw off the bridge.
 var ev_fallen: int = 0
+## The flame died and came back, once a night with the node Second Wind.
+var ev_rekindled: bool = false
 var ev_surge: bool = false
 var ev_surge_angle: float = 0.0
 ## The horde announced the side it will mass on next.
@@ -124,6 +134,9 @@ var _capacity: int = 0
 var _base: PackedFloat32Array = PackedFloat32Array()
 ## What is left of the flare where it pointed, per direction.
 var _after: PackedFloat32Array = PackedFloat32Array()
+var _glow_left: float = 0.0
+var _came_back: bool = false
+var _deeper_in: float = DEEPER_SECONDS
 var _held_flare: float = 0.0
 var _burst_angle: float = 0.0
 
@@ -140,9 +153,11 @@ func _init(night_params: NightParams, tick_seconds: float = 1.0 / 60.0) -> void:
 	)
 	terrain = Terrain.new(params.place, SECTORS)
 	wind_angle = params.wind_angle
+	if terrain.has_sails:
+		terrain.set_sails(params.wind_angle)
 	wind_power = maxf(params.wind_power, terrain.draught)
-	if params.boss:
-		boss = NightBoss.new()
+	if params.boss != EnemyTypes.NONE:
+		boss = NightBoss.make(params.boss)
 	shape.resize(SECTORS)
 	wedge.resize(SECTORS)
 	_base.resize(SECTORS)
@@ -152,6 +167,7 @@ func _init(night_params: NightParams, tick_seconds: float = 1.0 / 60.0) -> void:
 		shape[sector] = minf(_base[sector], terrain.block[sector] / light)
 	_measure_shape()
 	kills_by_type.resize(EnemyTypes.COUNT)
+	alive.resize(EnemyTypes.COUNT)
 	_grow(256)
 
 
@@ -164,6 +180,7 @@ func step(input: NightInput) -> void:
 	ev_pulse = false
 	ev_flashover = false
 	ev_fallen = 0
+	ev_rekindled = false
 	ev_surge = false
 	ev_front = false
 	ev_new_types = 0
@@ -179,17 +196,22 @@ func step(input: NightInput) -> void:
 	if input.march:
 		towers.march(self, aim_angle)
 	towers.step(self)
+	fires.step(self)
 	_reap()
 	embers.step(self, input)
 	peak_enemies = maxi(peak_enemies, e_count)
+	if flame <= 0.0 and params.second_wind > 0.0 and not _came_back:
+		_come_back()
+	if params.endless:
+		_go_deeper()
 	if flame <= 0.0:
 		flame = 0.0
 		_finish(false)
 	elif boss != null:
-		# The dawn waits for the moth, however long that takes.
+		# The dawn waits for the boss, however long that takes.
 		if boss.mood == NightBoss.Mood.DEAD:
 			_finish(true)
-	elif time >= params.duration:
+	elif time >= params.duration and not params.endless:
 		_finish(true)
 
 
@@ -197,7 +219,7 @@ func step(input: NightInput) -> void:
 func spawn_enemy(type: int, x: float, y: float) -> int:
 	if e_count >= MAX_ENEMIES or type < 0 or type >= EnemyTypes.COUNT:
 		return -1
-	if type == EnemyTypes.MOTH and boss == null:
+	if EnemyTypes.IS_BOSS[type] == 1 and (boss == null or boss.kind() != type):
 		return -1
 	if e_count >= _capacity:
 		_grow(_capacity * 2)
@@ -211,11 +233,16 @@ func spawn_enemy(type: int, x: float, y: float) -> int:
 	e_slow[index] = 0.0
 	e_stun[index] = 0.0
 	e_hit[index] = 0.0
+	e_bag[index] = 0.0
 	e_lit[index] = 1 if is_point_lit(x, y, EnemyTypes.RADIUS[type] * 0.5) else 0
 	e_look[index] = float(type) + rng.next_float() * 0.99
 	e_turn[index] = 0.0
 	e_wet[index] = 1 if type != EnemyTypes.GLOOM and terrain.is_water(x, y) else 0
+	if type == EnemyTypes.SHADE:
+		e_lit[index] = 0
+		e_hit[index] = NightHorde.UNSEEN
 	e_count += 1
+	alive[type] += 1
 	var bit: int = 1 << type
 	if _seen_types & bit == 0:
 		_seen_types |= bit
@@ -235,7 +262,7 @@ func spawn_at_angle(type: int, angle: float) -> int:
 func damage(index: int, amount: float) -> void:
 	if e_hp[index] <= 0.0:
 		return
-	if e_type[index] == EnemyTypes.MOTH:
+	if EnemyTypes.IS_BOSS[e_type[index]] == 1:
 		boss.hurt(amount)
 		e_hit[index] = maxf(e_hit[index], 0.6)
 		return
@@ -319,7 +346,8 @@ func result() -> NightResult:
 	outcome.survived = survived
 	outcome.final_night = params.final_night
 	outcome.depth = params.depth
-	outcome.seconds = minf(time, params.duration)
+	outcome.seconds = time if params.endless else minf(time, params.duration)
+	outcome.endless = params.endless
 	outcome.kills = kills
 	var bonus: float = SURVIVE_BONUS if survived else 1.0
 	outcome.embers = floori(embers.bank * bonus + 0.5)
@@ -348,7 +376,8 @@ func _update_lantern(input: NightInput) -> void:
 	_work_flare(input)
 	_turn_wind()
 	var ease: float = minf(LIGHT_EASE * dt, 1.0)
-	light += (params.light_radius - light) * ease
+	light += (_wanted_light() - light) * ease
+	_glow_left = maxf(_glow_left - dt, 0.0)
 	var throw: float = params.flare_power * FLARE_REACH
 	var fade: float = dt / params.afterglow if params.afterglow > 0.0 else 1.0
 	for sector: int in SECTORS:
@@ -369,6 +398,32 @@ func _update_lantern(input: NightInput) -> void:
 		_pulse()
 
 
+## The plain light of now: wider after a backdraft, smaller while a boss carries a part away.
+func _wanted_light() -> float:
+	var wanted: float = params.light_radius
+	if _glow_left > 0.0:
+		wanted *= PULSE_LIGHT
+	if boss != null:
+		wanted *= 1.0 - boss.stolen
+	return wanted
+
+
+## The flame died, but not for good: it flares up once and throws everything back.
+func _come_back() -> void:
+	_came_back = true
+	ev_rekindled = true
+	flame = params.flame_max * params.second_wind
+	throw_back(light * 1.3, params.pulse_damage)
+
+
+## A night without a morning gets deeper by one every DEEPER_SECONDS.
+func _go_deeper() -> void:
+	_deeper_in -= dt
+	if _deeper_in <= 0.0:
+		_deeper_in = DEEPER_SECONDS
+		params.depth += 1
+
+
 ## A tempest turns the wind. On a bridge the horde drags the air along: the light leans to the
 ## end that is pressed harder, and the other end falls dark.
 func _turn_wind() -> void:
@@ -378,8 +433,9 @@ func _turn_wind() -> void:
 			return
 		wind_angle += clampf(pull, -DRAUGHT_TURN * dt, DRAUGHT_TURN * dt)
 		_bend_light()
-	elif params.wind_turn != 0.0:
+	elif params.wind_turn != 0.0 or terrain.has_sails:
 		wind_angle += params.wind_turn * dt
+		terrain.turn_sails(dt)
 		_bend_light()
 
 
@@ -404,7 +460,7 @@ func _work_flare(input: NightInput) -> void:
 func _bend_light() -> void:
 	for sector: int in SECTORS:
 		var bent: float = 1.0 + wind_power * cos(float(sector) * SECTOR - wind_angle)
-		_base[sector] = bent * (1.0 + terrain.stretch[sector])
+		_base[sector] = bent * (1.0 + terrain.stretch[sector]) * terrain.shade[sector]
 
 
 func _measure_shape() -> void:
@@ -419,21 +475,27 @@ func _pulse() -> void:
 	ev_pulse = true
 	pulse_wait = params.pulse_cooldown
 	throw_back(light * 1.15, params.pulse_damage)
+	terrain.push_sails()
+	if params.pulse_glow > 0.0:
+		_glow_left = params.pulse_glow
 
 
 ## Stuns and hits everything within reach. Nothing holds on to loose planks: whatever
 ## stands there falls into the gorge.
 func throw_back(reach: float, amount: float) -> void:
 	for index: int in e_count:
-		if e_dist[index] > reach or e_type[index] == EnemyTypes.MOTH:
-			continue
-		e_stun[index] = PULSE_STUN
-		if terrain.is_bridge and e_type[index] != EnemyTypes.GLOOM:
-			if terrain.on_planks(e_x[index], e_y[index]):
-				ev_fallen += 1
-				damage(index, e_hp[index] + 1.0)
-				continue
-		damage(index, amount)
+		if e_dist[index] <= reach and EnemyTypes.IS_BOSS[e_type[index]] == 0:
+			throw_one(index, PULSE_STUN, amount)
+
+
+## Throws one nightmare back towards the dark, and off the planks of a bridge.
+func throw_one(index: int, seconds: float, amount: float) -> void:
+	e_stun[index] = maxf(e_stun[index], seconds)
+	if terrain.is_bridge and e_type[index] != EnemyTypes.GLOOM:
+		if terrain.on_planks(e_x[index], e_y[index]):
+			ev_fallen += 1
+			amount = e_hp[index] + 1.0
+	damage(index, amount)
 
 
 ## Letting go of a long flare throws a burst down the cone.
@@ -443,7 +505,7 @@ func _flashover() -> void:
 	var reach: float = light * (1.0 + params.flare_power * FLARE_REACH)
 	for index: int in e_count:
 		var distance: float = maxf(e_dist[index], 0.001)
-		if distance > reach or e_type[index] == EnemyTypes.MOTH:
+		if distance > reach or EnemyTypes.IS_BOSS[e_type[index]] == 1:
 			continue
 		if (e_x[index] * way.x + e_y[index] * way.y) / distance < FLASHOVER_CONE:
 			continue
@@ -464,6 +526,7 @@ func _reap() -> void:
 			var type: int = e_type[index]
 			var x: float = e_x[index]
 			var y: float = e_y[index]
+			var bag: float = e_bag[index]
 			var was_killed: bool = e_hp[index] > BITTEN * 0.5
 			_remove(index)
 			if was_killed:
@@ -477,6 +540,8 @@ func _reap() -> void:
 					oil = minf(oil + params.cone_oil, params.oil_max)
 				if type == EnemyTypes.BROOD:
 					_split(x, y)
+				elif bag > 0.0:
+					embers.spill(x, y, bag * EnemyTypes.GLEAN_PAYS)
 		index -= 1
 
 
@@ -489,6 +554,7 @@ func _split(x: float, y: float) -> void:
 
 
 func _remove(index: int) -> void:
+	alive[e_type[index]] -= 1
 	var last: int = e_count - 1
 	if index != last:
 		e_type[index] = e_type[last]
@@ -503,6 +569,7 @@ func _remove(index: int) -> void:
 		e_lit[index] = e_lit[last]
 		e_look[index] = e_look[last]
 		e_turn[index] = e_turn[last]
+		e_bag[index] = e_bag[last]
 		e_wet[index] = e_wet[last]
 	e_count = last
 
@@ -521,4 +588,5 @@ func _grow(capacity: int) -> void:
 	e_lit.resize(_capacity)
 	e_look.resize(_capacity)
 	e_turn.resize(_capacity)
+	e_bag.resize(_capacity)
 	e_wet.resize(_capacity)

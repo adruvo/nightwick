@@ -62,6 +62,7 @@ var _ember_material: ShaderMaterial
 var _fx_mesh: MultiMesh
 var _fx_material: ShaderMaterial
 var _scenery: Node2D
+var _sails: MillSails
 var _actors: Node2D
 var _glow: Node2D
 var _ghost: Node2D
@@ -103,6 +104,8 @@ func _ready() -> void:
 	_scenery = _add_layer(_draw_place, false)
 	_scenery_material = _shader_material(SCENERY_SHADER)
 	_scenery.material = _scenery_material
+	_sails = MillSails.new()
+	_world.add_child(_sails)
 	_ember_material = _shader_material(EMBER_SHADER)
 	_ember_material.set_shader_parameter("swarm", _ember_swarm.texture)
 	_ember_mesh = _add_mesh(_ember_material, NightEmbers.MAX_EMBERS)
@@ -146,6 +149,7 @@ func _process(delta: float) -> void:
 		_ember_mesh.visible_instance_count = 0
 	_flare = move_toward(_flare, flare_target, delta * 6.0)
 	_danger = move_toward(_danger, danger_target, delta * 2.0)
+	_turn_sails(delta)
 	_ground.bend(sim, idle_wind, _idle_terrain)
 	_ground.light_posts(sim)
 	_update_ground(lantern, light)
@@ -170,6 +174,18 @@ func _process(delta: float) -> void:
 	if ghostly or _ghost_shown:
 		_ghost.queue_redraw()
 	_ghost_shown = ghostly
+
+
+## The sails of the mill stand where the rules say, and turn on slowly without a night.
+func _turn_sails(delta: float) -> void:
+	var terrain: Terrain = sim.terrain if sim != null else _idle_terrain
+	_sails.visible = terrain != null and terrain.has_sails
+	if not _sails.visible:
+		return
+	if sim == null:
+		terrain.turn_sails(delta)
+	_sails.rotation = terrain.sail_angle
+	_sails.modulate.a = 1.0 - 0.45 * dawn
 
 
 ## How white a struck nightmare turns. After the last tick nothing is struck any more.
@@ -233,8 +249,10 @@ func consume_events(night: NightSim) -> void:
 				_bolts.zap(
 					from + Vector2(0.0, -14.0), Vector2(towers.aim_x[tower], towers.aim_y[tower])
 				)
-			TowerTypes.BELL:
+			TowerTypes.BELL, TowerTypes.HORN:
 				_bolts.ring(from, towers.reach(night, tower))
+			TowerTypes.LENS:
+				spawn_fx(FX_BLAST, Vector2(towers.aim_x[tower], towers.aim_y[tower]), 54.0)
 	var jumps: PackedFloat32Array = towers.ev_jumps
 	for index: int in range(0, jumps.size(), 4):
 		_bolts.zap(
@@ -251,7 +269,7 @@ func consume_events(night: NightSim) -> void:
 		spawn_fx(FX_BITE, Vector2.ZERO, 120.0 + night.ev_bite * 14.0)
 	if night.embers.ev_collected > 0.0:
 		spawn_fx(FX_GLINT, Vector2(0.0, -12.0), 44.0)
-	if night.ev_pulse:
+	if night.ev_pulse or night.ev_rekindled:
 		_pulse_age = 0.0
 		_pulse_reach = night.light * 1.15
 	if night.ev_front and night.time > 1.0:
@@ -451,6 +469,7 @@ func _draw_actors() -> void:
 	if sim != null:
 		heat = 0.35 + 0.65 * sim.flame / maxf(sim.params.flame_max, 1.0)
 		var towers: NightTowers = sim.towers
+		NightTraces.ice(pen, sim, _post_at)
 		for index: int in towers.count:
 			if index == held_tower:
 				continue
@@ -461,6 +480,7 @@ func _draw_actors() -> void:
 			NightPainter.tower(pen, towers.type[index], at, 1.0, lit, aim, kick)
 			if index == hover_tower:
 				pen.draw_arc(at, 22.0, 0.0, TAU, 32, Palette.ACCENT_BRIGHT, 2.0, true)
+		NightTraces.smoke(pen, sim, _post_at, _time)
 		if show_gauges:
 			NightPosts.gauges(pen, sim)
 	heat *= 1.0 - out_amount
@@ -488,10 +508,11 @@ func _paint_glow(pen: Pen) -> void:
 		NightSigns.turn(pen, edge_at(_turn_angle) + 62.0, _turn_angle, _turn_age, room)
 	if sim == null:
 		return
+	NightTraces.fires(pen, sim.fires, _time)
 	NightPosts.glow(pen, sim, _post_at, held_tower)
 	_bolts.draw(pen)
 	if sim.boss != null:
-		NightPosts.moth(pen, sim.boss, _time)
+		NightPosts.boss(pen, sim.boss, _time)
 	if cursor_visible:
 		pen.draw_arc(cursor_at, 9.0, 0.0, TAU, 20, Color(1.0, 0.9, 0.7, 0.8), 2.0, true)
 		if cursor_reach > 0.0:
