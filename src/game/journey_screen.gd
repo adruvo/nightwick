@@ -85,10 +85,6 @@ func go_button() -> Button:
 	return _go
 
 
-func state_text() -> String:
-	return _state.text
-
-
 ## Shows a place in the card and in the world behind the map.
 func choose(place: int) -> void:
 	_chosen = place
@@ -190,10 +186,10 @@ func _build_card() -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
 	card.add_child(column)
-	_name = _label(column, &"SubHeaderLabel")
+	_name = UiText.key(column, &"SubHeaderLabel", "", true)
 	column.add_child(HSeparator.new())
-	_rule = _label(column, &"")
-	_state = _label(column, &"AccentLabel")
+	_rule = UiText.key(column, &"", "", true)
+	_state = UiText.key(column, &"AccentLabel", "", true)
 	_state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var space: Control = Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -216,15 +212,6 @@ func _build_card() -> void:
 	hints.alignment = BoxContainer.ALIGNMENT_CENTER
 	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_BACK"])
 	column.add_child(hints)
-
-
-func _label(parent: Control, variation: StringName) -> Label:
-	var label: Label = Label.new()
-	label.theme_type_variation = variation
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(label)
-	return label
 
 
 func _draw_road() -> void:

@@ -7,8 +7,9 @@ extends Control
 enum State { NIGHT, ENDING, SUMMARY, TREE, END, MAP }
 
 const TICKS_PER_SECOND: int = 60
-const CURSOR_SPEED: float = 430.0
 const ENDING_SECONDS: float = 1.7
+## Where the first post is offered, a share of the light.
+const FIRST_POST: float = 0.78
 const DRAG_DISTANCE: float = 26.0
 const DAWN_SECONDS: float = 5.4
 ## The sun is up this long before the words come, so the place is seen in daylight.
@@ -32,20 +33,9 @@ var _input: NightInput = NightInput.new()
 var _pause_menu: PauseMenu
 var _overlay: Control
 var _leaving: bool = false
-var _cursor: Vector2 = Vector2(0.0, -90.0)
-var _pad_cursor: bool = false
-var _held: int = -1
-var _press_at: Vector2 = Vector2.ZERO
-var _flare_key: bool = false
-var _flare_button: bool = false
-var _flare_mouse: bool = false
-var _pulse_asked: bool = false
+var _controls: NightControls = NightControls.new()
 var _ending: float = 0.0
 var _hints: NightHints = NightHints.new()
-## A march is being aimed: with the key held, or after a press of its button.
-var _march_key: bool = false
-var _march_button: bool = false
-var _march_asked: bool = false
 var _twists: TwistPanel
 var _feedback: NightFeedback
 var _last_result: NightResult
@@ -58,6 +48,7 @@ func _ready() -> void:
 	progress = Progress.from_save(Save.data)
 	if progress.is_fresh():
 		progress.run_seed = randi() & 0x7fffffff
+	progress.pack_from = NightParams.PHONE_PACK_FROM if Mobile.is_phone() else 0
 	_view = NightView.new()
 	_view.name = "NightView"
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -107,26 +98,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseMotion:
 		var motion: InputEventMouseMotion = event
-		_pad_cursor = false
-		_cursor = _view.to_world(motion.position)
+		_controls.point(_view.to_world(motion.position))
 	elif event is InputEventMouseButton:
 		var button: InputEventMouseButton = event
-		_pad_cursor = false
-		_cursor = _view.to_world(button.position)
+		_controls.point(_view.to_world(button.position))
 		if button.button_index == MOUSE_BUTTON_LEFT:
 			_press(button.pressed)
 		elif button.button_index == MOUSE_BUTTON_RIGHT:
-			_flare_mouse = button.pressed
+			_controls.flare_mouse = button.pressed
 	elif event.is_action_pressed(&"action_primary"):
-		click(_cursor)
+		click(_controls.cursor)
 	elif event.is_action_pressed(&"action_secondary"):
 		ask_pulse()
 	elif event.is_action_pressed(&"speed"):
 		toggle_speed()
 	elif event.is_action_pressed(&"march"):
-		_march_key = true
+		_controls.march_key = true
 	elif event.is_action_released(&"march"):
-		if _march_key:
+		if _controls.march_key:
 			order_march()
 	elif event.is_action_pressed(&"tower_next"):
 		cycle_tower(1)
@@ -188,14 +177,7 @@ func start_night(choice: String = "") -> void:
 	_hud.modulate.a = 1.0
 	Toast.lane = _hud.note
 	_ticker.reset()
-	_held = -1
-	_flare_key = false
-	_flare_button = false
-	_flare_mouse = false
-	_pulse_asked = false
-	_march_key = false
-	_march_button = false
-	_march_asked = false
+	_controls.reset()
 	_hud.show_marching(false)
 	_feedback.reset()
 	state = State.NIGHT
@@ -205,17 +187,17 @@ func start_night(choice: String = "") -> void:
 
 ## A post can be moved with two clicks or dragged in one go.
 func _press(pressed: bool) -> void:
-	if pressed and _march_button:
+	if pressed and _controls.march_button:
 		order_march()
-		_press_at = _cursor
+		_controls.press_at = _controls.cursor
 		return
 	if pressed:
-		click(_cursor)
-		_press_at = _cursor
+		click(_controls.cursor)
+		_controls.press_at = _controls.cursor
 		return
-	if _held >= 0 and _cursor.distance_to(_press_at) > DRAG_DISTANCE:
-		if not click(_cursor):
-			_held = -1
+	if _controls.held >= 0 and _controls.cursor.distance_to(_controls.press_at) > DRAG_DISTANCE:
+		if not click(_controls.cursor):
+			_controls.held = -1
 
 
 ## Places, picks up or drops a tower at a world position. Returns true when it did.
@@ -223,16 +205,17 @@ func click(at: Vector2) -> bool:
 	if state != State.NIGHT:
 		return false
 	var towers: NightTowers = sim.towers
-	if _held >= 0:
-		if towers.move(sim, _held, at):
-			_held = -1
+	if _controls.held >= 0:
+		if towers.move(sim, _controls.held, at):
+			_controls.held = -1
+			_hints.has_moved = true
 			_placed(at)
 			return true
 		_denied()
 		return false
 	var under: int = towers.at(at)
 	if under >= 0:
-		_held = under
+		_controls.held = under
 		Audio.play_ui(&"ui_click")
 		return true
 	if towers.place(sim, selected_type, at) >= 0:
@@ -259,26 +242,25 @@ func cycle_tower(step: int) -> void:
 
 
 func ask_pulse() -> void:
-	_pulse_asked = true
+	_controls.pulse_asked = true
 
 
 ## The march button: the next click or tap on the field is where the posts go.
 func aim_march() -> void:
 	if state != State.NIGHT:
 		return
-	_held = -1
-	_march_button = not _march_button
+	_controls.held = -1
+	_controls.march_button = not _controls.march_button
 	Audio.play_ui(&"ui_click")
 
 
 ## Gives the order to march towards the pointer.
 func order_march() -> void:
-	_march_key = false
-	_march_button = false
+	_controls.stop_aiming()
 	if state != State.NIGHT:
 		return
 	if sim.towers.can_march(sim):
-		_march_asked = true
+		_controls.march_asked = true
 		return
 	Audio.play_ui(&"ui_error")
 	if sim.params.rooted:
@@ -399,16 +381,12 @@ func _run_night(delta: float) -> void:
 			_input.pulse = chosen.pulse
 			_input.march = chosen.march
 		else:
-			_input.cursor = _cursor
-			_input.cursor_active = true
-			_input.flare = _flare_key or _flare_button or _flare_mouse
-			_input.pulse = _pulse_asked
-			_input.march = _march_asked
-		_pulse_asked = false
-		_march_asked = false
+			_controls.fill(_input)
 		var was_flaring: bool = sim.flaring
 		sim.step(_input)
 		_view.consume_events(sim)
+		if sim.ticks == 1 and sim.towers.count == 0:
+			_offer_first_post()
 		_feedback.react(sim, progress, was_flaring)
 		_hints.watch(sim)
 		if sim.over:
@@ -418,47 +396,53 @@ func _run_night(delta: float) -> void:
 	Audio.follow_night(delta, sim.e_count, sim.flame / sim.params.flame_max, sim.flaring)
 	_hud.refresh(sim, selected_type)
 	_hud.clear_view(delta, sim, _view)
-	_hud.show_marching(_march_button or _march_key)
+	_hud.show_marching(_controls.is_aiming())
 	_hud.set_hint(_hint())
 	_update_ghost()
 
 
+## Until the player points somewhere the first post is offered where it helps: towards the
+## horde, on ground that takes it.
+func _offer_first_post() -> void:
+	var way: Vector2 = Vector2.RIGHT.rotated(sim.director.front_angle)
+	_controls.cursor = sim.towers.free_spot(sim, way * sim.light * FIRST_POST, PackedVector2Array())
+
+
 func _update_cursor(delta: float) -> void:
 	var move: Vector2 = Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	if move != Vector2.ZERO:
-		_pad_cursor = true
-		var reach: float = sim.light * 1.6
-		_cursor = (_cursor + move * CURSOR_SPEED * delta).limit_length(reach)
-	_flare_key = Input.is_action_pressed(&"flare")
-	_view.cursor_at = _cursor
-	_view.cursor_visible = _pad_cursor
-	_view.cursor_reach = sim.params.collect_radius if _pad_cursor else 0.0
+	_controls.steer(move, delta, sim.light * 1.6)
+	_controls.flare_key = Input.is_action_pressed(&"flare")
+	_view.cursor_at = _controls.cursor
+	_view.cursor_visible = _controls.pad_cursor
+	_view.cursor_reach = sim.params.collect_radius if _controls.pad_cursor else 0.0
 
 
 func _update_ghost() -> void:
 	var towers: NightTowers = sim.towers
-	_view.held_tower = _held
+	_view.held_tower = _controls.held
 	_view.hover_tower = -1
 	_view.ghost_type = -1
 	_view.glare = 0.0
 	_view.march_spots.clear()
 	if bot != null:
 		return
-	if _march_key or _march_button:
-		_view.march_spots = towers.plan_march(sim, _cursor.angle()).duplicate()
+	if _controls.is_aiming():
+		_view.march_spots = towers.plan_march(sim, _controls.cursor.angle()).duplicate()
 		_view.march_ok = towers.can_march(sim)
 		return
-	if _held >= 0:
-		_view.ghost_type = towers.type[_held]
-		_view.ghost_ok = towers.can_place(sim, towers.type[_held], _cursor, _held)
-		_view.ghost_range = towers.reach(sim, _held)
-	elif towers.at(_cursor) >= 0:
-		_view.hover_tower = towers.at(_cursor)
-	elif towers.slots_free(sim) > 0 and _cursor.length() < sim.light * 1.5:
+	if _controls.held >= 0:
+		_view.ghost_type = towers.type[_controls.held]
+		_view.ghost_ok = towers.can_place(
+			sim, towers.type[_controls.held], _controls.cursor, _controls.held
+		)
+		_view.ghost_range = towers.reach(sim, _controls.held)
+	elif towers.at(_controls.cursor) >= 0:
+		_view.hover_tower = towers.at(_controls.cursor)
+	elif towers.slots_free(sim) > 0 and _controls.cursor.length() < sim.light * 1.5:
 		_view.ghost_type = selected_type
-		_view.ghost_ok = towers.can_place(sim, selected_type, _cursor)
+		_view.ghost_ok = towers.can_place(sim, selected_type, _controls.cursor)
 		_view.ghost_range = NightTowers.reach_of(sim, selected_type)
-	_view.ghost_at = _cursor
+	_view.ghost_at = _controls.cursor
 	if _view.ghost_type >= 0:
 		_view.glare = towers.nearest(sim)
 
@@ -466,20 +450,20 @@ func _update_ghost() -> void:
 func _hint() -> String:
 	if bot != null:
 		return ""
-	return _hints.pick(sim, progress, _held >= 0, _march_key or _march_button)
+	return _hints.pick(sim, progress, _controls.held >= 0, _controls.is_aiming())
 
 
 func _placed(at: Vector2) -> void:
 	Audio.play_sfx(&"place", 0.05)
 	for spark: int in 6:
-		_view.spawn_fx(NightView.FX_SPARK, at, 12.0)
-	_view.spawn_fx(NightView.FX_BLAST, at, 70.0)
+		_view.spawn_fx(NightEffects.SPARK, at, 12.0)
+	_view.spawn_fx(NightEffects.BLAST, at, 70.0)
 	progress.set_towers(sim.towers.layout())
 
 
 func _denied() -> void:
 	Audio.play_ui(&"ui_error")
-	if sim.towers.slots_free(sim) <= 0 and _held < 0:
+	if sim.towers.slots_free(sim) <= 0 and _controls.held < 0:
 		Events.toast_requested.emit("TOAST_NO_SLOT")
 
 
@@ -576,7 +560,7 @@ func _on_setting_changed(key: StringName) -> void:
 
 
 func _on_flare_button(held: bool) -> void:
-	_flare_button = held
+	_controls.flare_button = held
 
 
 func _on_resumed() -> void:

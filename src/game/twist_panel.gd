@@ -2,7 +2,8 @@ class_name TwistPanel
 extends Control
 ## Before a night that was tried before: two twists, pick one. Each changes how the night is
 ## played and pays for it. When the last night is open it waits here as a third card, and after
-## the dawn of the place the deep night does.
+## the dawn of the place the deep night does. Who lost the same night twice may
+## have it without a twist.
 
 ## choice goes into Game.start_night, "" when the player went back.
 signal finished(choice: String)
@@ -29,9 +30,9 @@ func _ready() -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 18)
 	center.add_child(column)
-	var title: Label = _label(column, &"HeaderLabel", "TWIST_TITLE")
+	var title: Label = UiText.key(column, &"HeaderLabel", "TWIST_TITLE")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var text: Label = _label(column, &"DimLabel", "TWIST_TEXT")
+	var text: Label = UiText.key(column, &"DimLabel", "TWIST_TEXT")
 	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_row = HBoxContainer.new()
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -44,6 +45,10 @@ func _ready() -> void:
 		var words: String = tr(NightModifiers.desc_key(id))
 		_row.add_child(_card(id, NightModifiers.icon(id), title_text, words, more))
 	var last_open: bool = progress.is_last_night()
+	if progress.may_rest():
+		var plain: String = tr("TWIST_PLAIN")
+		var same: String = tr("TWIST_PLAIN_DESC")
+		_row.add_child(_card(Progress.PLAIN_NIGHT, "flame", plain, same, tr("TWIST_PLAIN_REWARD")))
 	if last_open:
 		var again: bool = progress.place_lost[progress.place] > 0
 		var words: String = tr("TWIST_LAST_AGAIN" if again else "TWIST_LAST_DESC")
@@ -104,11 +109,11 @@ func _card(id: String, icon: String, title: String, text: String, reward: String
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	picture.draw.connect(_draw_icon.bind(picture, icon))
 	column.add_child(picture)
-	_plain(column, &"SubHeaderLabel", title)
-	var words: Label = _plain(column, &"", text)
+	UiText.plain(column, &"SubHeaderLabel", title, true)
+	var words: Label = UiText.plain(column, &"", text, true)
 	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	words.vertical_alignment = VERTICAL_ALIGNMENT_TOP
-	_plain(column, &"AccentLabel", reward)
+	UiText.plain(column, &"AccentLabel", reward, true)
 	_cards.append(card)
 	return card
 
@@ -119,23 +124,6 @@ func _draw_icon(picture: Control, icon: String) -> void:
 	NightPainter.glow(pen, middle, 96.0, Color(Palette.EMBER, 0.3))
 	NightPainter.icon(pen, icon, middle, 96.0, Palette.ACCENT_BRIGHT)
 	pen.flush()
-
-
-func _plain(parent: Control, variation: StringName, text: String) -> Label:
-	var label: Label = _label(parent, variation, text)
-	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	return label
-
-
-func _label(parent: Control, variation: StringName, key: String) -> Label:
-	var label: Label = Label.new()
-	label.theme_type_variation = variation
-	label.text = key
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(label)
-	return label
 
 
 func _finish(choice: String) -> void:

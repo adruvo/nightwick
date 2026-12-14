@@ -10,6 +10,8 @@ signal bought(id: String)
 
 const UNIT: float = 118.0
 const CARD_WIDTH: float = 520.0
+## Lit nodes from which putting out all of them at once is offered.
+const CLEAR_FROM: int = 6
 const TAP_SHOW_MSEC: int = 600
 
 var progress: Progress
@@ -132,13 +134,16 @@ func buy(id: String) -> bool:
 func refresh() -> void:
 	for id: String in _buttons:
 		_buttons[id].look = _look(id)
+		_buttons[id].visible = progress.is_in_sight(id)
 		_buttons[id].queue_redraw()
 	_purse.text = str(progress.embers)
 	var direct_last: bool = progress.is_last_night() and not progress.needs_choice()
 	var key: String = "TREE_BEGIN_LAST" if direct_last else "TREE_BEGIN"
 	_begin.text = tr(key).format({"n": progress.night_number()})
 	_place.text = _place_line()
-	_clear.disabled = progress.owned_count() <= 1
+	# Both appear when there is something to do with them.
+	_map.visible = progress.dawn_count() > 0
+	_clear.visible = progress.owned_count() >= CLEAR_FROM
 	_graph.queue_redraw()
 	_refresh_card()
 
@@ -217,6 +222,8 @@ func _layout() -> void:
 
 func _draw_edges() -> void:
 	for id: String in _buttons:
+		if not _buttons[id].visible:
+			continue
 		var to: Vector2 = _buttons[id].position + _buttons[id].size * 0.5
 		for needed: String in SkillTree.requires(id):
 			var from: Vector2 = _buttons[needed].position + _buttons[needed].size * 0.5
@@ -257,37 +264,17 @@ func _build_card() -> void:
 	_purse.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	purse_row.add_child(_purse)
 	column.add_child(purse_row)
-	var purse_caption: Label = Label.new()
-	purse_caption.theme_type_variation = &"DimLabel"
-	purse_caption.text = "TREE_EMBERS"
-	purse_caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(purse_caption)
+	UiText.key(column, &"DimLabel", "TREE_EMBERS", true)
 	column.add_child(HSeparator.new())
 	_icon = Control.new()
 	_icon.custom_minimum_size = Vector2(0.0, 96.0)
 	_icon.draw.connect(_draw_card_icon)
 	column.add_child(_icon)
-	_name = Label.new()
-	_name.theme_type_variation = &"SubHeaderLabel"
-	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_name)
-	_oath = Label.new()
-	_oath.theme_type_variation = &"SectionLabel"
-	_oath.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_oath.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_oath)
-	_description = Label.new()
-	_description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_name = UiText.key(column, &"SubHeaderLabel", "", true)
+	_oath = UiText.key(column, &"SectionLabel", "", true)
+	_description = UiText.key(column, &"", "", true)
 	_description.custom_minimum_size = Vector2(0.0, 110.0)
-	column.add_child(_description)
-	_state = Label.new()
-	_state.theme_type_variation = &"AccentLabel"
-	_state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_state.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	column.add_child(_state)
+	_state = UiText.plain(column, &"AccentLabel", "", true)
 	var space: Control = Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(space)

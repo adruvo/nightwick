@@ -10,7 +10,6 @@ var night_number: int = 1
 ## Embers still missing for the cheapest node within reach, 0 when one can be lit now and
 ## -1 when there is nothing left to light.
 var embers_to_next: int = -1
-var best_seconds: float = 0.0
 ## Nights still to survive before the last night of the place, -1 when it is behind.
 var nights_to_dawn: int = -1
 
@@ -39,8 +38,7 @@ func _ready() -> void:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
 	_panel.add_child(column)
-	var caption: Label = _text(column, &"SectionLabel", "")
-	caption.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	var caption: Label = UiText.plain(column, &"SectionLabel", "")
 	caption.text = (
 		"%s - %s"
 		% [
@@ -52,48 +50,43 @@ func _ready() -> void:
 	var title_key: String = "SUMMARY_SURVIVED" if result.survived else "SUMMARY_LOST"
 	if result.endless:
 		title_key = "SUMMARY_DEEP"
-	var title: Label = _text(column, &"HeaderLabel", title_key)
+	var title: Label = UiText.key(column, &"HeaderLabel", title_key)
 	title.modulate = Palette.ACCENT_BRIGHT if result.survived else Palette.NIGHT
 	if result.survived and nights_to_dawn == 0:
-		_text(column, &"AccentLabel", "SUMMARY_DAWN_NEAR")
+		UiText.key(column, &"AccentLabel", "SUMMARY_DAWN_NEAR")
 	elif result.survived and nights_to_dawn > 0:
-		_plain(column, &"DimLabel", tr("SUMMARY_DAWN_IN").format({"n": nights_to_dawn}))
+		UiText.plain(column, &"DimLabel", tr("SUMMARY_DAWN_IN").format({"n": nights_to_dawn}))
 	elif result.survived:
-		_text(column, &"DimLabel", "SUMMARY_SURVIVED_TEXT")
+		UiText.key(column, &"DimLabel", "SUMMARY_SURVIVED_TEXT")
 	elif result.endless:
-		_plain(column, &"DimLabel", tr("SUMMARY_DEEP_TEXT").format({"n": result.depth}))
+		UiText.plain(column, &"DimLabel", tr("SUMMARY_DEEP_TEXT").format({"n": result.depth}))
 	elif result.final_night:
-		_text(column, &"DimLabel", "SUMMARY_LOST_LAST")
+		UiText.key(column, &"DimLabel", "SUMMARY_LOST_LAST")
 	else:
 		var held: int = floori(result.held * 100.0)
-		_plain(column, &"DimLabel", tr("SUMMARY_LOST_TEXT").format({"held": held}))
+		UiText.plain(column, &"DimLabel", tr("SUMMARY_LOST_TEXT").format({"held": held}))
 	var line: Control = Control.new()
 	line.custom_minimum_size = Vector2(0.0, 34.0)
-	line.draw.connect(_draw_night.bind(line))
+	var sun: Color = Palette.ACCENT if result.survived else Palette.OUTLINE_BRIGHT
+	line.draw.connect(HudPainter.wick.bind(line, result.held, sun, Palette.SURFACE))
 	line.visible = not result.endless
 	column.add_child(line)
 	column.add_child(HSeparator.new())
 	if result.endless:
 		_list_runs(column)
 	var minutes: String = "%d:%02d" % [int(result.seconds) / 60, int(result.seconds) % 60]
-	_row(column, "SUMMARY_TIME", minutes, records.has("seconds"))
-	_row(column, "SUMMARY_KILLS", str(result.kills), records.has("kills"))
-	if result.survived:
-		_row(column, "SUMMARY_PEAK", str(result.peak_enemies), false)
-	_embers = _row(column, "SUMMARY_EMBERS", "0", records.has("embers"))
+	_row(column, "SUMMARY_TIME", minutes, _is_record("seconds"))
+	_row(column, "SUMMARY_KILLS", str(result.kills), _is_record("kills"))
+	_embers = _row(column, "SUMMARY_EMBERS", "0", _is_record("embers"))
 	_embers.modulate = Palette.ACCENT_BRIGHT
-	if result.survived:
-		_text(column, &"SectionLabel", "SUMMARY_BONUS")
-	if not result.modifier.is_empty():
-		var twist: String = tr(NightModifiers.name_key(result.modifier))
-		var more: int = roundi(NightModifiers.reward(result.modifier) * 100.0)
-		_plain(column, &"DimLabel", tr("SUMMARY_TWIST").format({"name": twist, "n": more}))
-	if result.hold_embers > 0:
-		_plain(column, &"DimLabel", tr("SUMMARY_HOLD").format({"n": result.hold_embers}))
+	var extras: PackedStringArray = _extras()
+	if not extras.is_empty():
+		var line_text: String = ", ".join(extras)
+		UiText.plain(column, &"DimLabel", line_text.left(1).to_upper() + line_text.substr(1))
 	if embers_to_next == 0:
-		_plain(column, &"AccentLabel", tr("SUMMARY_READY"))
+		UiText.plain(column, &"AccentLabel", tr("SUMMARY_READY"))
 	elif embers_to_next > 0:
-		_plain(column, &"DimLabel", tr("SUMMARY_NEXT").format({"n": embers_to_next}))
+		UiText.plain(column, &"DimLabel", tr("SUMMARY_NEXT").format({"n": embers_to_next}))
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 10.0)
 	column.add_child(gap)
@@ -115,9 +108,28 @@ func _ready() -> void:
 	Juice.pop(_panel, 0.3, 0.9)
 
 
+## What the embers are made of besides the ones that were picked up.
+func _extras() -> PackedStringArray:
+	var extras: PackedStringArray = PackedStringArray()
+	if result.survived:
+		extras.append(tr("SUMMARY_BONUS"))
+	if not result.modifier.is_empty():
+		var twist: String = tr(NightModifiers.name_key(result.modifier))
+		var more: int = roundi(NightModifiers.reward(result.modifier) * 100.0)
+		extras.append(tr("SUMMARY_TWIST").format({"name": twist, "n": more}))
+	if result.hold_embers > 0:
+		extras.append(tr("SUMMARY_HOLD").format({"n": result.hold_embers}))
+	return extras
+
+
+## The first night is the best one by nature, that is nothing to point at.
+func _is_record(id: String) -> bool:
+	return night_number > 1 and records.has(id)
+
+
 ## The local best list. The row of this night is lit.
 func _list_runs(column: VBoxContainer) -> void:
-	_text(column, &"SectionLabel", "SUMMARY_DEEP_LIST")
+	UiText.key(column, &"SectionLabel", "SUMMARY_DEEP_LIST")
 	var grid: GridContainer = GridContainer.new()
 	grid.columns = 3
 	grid.add_theme_constant_override("h_separation", 34)
@@ -152,39 +164,6 @@ func _count_up() -> void:
 
 func _set_embers(amount: int) -> void:
 	_embers.text = "+%d" % amount
-
-
-## The night as a wick from moon to sun, burnt as far as the flame was held.
-func _draw_night(line: Control) -> void:
-	var middle: float = line.size.y * 0.5
-	var from: Vector2 = Vector2(34.0, middle)
-	var to: Vector2 = Vector2(line.size.x - 40.0, middle)
-	var now: Vector2 = from.lerp(to, clampf(result.held, 0.0, 1.0))
-	var pen: Pen = Pen.new(line)
-	pen.draw_line(from, to, Palette.OUTLINE, 8.0, true)
-	pen.draw_line(from, now, Palette.NIGHT.lerp(Palette.ACCENT, result.held), 8.0, true)
-	pen.draw_circle(now, 10.0, Palette.ACCENT_BRIGHT, true, -1.0, true)
-	pen.draw_circle(Vector2(14.0, middle), 12.0, Palette.NIGHT, true, -1.0, true)
-	pen.draw_circle(Vector2(19.0, middle - 4.0), 10.0, Palette.SURFACE, true, -1.0, true)
-	var sun: Color = Palette.ACCENT if result.survived else Palette.OUTLINE_BRIGHT
-	NightPainter.icon(pen, "dawn", Vector2(line.size.x - 16.0, middle - 3.0), 32.0, sun)
-	pen.flush()
-
-
-## A label with text that is already translated.
-func _plain(parent: Control, variation: StringName, text: String) -> Label:
-	var label: Label = _text(parent, variation, text)
-	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	return label
-
-
-func _text(parent: Control, variation: StringName, key: String) -> Label:
-	var label: Label = Label.new()
-	label.theme_type_variation = variation
-	label.text = key
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(label)
-	return label
 
 
 func _row(parent: Control, key: String, value: String, record: bool) -> Label:

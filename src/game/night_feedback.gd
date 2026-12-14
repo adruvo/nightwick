@@ -118,5 +118,5 @@ func _watch_posts(sim: NightSim) -> void:
 		Audio.play_sfx_limited(&"dark", 0.6)
 		for index: int in towers.count:
 			if towers.active[index] == 0:
-				_view.spawn_fx(NightView.FX_PUFF, towers.position(index), 70.0)
+				_view.spawn_fx(NightEffects.PUFF, towers.position(index), 70.0)
 	_lit_posts = lit

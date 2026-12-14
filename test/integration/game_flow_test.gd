@@ -82,6 +82,56 @@ func test_click_places_a_post_and_a_second_click_moves_it() -> void:
 	assert_vector(game.sim.towers.position(0)).is_equal(Vector2(0.0, 115.0))
 
 
+func test_a_press_is_one_order() -> void:
+	var controls: NightControls = NightControls.new()
+	var input: NightInput = NightInput.new()
+	controls.pulse_asked = true
+	controls.flare_button = true
+	controls.steer(Vector2.RIGHT, 10.0, 80.0)
+	controls.fill(input)
+	assert_bool(input.pulse and input.flare and controls.pad_cursor).is_true()
+	assert_float(input.cursor.length()).is_equal_approx(80.0, 0.01)
+	controls.fill(input)
+	assert_bool(input.pulse).is_false()
+	controls.march_button = true
+	assert_bool(controls.is_aiming()).is_true()
+	controls.reset()
+	assert_bool(controls.is_aiming() or controls.flare_button).is_false()
+
+
+func test_the_first_post_is_offered_towards_the_horde() -> void:
+	var runner: GdUnitSceneRunner = await _open()
+	var game: Game = _game(runner)
+	while game.sim.ticks < 2:
+		await runner.simulate_frames(1)
+	await _key(runner, KEY_E)
+	assert_int(game.sim.towers.count).is_equal(1)
+	var at: float = game.sim.towers.position(0).angle()
+	assert_float(absf(angle_difference(at, game.sim.director.front_angle))).is_less(0.6)
+
+
+func test_the_hint_to_move_posts_stays_until_one_was_moved() -> void:
+	var hints: NightHints = NightHints.new()
+	var progress: Progress = Progress.new()
+	progress.nights = 6
+	var sim: NightSim = NightSim.new(progress.build_params())
+	sim.towers.place(sim, TowerTypes.SPARK, Vector2(110.0, 0.0))
+	sim.director.front_warning = true
+	var turn: String = TranslationServer.translate(&"TUTORIAL_TURN")
+	assert_str(hints.pick(sim, progress, false, false)).is_equal(turn)
+	hints.has_moved = true
+	assert_str(hints.pick(sim, progress, false, false)).is_not_equal(turn)
+
+
+func test_the_road_and_put_all_out_wait_until_they_are_useful() -> void:
+	var progress: Progress = Progress.new()
+	progress.nights = 1
+	var runner: GdUnitSceneRunner = await _open(progress)
+	var tree: TreeScreen = runner.find_child("TreeScreen")
+	assert_bool(tree.map_button().visible).is_false()
+	assert_bool(tree.clear_button().visible).is_false()
+
+
 func test_mouse_click_on_the_field_places_a_post() -> void:
 	var runner: GdUnitSceneRunner = await _open()
 	var game: Game = _game(runner)
@@ -260,6 +310,7 @@ func test_winning_the_last_night_shows_the_dawn_and_the_tree_stays_open() -> voi
 func test_a_night_tried_before_asks_for_a_twist() -> void:
 	var progress: Progress = Progress.new()
 	progress.nights = 5
+	progress.depth = 1
 	progress.tries = 1
 	var runner: GdUnitSceneRunner = await _open(progress)
 	var game: Game = _game(runner)

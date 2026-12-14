@@ -9,6 +9,8 @@ var has_marched: bool = false
 var has_warmed: bool = false
 var has_kindled: bool = false
 var has_mirrored: bool = false
+## The player has walked a post to another place, with a drag or a march.
+var has_moved: bool = false
 
 
 ## Takes note of what happened in the last step of the night.
@@ -16,6 +18,7 @@ func watch(sim: NightSim) -> void:
 	has_flared = has_flared or sim.flaring
 	has_pulsed = has_pulsed or sim.ev_pulse
 	has_marched = has_marched or sim.towers.ev_marched
+	has_moved = has_moved or has_marched
 	if sim.towers.count >= 2 and sim.towers.warm[0] > 0:
 		has_warmed = true
 	has_kindled = has_kindled or not sim.terrain.ev_kindled.is_empty()
@@ -30,7 +33,7 @@ func pick(sim: NightSim, progress: Progress, held: bool, aiming: bool) -> String
 	var moth: Array[StringName] = _moth_hint(sim)
 	if not moth.is_empty():
 		return _with_key(moth)
-	var key: String = _post_hint(sim, progress, held)
+	var key: String = _post_hint(sim, held)
 	if not key.is_empty():
 		return TranslationServer.translate(key)
 	var lantern: Array[StringName] = _lantern_hint(sim, progress)
@@ -57,7 +60,7 @@ func _stag_hint(stag: NightBoss) -> Array[StringName]:
 
 
 ## Hints about posts, the side of the horde and the wind.
-func _post_hint(sim: NightSim, progress: Progress, held: bool) -> String:
+func _post_hint(sim: NightSim, held: bool) -> String:
 	if held:
 		return "TUTORIAL_DROP"
 	if sim.towers.count == 0:
@@ -69,9 +72,14 @@ func _post_hint(sim: NightSim, progress: Progress, held: bool) -> String:
 		return "TUTORIAL_SINKS"
 	if _is_snuffed(sim) and sim.kills_by_type[EnemyTypes.SNUFFER] < 3:
 		return "TUTORIAL_SNUFFED"
-	if progress.nights <= 2 and sim.director.front_warning:
+	return "" if has_moved or sim.params.rooted else _move_hint(sim)
+
+
+## The one thing the game stands on: shown until the player has done it.
+static func _move_hint(sim: NightSim) -> String:
+	if sim.director.front_warning:
 		return "TUTORIAL_TURN"
-	if progress.nights <= 2 and sim.lit_count() >= 2 and sim.towers.side_is_empty(sim):
+	if sim.lit_count() >= 2 and sim.towers.side_is_empty(sim):
 		return "TUTORIAL_SIDE"
 	return ""
 

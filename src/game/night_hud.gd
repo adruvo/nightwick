@@ -134,7 +134,8 @@ func setup(params: NightParams, night_number: int) -> void:
 		power = maxf(power, Places.DRAUGHT)
 	_wind.visible = power > 0.0
 	_wind_label.visible = _wind.visible
-	_wind_label.text = tr("NIGHT_WIND_STRONG" if power > 0.25 else "NIGHT_WIND")
+	var strong: bool = power > 0.25 or params.wind_turn != 0.0
+	_wind_label.text = tr("NIGHT_WIND_STRONG" if strong else "NIGHT_WIND")
 	_wind.queue_redraw()
 	_shown_embers = -1
 	_shown_kills = -1
@@ -251,6 +252,8 @@ func set_hint(text: String) -> void:
 		_hint_tween.tween_property(_hint_card, "modulate:a", 0.0, 0.25)
 		return
 	_hint.text = text
+	_hint_card.pivot_offset = Vector2(0.0, _hint_card.size.y * 0.5)
+	Juice.punch(_hint_card, 0.06, 0.3)
 	_hint_tween.tween_property(_hint_card, "modulate:a", 1.0, 0.25)
 
 
@@ -356,7 +359,7 @@ func _build_purse() -> Control:
 	purse.add_child(content)
 	_embers_icon = Control.new()
 	_embers_icon.custom_minimum_size = Vector2(36.0, 44.0)
-	_embers_icon.draw.connect(_draw_ember_icon)
+	_embers_icon.draw.connect(HudPainter.embers.bind(_embers_icon))
 	content.add_child(_embers_icon)
 	_embers_label = _label(&"PurseLabel")
 	_embers_label.text = "0"
@@ -472,61 +475,17 @@ func _label(variation: StringName) -> Label:
 	return label
 
 
-## Moon on the left, sun on the right, a wick burning down between them.
 func _draw_clock() -> void:
-	var pen: Pen = Pen.new(_clock)
-	var area: Vector2 = _clock.size
-	var from: Vector2 = Vector2(26.0, area.y * 0.5)
-	var to: Vector2 = Vector2(area.x - 26.0, area.y * 0.5)
-	pen.draw_line(from, to, Palette.OUTLINE, 6.0, true)
-	var now: Vector2 = from.lerp(to, _progress)
-	var color: Color = Palette.NIGHT.lerp(Palette.ACCENT, _progress)
-	pen.draw_line(from, now, color, 6.0, true)
-	pen.draw_circle(now, 8.0, Palette.ACCENT_BRIGHT, true, -1.0, true)
-	pen.draw_circle(Vector2(10.0, area.y * 0.5), 9.0, Palette.NIGHT, true, -1.0, true)
-	pen.draw_circle(
-		Vector2(14.0, area.y * 0.5 - 3.0), 7.5, Palette.BACKGROUND_DEEP, true, -1.0, true
-	)
 	var sun: Color = Palette.EMBER if _last_night else Palette.ACCENT
-	NightPainter.icon(pen, "dawn", Vector2(area.x - 10.0, area.y * 0.5 - 2.0), 24.0, sun)
-	pen.flush()
+	HudPainter.wick(_clock, _progress, sun, Palette.BACKGROUND_DEEP, 0.75)
 
 
-## Arrow that points where the wind pushes the light.
 func _draw_wind() -> void:
-	var pen: Pen = Pen.new(_wind)
-	var middle: Vector2 = _wind.size * 0.5
-	var way: Vector2 = Vector2.RIGHT.rotated(_wind_angle)
-	var side: Vector2 = way.orthogonal()
-	pen.draw_line(middle - way * 15.0, middle + way * 12.0, Palette.ACCENT, 4.0, true)
-	for turn: float in [-1.0, 1.0]:
-		var wing: Vector2 = middle + way * 4.0 + side * 9.0 * turn
-		pen.draw_line(middle + way * 15.0, wing, Palette.ACCENT, 4.0, true)
-	pen.flush()
+	HudPainter.wind(_wind, _wind_angle)
 
 
 func _draw_boss_bar() -> void:
-	var pen: Pen = Pen.new(_boss_bar)
-	var area: Rect2 = Rect2(Vector2(0.0, 4.0), _boss_bar.size - Vector2(0.0, 8.0))
-	pen.draw_rect(area, Color(Palette.BACKGROUND_DEEP, 0.8))
-	var left: Rect2 = Rect2(area.position, Vector2(area.size.x * _boss_share, area.size.y))
-	pen.draw_rect(left, Palette.EMBER if _boss_bare else Palette.NIGHT)
-	# Each fall can only take so much: the marks show the rounds that are left.
-	var mark: float = 1.0 - NightBoss.ROUND_SHARE
-	while mark > 0.0:
-		var x: float = area.size.x * mark
-		pen.draw_line(Vector2(x, 4.0), Vector2(x, area.end.y), Palette.BACKGROUND_DEEP, 3.0)
-		mark -= NightBoss.ROUND_SHARE
-	pen.draw_rect(area, Palette.OUTLINE_BRIGHT, false, 2.0)
-	pen.flush()
-
-
-func _draw_ember_icon() -> void:
-	var pen: Pen = Pen.new(_embers_icon)
-	var middle: Vector2 = _embers_icon.size * 0.5
-	NightPainter.icon(pen, "ember", middle, 40.0, Palette.EMBER)
-	NightPainter.icon(pen, "ember", middle + Vector2(0.0, -1.0), 27.0, Palette.ACCENT_BRIGHT)
-	pen.flush()
+	HudPainter.boss_bar(_boss_bar, _boss_share, _boss_bare)
 
 
 func _on_tower_pressed(type: int) -> void:

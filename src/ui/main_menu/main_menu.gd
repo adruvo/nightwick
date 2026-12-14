@@ -87,6 +87,20 @@ func _start_attract() -> void:
 	add_child(_view)
 	_view.show_place(params.place)
 	move_child(_view, 0)
+	# The night fades out under the words: nothing crawls over the title and the buttons.
+	var shade: TextureRect = TextureRect.new()
+	var fade: GradientTexture2D = GradientTexture2D.new()
+	fade.gradient = Gradient.new()
+	fade.gradient.set_color(0, Color(Palette.BACKGROUND_DEEP, 0.94))
+	fade.gradient.set_color(1, Color(Palette.BACKGROUND_DEEP, 0.0))
+	fade.gradient.add_point(0.7, Color(Palette.BACKGROUND_DEEP, 0.86))
+	shade.texture = fade
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shade.anchor_right = 0.55
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	add_child(shade)
+	move_child(shade, 1)
 
 
 func _is_blocked() -> bool:

@@ -41,15 +41,15 @@ func _ready() -> void:
 	var next: int = progress.place + 1
 	var gate: bool = not full_game and Places.is_valid(next) and not Places.in_demo(next)
 	var last: bool = not Places.is_valid(next)
-	var name_line: Label = _text(column, &"SectionLabel", Places.NAME_KEYS[progress.place])
+	var name_line: Label = UiText.key(column, &"SectionLabel", Places.NAME_KEYS[progress.place])
 	name_line.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_line.uppercase = true
-	var title: Label = _text(column, &"TitleLabel", TITLE_KEYS[progress.place])
+	var title: Label = UiText.key(column, &"TitleLabel", TITLE_KEYS[progress.place])
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", 66)
-	var words: Label = _text(column, &"", Places.DAWN_KEYS[progress.place])
+	var words: Label = UiText.key(column, &"", Places.DAWN_KEYS[progress.place])
 	words.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var stats: Label = _text(column, &"AccentLabel", "")
+	var stats: Label = UiText.key(column, &"AccentLabel", "")
 	stats.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stats.text = (
@@ -66,7 +66,7 @@ func _ready() -> void:
 	var key: String = "DAWN_LAST_TEXT" if last else "DAWN_ROAD_TEXT"
 	if gate:
 		key = "DEMO_END_TEXT" if demo else "UNLOCK_TEXT"
-	var more: Label = _text(column, &"DimLabel", key)
+	var more: Label = UiText.key(column, &"DimLabel", key)
 	more.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var buttons: VBoxContainer = VBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 14)
@@ -91,15 +91,6 @@ func _ready() -> void:
 
 func continue_button() -> Button:
 	return _continue
-
-
-func _text(parent: Control, variation: StringName, key: String) -> Label:
-	var label: Label = Label.new()
-	label.theme_type_variation = variation
-	label.text = key
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	parent.add_child(label)
-	return label
 
 
 func _button(parent: Control, key: String, primary: bool) -> Button:

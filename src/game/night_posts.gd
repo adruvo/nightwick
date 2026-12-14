@@ -13,6 +13,9 @@ static func gauges(ci: Pen, sim: NightSim) -> void:
 	var span: float = PI - gap * 2.0
 	ci.draw_arc(Vector2.ZERO, 43.0, PI * 0.5 + gap, PI * 1.5 - gap, 24, back, 7.0, true)
 	ci.draw_arc(Vector2.ZERO, 43.0, -PI * 0.5 + gap, PI * 0.5 - gap, 24, back, 7.0, true)
+	# What the two arcs are: the flame that must not go out and the oil that flares burn.
+	NightPainter.icon(ci, "flame", Vector2(-9.5, 44.0), 18.0, Color("fff3c4"))
+	NightPainter.icon(ci, "oil", Vector2(9.5, 44.0), 18.0, Palette.ACCENT)
 	var flame_color: Color = Palette.negative().lerp(Color("fff3c4"), flame_share)
 	if flame_share > 0.0:
 		var from: float = PI * 0.5 + gap
