@@ -17,6 +17,7 @@ const HOLD_SECONDS: float = 0.35
 ## Strength of the burning cone of the flame oath without posts in it, what posts add
 ## (with the square of their number: they must stand together), the most of it, and how close
 ## to the aim they must stand, in radians.
+const BOSS_CATCHES: float = 5.0
 const BEAM_ALONE: float = 0.1
 const BEAM_FED: float = 0.18
 const BEAM_MOST: float = 1.3
@@ -127,6 +128,7 @@ func _look_around(sim: NightSim, look: int) -> void:
 	if sim.flaring and sim.params.cone_burn > 0.0:
 		_feed_beam(sim)
 		scorch = sim.params.cone_burn * sim.beam_feed * sim.params.damage_mult * span
+		_scorch_boss(sim, scorch / float(LOOK_EVERY))
 	var hold: bool = sim.flaring and sim.params.flare_hold
 	var aim_x: float = cos(sim.aim_angle)
 	var aim_y: float = sin(sim.aim_angle)
@@ -170,6 +172,15 @@ func _look_around(sim: NightSim, look: int) -> void:
 				if scorch > 0.0:
 					sim.e_hp[index] -= scorch * strength
 					sim.e_hit[index] = maxf(sim.e_hit[index], 0.3)
+
+
+## The burning cone does not spare a boss that lies bare: its body catches all of it.
+func _scorch_boss(sim: NightSim, heat: float) -> void:
+	if sim.boss == null or sim.boss.mood != NightBoss.Mood.BARE:
+		return
+	var along: float = cos(sim.boss.angle - sim.aim_angle)
+	if along > 0.0:
+		sim.boss.hurt(heat * BOSS_CATCHES * along * along * along)
 
 
 ## A whisperer stops just outside of the light and waits for others. The light itself wakes it

@@ -192,3 +192,27 @@ func test_a_wounded_boss_bleeds_embers_and_they_burn_it_with_the_oath_of_ash() -
 func test_embers_burn_hotter_in_the_deepest_nights() -> void:
 	assert_float(NightEmbers.hot(NightEmbers.HOT_DEPTH)).is_equal(1.0)
 	assert_float(NightEmbers.hot(NightEmbers.HOT_DEPTH + 5)).is_greater(2.0)
+
+
+func test_the_burning_cone_burns_a_bare_boss_it_points_at() -> void:
+	var sim: NightSim = _sim(Places.HILL, EnemyTypes.NIGHT)
+	sim.params.cone_burn = 2.0
+	while not sim.boss.wants_pulse():
+		sim.step(_idle)
+	_pulse(sim)
+	var input: NightInput = NightInput.new()
+	input.flare = true
+	input.cursor_active = true
+	var before: float = sim.boss.hp
+	input.cursor = -sim.boss.position()
+	_run(sim, input, 0.4)
+	assert_float(sim.boss.hp).is_equal(before)
+	input.cursor = sim.boss.position()
+	_run(sim, input, 0.4)
+	assert_float(sim.boss.hp).is_less(before)
+
+
+func _run(sim: NightSim, input: NightInput, seconds: float) -> void:
+	for tick: int in int(seconds / sim.dt):
+		sim.oil = sim.params.oil_max
+		sim.step(input)

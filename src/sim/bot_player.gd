@@ -157,6 +157,8 @@ func decide(sim: NightSim) -> NightInput:
 	if _boss_angle(sim) != INF and sim.boss.saves_flare():
 		var ready: bool = oil_share >= (0.0 if _flaring or sim.boss.is_diving_soon() else 0.5)
 		_flaring = sim.boss.wants_flare() and ready
+	if _burns_boss(sim):
+		_flaring = sim.oil > 0.0
 	input.flare = _flaring
 	input.pulse = sim.pulse_ready() and _close >= PULSE_CROWD
 	if sim.boss != null and sim.boss.saves_pulse():
@@ -218,6 +220,13 @@ func _boss_angle(sim: NightSim) -> float:
 	return sim.boss.angle
 
 
+## With the oath of the flame the cone itself burns a boss that lies bare.
+func _burns_boss(sim: NightSim) -> bool:
+	if sim.params.cone_burn <= 0.0 or _boss_angle(sim) == INF:
+		return false
+	return sim.boss.mood == NightBoss.Mood.BARE
+
+
 ## The beam follows the pointer, so it only sweeps embers that lie on the side of the horde.
 func _beam_point(sim: NightSim) -> Vector2:
 	var side: float = threat_angle(sim)
@@ -229,7 +238,7 @@ func _beam_point(sim: NightSim) -> Vector2:
 
 
 func _flare_angle(sim: NightSim) -> float:
-	if _boss_angle(sim) != INF and sim.boss.wants_flare():
+	if _boss_angle(sim) != INF and (sim.boss.wants_flare() or _burns_boss(sim)):
 		return sim.boss.angle
 	for index: int in sim.e_count:
 		if sim.e_type[index] != EnemyTypes.GLOOM:
