@@ -30,8 +30,9 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 2. **Length.** Five places are about 80 minutes of night time for the bot, so two to four
    hours for a person. 8 to 10 hours need the other three places and what people make of the
    deep nights.
-3. **Phones.** The Android emulator holds 60 frames per second in the menu night and 50 with
-   2000 nightmares. No real phone was measured.
+3. **Phones.** The Android emulator held 60 frames per second in the menu night and 50 with
+   2000 nightmares before the mill and the ice. With the new content it was only seen on a
+   fully loaded computer, at 13 to 24. No real phone was measured.
 4. Sound was measured, not heard, and there is no music yet.
 5. The last wave of the bridge is so dense that single nightmares cannot be told apart.
 

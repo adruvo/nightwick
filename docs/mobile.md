@@ -58,7 +58,12 @@ per second, which is the limit of its screen. Before the picture was batched it 
 | 600 | 57 | 23 ms | 1.0 ms |
 | 2000 | 50 | 31 ms | 3.0 ms |
 
-Wait a minute after a boot before measuring. A real phone is still to be measured.
+Wait a minute after a boot before measuring. The table was measured with three places, five
+posts and no strong nodes. The bench has become harder since (six posts with their strongest
+nodes, a late night). Its only runs on the emulator so far, on a computer that was 100 percent
+busy,
+gave 13 to 24 frames per second with 2000 nightmares and a step of 9 to 12 ms. Measure again
+on a quiet machine. A real phone is still to be measured.
 
 ## Android signing
 
