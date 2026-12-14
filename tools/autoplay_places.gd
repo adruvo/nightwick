@@ -1,10 +1,9 @@
 extends RefCounted
 ## The walk through all places of the journey: the grown tree of each oath, a busy night, a
-## march, the trick of the place, the twists, the last night, the moth, the dawn and the
-## map. Progress is set by hand, the nights are played by the bot and by scripted hands.
+## march, the trick of the place, the twists, the last night, the bosses, the dawn, the map
+## and a deep night. Progress is set by hand, the nights are played by the bot and by hand.
 
 const Hands: GDScript = preload("res://tools/autoplay_hands.gd")
-const DRILL: PackedStringArray = ["tower_bell", "tower_beam", "tower_mortar", "drill", "watch"]
 
 var _hands: Hands
 
@@ -18,7 +17,7 @@ func play() -> void:
 	var progress: Progress = Progress.new()
 	progress.nights = 5
 	progress.run_seed = 5
-	progress.seen_types = 63
+	progress.seen_types = (1 << EnemyTypes.COUNT) - 1
 	progress.embers = 5200
 	progress.write_save(Save.data)
 	SceneRouter.go_to(SceneRouter.GAME)
@@ -28,6 +27,7 @@ func play() -> void:
 		return
 	for place: int in Places.COUNT:
 		await _place(game, place)
+	await _deep(game)
 	if not _hands.has_failed():
 		print("AUTOPLAY OK: %d screenshots in %s" % [_hands.shots(), Hands.OUT_DIR])
 		_hands.get_tree().quit(0)
@@ -36,13 +36,14 @@ func play() -> void:
 func _place(game: Game, place: int) -> void:
 	var id: String = Places.IDS[place]
 	var progress: Progress = game.progress
-	_grow(progress, SkillTree.OATHS[place])
+	var oath: String = SkillTree.OATHS[place % SkillTree.OATHS.size()]
+	_grow(progress, oath)
 	progress.place = place
 	progress.depth = Places.NIGHTS_TO_DAWN[place] - 1
 	progress.tries = 0
 	game.open_tree()
 	var tree: TreeScreen = game.overlay()
-	tree.node_button("oath_" + SkillTree.OATHS[place]).grab_focus()
+	tree.node_button("oath_" + oath).grab_focus()
 	await _hands.wait(0.6)
 	await _hands.shot(id + "_tree")
 	game.start_night(Progress.PLAIN_NIGHT)
@@ -64,8 +65,10 @@ func _place(game: Game, place: int) -> void:
 	game.twists().cards()[-1].pressed.emit()
 	game.bot = BotPlayer.new()
 	game.bot.place_towers(game.sim)
-	if place == Places.BOSS_PLACE:
+	if Places.BOSS[place] == EnemyTypes.MOTH:
 		await _moth(game)
+	elif Places.BOSS[place] == EnemyTypes.STAG:
+		await _stag(game)
 	else:
 		await _until_time(game, 100.0)
 		await _hands.shot(id + "_last_night")
@@ -91,7 +94,7 @@ func _grow(progress: Progress, oath: String) -> void:
 	progress.embers = 10000000
 	for node: String in SkillTree.ids():
 		var of: String = SkillTree.oath(node)
-		if (of.is_empty() or of == oath) and SkillTree.dawns(node) == 0:
+		if (of.is_empty() or of == oath) and SkillTree.dawns(node) <= progress.dawn_count():
 			progress.buy(node, true)
 	progress.embers = maxi(purse, 5200)
 
@@ -168,6 +171,17 @@ func _trick(game: Game, place: int) -> void:
 				sim.spawn_enemy(EnemyTypes.MITE, 262.0 + float(step % 3) * 9.0, y)
 			sim.pulse_wait = 0.0
 			await _hands.key(KEY_Q)
+		Places.MILL:
+			var turned: float = sim.terrain.sail_heading()
+			sim.pulse_wait = 0.0
+			await _hands.key(KEY_Q)
+			if sim.terrain.sail_heading() * turned > 0.0:
+				_hands.fail("the backdraft did not turn the sails")
+		Places.ICE:
+			for index: int in sim.towers.count:
+				sim.towers.stood[index] = Places.ICE_SINKS * (0.7 + 0.12 * float(index))
+			sim.towers.snuff(0)
+			await _hands.wait(0.2)
 	await _hands.shot(Places.IDS[place] + "_trick")
 	Input.action_release(&"flare")
 
@@ -190,3 +204,53 @@ func _moth(game: Game) -> void:
 		_hands.fail("the flare did not burn the shroud off")
 	await _hands.wait(0.7)
 	await _hands.shot("fen_moth_bare")
+
+
+func _stag(game: Game) -> void:
+	await _until_time(game, 13.5)
+	game.bot = null
+	var sim: NightSim = game.sim
+	await _hands.wait(2.0)
+	await _hands.shot("ice_stag_prowls")
+	await _hands.wait_until(func() -> bool: return sim.boss.wants_flare(), 20.0)
+	await _hands.wait(0.4)
+	await _hands.shot("ice_stag_warns")
+	Input.action_press(&"flare")
+	for step: int in 80:
+		sim.oil = sim.params.oil_max
+		sim.flame = sim.params.flame_max
+		await _hands.mouse_move(game.view().to_screen(sim.boss.position()))
+		if sim.boss.mood == NightBoss.Mood.BARE:
+			break
+	Input.action_release(&"flare")
+	if sim.boss.mood != NightBoss.Mood.BARE or sim.boss.stolen > 0.0:
+		_hands.fail("the flare did not fill the stag")
+	await _hands.wait(0.7)
+	await _hands.shot("ice_stag_full")
+	await _hands.wait_until(
+		func() -> bool:
+			sim.flame = sim.params.flame_max
+			return sim.boss.stolen > 0.0 or sim.over,
+		40.0
+	)
+	await _hands.wait(1.4)
+	await _hands.shot("ice_stag_thief")
+
+
+## A deep night from the card to the best list.
+func _deep(game: Game) -> void:
+	game.open_tree()
+	game.ask_night()
+	await _hands.wait(0.6)
+	game.twists().cards()[-1].pressed.emit()
+	if not game.sim.params.endless:
+		_hands.fail("the last card did not start a deep night")
+	game.bot = BotPlayer.new()
+	game.bot.place_towers(game.sim)
+	await _until_time(game, 60.0)
+	await _hands.shot("deep_night")
+	game.sim.flame = 0.0
+	game.sim.params.second_wind = 0.0
+	await _hands.wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 20.0)
+	await _hands.wait(1.2)
+	await _hands.shot("deep_summary")

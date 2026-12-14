@@ -48,14 +48,18 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	var params: NightParams = NightParams.new()
 	params.seed_value = 42
-	params.depth = 4
+	params.depth = 18
 	params.place = _place
 	params.duration = 100000.0
 	params.flame_max = 1000000000.0
 	params.light_radius = 300.0
 	params.horde_mult = 0.0
-	params.tower_slots = 5
-	params.tower_unlocked = [true, true, true, true]
+	params.tower_slots = 6
+	params.tower_unlocked.fill(true)
+	params.lens_line = true
+	params.wake = 4.0
+	params.cinder = 5.0
+	params.ember_burn = 0.44
 	params.pulse_unlocked = true
 	_sim = NightSim.new(params)
 	_bot.place_towers(_sim)
@@ -100,7 +104,7 @@ func _process(delta: float) -> void:
 ## Keeps the horde at full size: every killed nightmare is replaced.
 func _refill() -> void:
 	while _sim.e_count < _count:
-		var type: int = _rng.range_int(0, EnemyTypes.COMMON - 1)
+		var type: int = _sim.director.pick_type(_sim)
 		var angle: float = _rng.range_float(0.0, TAU)
 		var far: float = _rng.range_float(200.0, NightSim.SPAWN_RADIUS)
 		_sim.spawn_enemy(type, cos(angle) * far, sin(angle) * far)

@@ -1,7 +1,8 @@
 extends RefCounted
 ## Measures flashes on the rendered frames. Plays the same wild twenty seconds twice, once as
-## it is and once with the no flash setting: the flare on and off, a backdraft, hits, a lost
-## and a won night with its dawn, screens that open. Run with --fixed-fps 60 so a frame is
+## it is and once with the no flash setting: the last night on the ice, the brightest ground,
+## with the whole tree lit: the flare on and off, bursts, backdrafts, the rays of the lens, a
+## flame that comes back, the dawn and screens that open. Run with --fixed-fps 60 so a frame is
 ## always 1/60 s: tools\autoplay.cmd flash
 
 const Hands: GDScript = preload("res://tools/autoplay_hands.gd")
@@ -41,11 +42,14 @@ func play() -> void:
 func _run(safe: bool) -> FlashMeter:
 	var progress: Progress = Progress.new()
 	progress.nights = 5
-	progress.seen_types = 63
+	progress.seen_types = (1 << EnemyTypes.COUNT) - 1
+	progress.place_dawn.fill(1)
+	progress.place_dawn[Places.ICE] = 0
+	progress.place = Places.ICE
 	progress.embers = 1000000
 	for id: String in SkillTree.ids():
 		progress.buy(id, true)
-	progress.depth = Places.NIGHTS_TO_DAWN[0]
+	progress.depth = Places.NIGHTS_TO_DAWN[Places.ICE]
 	progress.write_save(Save.data)
 	SceneRouter.go_to(SceneRouter.GAME)
 	await _frames(90)
@@ -73,9 +77,12 @@ func _run(safe: bool) -> FlashMeter:
 		if turn % 2 == 1:
 			game.ask_pulse()
 		await _watch(8)
+		if turn == 8:
+			# The second wind throws everything back.
+			game.sim.flame = 0.0
 	if safe:
 		await _hands.shot("flash_safe_flare")
-	game.sim.time = game.sim.params.duration
+	game.sim.boss.mood = NightBoss.Mood.DEAD
 	await _watch(310)
 	await _hands.shot("flash_%s_dawn" % ("safe" if safe else "open"))
 	_night_speed = _meter.fastest_cell
