@@ -3,6 +3,7 @@ rem Scripted visual playtest with screenshots in out\autoplay\. Opens a real win
 rem   tools\autoplay.cmd               1920x1080
 rem   tools\autoplay.cmd 1280x800      Steam Deck size (any WxH works)
 rem   tools\autoplay.cmd places [WxH]  every place, its last night, its dawn, the map
+rem   tools\autoplay.cmd late [WxH]    the same from the lighthouse to the end of the road
 rem   tools\autoplay.cmd first [WxH]   a new player from an empty save to the second place
 rem   tools\autoplay.cmd places 1280x800 sk   the last argument is the language
 rem   tools\autoplay.cmd crowd [WxH]   the thickest moment of every place, always the same
@@ -12,7 +13,7 @@ cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
 set "WALK=smoke"
 set "PACE="
-for %%W in (places first crowd flash) do if /i "%~1"=="%%W" set "WALK=%%W"
+for %%W in (places late first crowd flash) do if /i "%~1"=="%%W" set "WALK=%%W"
 if "%WALK%"=="flash" set "PACE=--fixed-fps 60"
 if not "%WALK%"=="smoke" shift
 set "SIZE=%~1"

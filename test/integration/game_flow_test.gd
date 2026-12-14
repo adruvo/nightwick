@@ -518,3 +518,27 @@ func test_a_deep_night_ends_in_the_best_list() -> void:
 		found = found or entry.player_id == DeepBoard.run_id(77001, 10)
 	assert_bool(found).is_true()
 	assert_float(game.progress.place_deep[Places.STONES]).is_greater(63.0)
+
+
+func test_the_end_of_the_road_waits_for_the_player_to_put_the_flame_out() -> void:
+	var closing: ClosingScene = auto_free(ClosingScene.new())
+	closing.progress = Progress.new()
+	add_child(closing)
+	assert_int(closing.step).is_equal(ClosingScene.Step.ROAD)
+	assert_object(closing.button()).is_null()
+	closing.put_out()
+	assert_int(closing.step).is_equal(ClosingScene.Step.ROAD)
+	closing._process(ClosingScene.ROAD_SECONDS + 0.1)
+	assert_int(closing.step).is_equal(ClosingScene.Step.LIGHT)
+	closing._process(ClosingScene.LIGHT_SECONDS + 0.1)
+	# Nothing but the button ends it, however long it takes.
+	closing._process(60.0)
+	assert_int(closing.step).is_equal(ClosingScene.Step.LIGHT)
+	closing.button().pressed.emit()
+	assert_int(closing.step).is_equal(ClosingScene.Step.OUT)
+	closing._process(ClosingScene.OUT_SECONDS + 0.1)
+	assert_int(closing.step).is_equal(ClosingScene.Step.END)
+	var went_on: Array[bool] = [false]
+	closing.continued.connect(func() -> void: went_on[0] = true)
+	closing.button().pressed.emit()
+	assert_bool(went_on[0]).is_true()

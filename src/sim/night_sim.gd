@@ -125,6 +125,8 @@ var ev_bite: float = 0.0
 var ev_pulse: bool = false
 ## The flame burst out of the cone when the flare was let go.
 var ev_flashover: bool = false
+## The whisperers that gathered in the dark run in now.
+var ev_rush: bool = false
 ## Nightmares the backdraft threw off the bridge.
 var ev_fallen: int = 0
 ## The flame died and came back, see NightParams.relights.
@@ -164,6 +166,9 @@ func _init(night_params: NightParams, tick_seconds: float = 1.0 / 60.0) -> void:
 	wind_angle = params.wind_angle
 	if terrain.has_sails:
 		terrain.set_sails(params.wind_angle)
+	elif terrain.has_beam:
+		terrain.beam_angle = aim_angle
+		terrain.turn_beam(aim_angle, 0.0)
 	wind_power = maxf(params.wind_power, terrain.draught)
 	if params.boss != EnemyTypes.NONE:
 		boss = NightBoss.make(params.boss)
@@ -190,6 +195,7 @@ func step(input: NightInput) -> void:
 	ev_flashover = false
 	ev_fallen = 0
 	ev_rekindled = false
+	ev_rush = false
 	ev_surge = false
 	ev_front = false
 	ev_new_types = 0
@@ -432,9 +438,9 @@ func _turn_wind() -> void:
 			return
 		wind_angle += clampf(pull, -DRAUGHT_TURN * dt, DRAUGHT_TURN * dt)
 		_bend_light()
-	elif params.wind_turn != 0.0 or terrain.has_sails:
+	elif params.wind_turn != 0.0 or terrain.turns_light():
 		wind_angle += params.wind_turn * dt
-		terrain.turn_sails(dt)
+		terrain.turn_light(self)
 		_bend_light()
 
 
@@ -450,7 +456,8 @@ func _work_flare(input: NightInput) -> void:
 		return
 	oil = minf(oil + params.oil_regen * dt, params.oil_max)
 	if was_flaring and params.flashover > 0.0 and _held_flare >= FLASHOVER_HOLD:
-		_flashover()
+		ev_flashover = true
+		horde.burst(self, _burst_angle)
 	_held_flare = 0.0
 
 
@@ -475,6 +482,12 @@ func _pulse() -> void:
 	pulse_wait = params.pulse_cooldown
 	throw_back(light * 1.15, params.pulse_damage)
 	terrain.push_sails()
+	terrain.blow_smoke()
+	flame = minf(flame + params.pulse_heal, params.flame_max)
+	if params.pulse_sweep:
+		embers.lift_all()
+	if boss != null:
+		boss.feel_pulse()
 	if params.pulse_glow > 0.0:
 		_glow_left = params.pulse_glow
 
@@ -497,21 +510,6 @@ func throw_one(index: int, seconds: float, amount: float) -> void:
 	damage(index, amount)
 
 
-## Letting go of a long flare throws a burst down the cone.
-func _flashover() -> void:
-	ev_flashover = true
-	var way: Vector2 = Vector2.RIGHT.rotated(_burst_angle)
-	var reach: float = light * (1.0 + params.flare_power * FLARE_REACH)
-	for index: int in e_count:
-		var distance: float = maxf(e_dist[index], 0.001)
-		if distance > reach or EnemyTypes.IS_BOSS[e_type[index]] == 1:
-			continue
-		if (e_x[index] * way.x + e_y[index] * way.y) / distance < FLASHOVER_CONE:
-			continue
-		e_stun[index] = PULSE_STUN
-		damage(index, params.flashover * params.damage_mult)
-
-
 ## Where a gloom settles: just inside the edge the wind leaves on its side.
 func gloom_stop(x: float, y: float) -> float:
 	return light * base_at(atan2(y, x)) * GLOOM_EDGE
@@ -532,6 +530,7 @@ func _reap() -> void:
 			if was_killed:
 				kills += members
 				kills_by_type[type] += members
+				terrain.add_smoke(x, y, float(members) / params.density())
 				ev_kills.append(x)
 				ev_kills.append(y)
 				ev_kills.append(float(type))

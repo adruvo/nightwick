@@ -1,7 +1,7 @@
 class_name NightBoss
 extends RefCounted
-## A boss, and as it stands here the Shroudmoth, the last night of the fen. Other bosses
-## extend it, see StagBoss. The moth: A shroud of dust hides it from every post: the
+## A boss, and as it stands here the Shroudmoth, the last night of the fen. Others extend it:
+## StagBoss, WeaverBoss and VastBoss. The moth: a shroud of dust hides it from every post: the
 ## aimed flare burns the shroud off, and only then it falls into the light and can be hit.
 ## It lives in the enemy arrays of NightSim, this class moves it and decides what it does.
 
@@ -52,7 +52,14 @@ var _floor: float = 0.0
 
 
 static func make(of_kind: int) -> NightBoss:
-	return StagBoss.new() if of_kind == EnemyTypes.STAG else NightBoss.new()
+	match of_kind:
+		EnemyTypes.STAG:
+			return StagBoss.new()
+		EnemyTypes.WEAVER:
+			return WeaverBoss.new()
+		EnemyTypes.NIGHT:
+			return VastBoss.new()
+	return NightBoss.new()
 
 
 func kind() -> int:
@@ -62,6 +69,21 @@ func kind() -> int:
 ## True while the flare should point at it.
 func wants_flare() -> bool:
 	return mood != Mood.BARE
+
+
+## True while a backdraft now is the answer to what it does.
+func wants_pulse() -> bool:
+	return false
+
+
+## True when the hands should keep the backdraft for it.
+func saves_pulse() -> bool:
+	return false
+
+
+## The player let a backdraft go.
+func feel_pulse() -> void:
+	pass
 
 
 func is_awake() -> bool:

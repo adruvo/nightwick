@@ -52,6 +52,8 @@ static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -
 		if sim.over:
 			# The night is done: no shot hangs in the daylight.
 			continue
+		if towers.type[index] == TowerTypes.WIRE:
+			_wires(ci, sim, shown, index, kick)
 		if towers.type[index] == TowerTypes.BEAM and towers.since_shot[index] < 0.16:
 			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index])
 			ci.draw_line(top, aim, Color(1.0, 0.5, 0.2, 0.4), 9.0)
@@ -69,6 +71,24 @@ static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -
 		NightPainter.glow(ci, at, 13.0 + 8.0 * sin(turn * PI), Color(1.0, 0.75, 0.4, 1.0))
 		var mark: Color = Color(1.0, 0.5, 0.2, 0.25)
 		ci.draw_arc(to, TowerTypes.MORTAR_BLAST * 0.5, 0.0, TAU, 24, mark, 1.5)
+
+
+## The glowing wires of a post. They sag a little and flare up when something crosses them.
+static func _wires(
+	ci: Pen, sim: NightSim, shown: PackedVector2Array, index: int, kick: float
+) -> void:
+	for nth: int in mini(sim.params.wire_ends, 2):
+		var end: int = sim.towers.wire_end(sim, index, nth)
+		if end < 0:
+			return
+		var from: Vector2 = shown[index] + Vector2(0.0, -10.0)
+		var to: Vector2 = shown[end] + Vector2(0.0, -8.0)
+		var wire: PackedVector2Array = PackedVector2Array()
+		for step: int in 11:
+			var part: float = float(step) / 10.0
+			wire.append(from.lerp(to, part) + Vector2(0.0, 11.0 * sin(part * PI)))
+		ci.draw_polyline(wire, Color(1.0, 0.36, 0.12, 0.3 + 0.4 * kick), 9.0, true)
+		ci.draw_polyline(wire, Color(1.0, 0.78, 0.45, 0.8 + 0.2 * kick), 2.2 + 1.6 * kick, true)
 
 
 ## A thread of warm light between posts that stand close enough to speed each other up.
@@ -125,6 +145,17 @@ static func boss(ci: Pen, boss: NightBoss, time: float) -> void:
 	if not boss.is_awake():
 		return
 	var at: Vector2 = boss.position()
+	if boss is VastBoss and boss.mood != NightBoss.Mood.BARE:
+		var vast: VastBoss = boss
+		_breath(ci, vast, at, time)
+		return
+	if boss is WeaverBoss and boss.mood == NightBoss.Mood.CIRCLE:
+		# Before it throws its threads it draws them tight.
+		NightPainter.glow(ci, at, 130.0, Color(0.6, 0.55, 0.9, 0.18))
+		if boss.is_diving_soon():
+			var tight: float = 0.5 + 0.5 * sin(time * 12.0)
+			ci.draw_arc(at, 80.0 - 10.0 * tight, 0.0, TAU, 48, Color(0.85, 0.82, 1.0, 0.7), 3.0)
+		return
 	if boss is StagBoss and not boss.wants_flare():
 		var stag: StagBoss = boss
 		_stag(ci, stag, at, time)
@@ -163,3 +194,62 @@ static func _stag(ci: Pen, stag: StagBoss, at: Vector2, time: float) -> void:
 		var behind: float = stag.angle - 0.07 * float(spark + 1) * stag.heading()
 		var off: Vector2 = Vector2.RIGHT.rotated(behind) * at.length()
 		NightPainter.glow(ci, off, 26.0 - 3.0 * float(spark), Color(1.0, 0.66, 0.3, 0.5))
+
+
+## Threads of the weaver: from its body to every post that is tied, and turns around the post.
+static func threads(ci: Pen, sim: NightSim, shown: PackedVector2Array, time: float) -> void:
+	if sim.boss == null or not sim.boss is WeaverBoss:
+		return
+	var from: Vector2 = sim.boss.position()
+	for index: int in sim.towers.count:
+		if sim.towers.tied[index] == 0:
+			continue
+		var at: Vector2 = shown[index] + Vector2(0.0, -4.0)
+		var way: Vector2 = at - from
+		var side: Vector2 = way.normalized().orthogonal()
+		for strand: int in 2:
+			var thread_line: PackedVector2Array = PackedVector2Array()
+			for step: int in 13:
+				var part: float = float(step) / 12.0
+				var shiver: float = sin(time * 17.0 + part * 9.0 + float(strand) * 2.0) * 2.4
+				var bow: float = (float(strand) - 0.5) * 22.0 * sin(part * PI)
+				thread_line.append(from + way * part + side * (bow + shiver * sin(part * PI)))
+			ci.draw_polyline(thread_line, Color(0.1, 0.08, 0.18, 0.7), 5.0, true)
+			ci.draw_polyline(thread_line, Color(0.88, 0.86, 1.0, 0.9), 1.8, true)
+		for loop: int in 4:
+			var y: float = 6.0 - 7.0 * float(loop)
+			ci.draw_line(
+				at + Vector2(-10.0, y),
+				at + Vector2(10.0, y - 4.0),
+				Color(0.88, 0.86, 1.0),
+				2.2,
+				true
+			)
+		ci.draw_arc(at + Vector2(0.0, 8.0), 21.0, 0.0, TAU, 28, Color(0.88, 0.86, 1.0, 0.7), 2.4)
+
+
+## The Night breathes in: light runs from the lantern into it and a ring closes. Only a closed
+## ring calls for the backdraft, the same ring stands around the lantern.
+static func _breath(ci: Pen, vast: VastBoss, at: Vector2, time: float) -> void:
+	NightPainter.glow(ci, at, 190.0, Color(0.4, 0.38, 0.95, 0.2))
+	if vast.mood != NightBoss.Mood.DIVE:
+		if vast.is_diving_soon():
+			var blink: float = 0.5 + 0.5 * sin(time * 11.0)
+			ci.draw_arc(at, 128.0, 0.0, TAU, 56, Color(0.75, 0.75, 1.0, 0.25 + 0.5 * blink), 4.0)
+		return
+	var drawn: float = minf(vast.breath / VastBoss.FULL_AT, 1.0)
+	var now: bool = vast.wants_pulse()
+	var side: Vector2 = at.normalized().orthogonal()
+	for spark: int in 18:
+		var part: float = fposmod(time * 0.9 + float(spark) * 0.382, 1.0)
+		var wide: float = (float((spark * 7) % 11) - 5.0) * 15.0 * (1.0 - part * 0.7)
+		var mote: Vector2 = at * (0.12 + 0.88 * part * part) + side * wide
+		NightPainter.glow(ci, mote, 20.0 - 9.0 * part, Color(1.0, 0.72, 0.36, 0.75))
+	var beat: float = 0.6 + 0.4 * sin(time * 16.0)
+	var ring: Color = Color(1.0, 0.86, 0.55, beat) if now else Color(0.75, 0.75, 1.0, 0.9)
+	for where: Vector3 in [Vector3(at.x, at.y, 128.0), Vector3(0.0, 0.0, 62.0)]:
+		var middle: Vector2 = Vector2(where.x, where.y)
+		ci.draw_arc(middle, where.z, 0.0, TAU, 56, Color(0.6, 0.6, 1.0, 0.2), 5.0, true)
+		ci.draw_arc(
+			middle, where.z, -PI * 0.5, TAU * drawn - PI * 0.5, 56, ring, 8.0 if now else 5.0, true
+		)

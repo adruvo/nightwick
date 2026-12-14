@@ -9,6 +9,9 @@ signal map_requested
 signal bought(id: String)
 
 const UNIT: float = 118.0
+## Middle of the whole tree in tree units, and the part of it that is always in the picture.
+const MIDDLE: Vector2 = Vector2(0.45, -0.2)
+const LEAST_SEEN: Vector2 = Vector2(5.8, 3.4)
 const CARD_WIDTH: float = 520.0
 ## Lit nodes from which putting out all of them at once is offered.
 const CLEAR_FROM: int = 6
@@ -136,6 +139,7 @@ func refresh() -> void:
 		_buttons[id].look = _look(id)
 		_buttons[id].visible = progress.is_in_sight(id)
 		_buttons[id].queue_redraw()
+	_layout()
 	_purse.text = str(progress.embers)
 	var direct_last: bool = progress.is_last_night() and not progress.needs_choice()
 	var key: String = "TREE_BEGIN_LAST" if direct_last else "TREE_BEGIN"
@@ -191,28 +195,34 @@ func _look(id: String) -> TreeNodeButton.Look:
 
 ## Where the lantern of the world behind should stand so the root node sits on it,
 ## as a share of the view size.
-static func lantern_anchor(view_size: Vector2) -> Vector2:
+static func lantern_anchor(view_size: Vector2, of: Progress) -> Vector2:
 	if view_size.x <= 0.0 or view_size.y <= 0.0:
 		return Vector2(0.33, 0.52)
 	var area: Vector2 = Vector2(view_size.x - CARD_WIDTH - 40.0, view_size.y)
-	var root: Vector2 = _origin_for(area) + SkillTree.position(SkillTree.ROOT) * _unit_for(area)
+	var root: Vector2 = _origin_for(area, of)
 	return root / view_size
 
 
-static func _unit_for(area: Vector2) -> float:
-	return minf(UNIT, minf((area.x - 110.0) / 12.6, (area.y - 190.0) / 7.7))
+## As large as everything that can be seen allows, so the small tree of a new player has large
+## nodes and the whole tree still fits.
+static func _unit_for(area: Vector2, of: Progress) -> float:
+	var far: Vector2 = LEAST_SEEN
+	for id: String in SkillTree.ids():
+		if of.is_in_sight(id):
+			far = far.max((SkillTree.position(id) - MIDDLE).abs())
+	return minf(UNIT, minf((area.x - 110.0) * 0.5 / far.x, (area.y - 190.0) * 0.5 / far.y))
 
 
-static func _origin_for(area: Vector2) -> Vector2:
-	return area * 0.5 + Vector2(-0.47, 0.0) * _unit_for(area) + Vector2(0.0, 16.0)
+static func _origin_for(area: Vector2, of: Progress) -> Vector2:
+	return area * 0.5 - MIDDLE * _unit_for(area, of) + Vector2(0.0, 16.0)
 
 
 func _layout() -> void:
 	var area: Vector2 = _graph.size
 	if area.x <= 0.0:
 		return
-	_unit = _unit_for(area)
-	var origin: Vector2 = _origin_for(area)
+	_unit = _unit_for(area, progress)
+	var origin: Vector2 = _origin_for(area, progress)
 	for id: String in _buttons:
 		var button: TreeNodeButton = _buttons[id]
 		button.resize_to(clampf(_unit * 0.68, 40.0, TreeNodeButton.DIAMETER))

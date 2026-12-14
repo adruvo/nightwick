@@ -3,12 +3,22 @@ extends RefCounted
 ## Sounds, shake, floating words and toasts for what happened in a step of the night.
 
 ## Sound of a post per TowerTypes id.
-const SHOTS: Array[StringName] = [&"shot", &"bell", &"shot", &"shot", &"lens", &"horn"]
+const SHOTS: Array[StringName] = [
+	&"shot", &"bell", &"shot", &"shot", &"lens", &"horn", &"torch", &"wire"
+]
+## What a boss sounds like when it attacks.
+const ATTACKS: Dictionary[int, StringName] = {
+	EnemyTypes.MOTH: &"moth",
+	EnemyTypes.STAG: &"moth",
+	EnemyTypes.WEAVER: &"weave",
+	EnemyTypes.NIGHT: &"breath",
+}
 
 var _view: NightView
 var _hud: NightHud
 var _shake: ScreenShake
 var _lit_posts: int = 0
+var _threads: int = 0
 var _collect_pop: float = 0.0
 var _collect_timer: float = 0.0
 
@@ -85,6 +95,9 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 	if sim.ev_flashover or sim.embers.ev_burst:
 		Audio.play_sfx_limited(&"blast", 0.2)
 		_shake.add_trauma(0.25)
+	if sim.ev_rush:
+		Audio.play_sfx(&"rush")
+		_hud.note(_view.tr("NIGHT_RUSH"))
 	if sim.ev_fallen > 0:
 		_hud.note(_view.tr("NIGHT_FALLEN").format({"n": sim.ev_fallen}))
 	if sim.ev_rekindled:
@@ -94,9 +107,14 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 	if sim.boss == null:
 		return
 	if sim.boss.ev_dive:
-		Audio.play_sfx(&"moth")
+		Audio.play_sfx(ATTACKS[sim.boss.kind()])
+	if sim.boss is WeaverBoss:
+		var weaver: WeaverBoss = sim.boss
+		if weaver.holding < _threads:
+			Audio.play_sfx_limited(&"tear", 0.05)
+		_threads = weaver.holding
 	if sim.boss.ev_bare:
-		Audio.play_sfx(&"kill_gloom")
+		Audio.play_sfx(&"choke" if sim.boss is VastBoss else &"kill_gloom")
 		_shake.add_trauma(0.3)
 		_hud.note(_view.tr(_bare_key(sim.boss)), true)
 
@@ -105,6 +123,10 @@ static func _bare_key(boss: NightBoss) -> String:
 	if boss is StagBoss:
 		var stag: StagBoss = boss
 		return "NIGHT_STAG_FULL" if stag.pinned else "NIGHT_STAG_STOLE"
+	if boss is WeaverBoss:
+		return "NIGHT_WEAVER_FELL"
+	if boss is VastBoss:
+		return "NIGHT_NIGHT_CHOKED"
 	return "NIGHT_MOTH_BARE"
 
 

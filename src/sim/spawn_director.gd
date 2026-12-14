@@ -34,6 +34,8 @@ const FRONT_SHARE: float = 0.97
 const FLANK_SHARE: float = 0.12
 const FLANK_DEPTH: int = 5
 const FLANK_TURN: float = 2.2
+## Whisperers come from behind: this far to each side of the way opposite to the front.
+const BEHIND_ARC: float = 0.8
 ## Kinds that come in packs on devices that cannot draw and move a horde of thousands, see
 ## NightParams.pack_from: one nightmare for two or three of them.
 const PACKS: PackedInt32Array = [
@@ -100,8 +102,7 @@ func step(sim: NightSim) -> void:
 		_stream -= 1.0
 		var type: int = pick_type(sim)
 		# Light-eaters sneak in from any side: they go for the light, not for the flame.
-		var lone: bool = type == EnemyTypes.GLOOM
-		_send(sim, type, sim.rng.range_float(0.0, TAU) if lone else _stream_angle(sim))
+		_send(sim, type, _angle_for(sim, type))
 	_step_surge(sim, rate)
 	if params.final_night and not last_wave_done and sim.progress() >= LAST_WAVE_AT:
 		_last_wave(sim, rate)
@@ -131,6 +132,15 @@ func flank_share(sim: NightSim) -> float:
 	if sim.params.flank_share >= 0.0:
 		return sim.params.flank_share
 	return FLANK_SHARE if sim.params.depth >= FLANK_DEPTH else 0.0
+
+
+## Whisperers come from behind the posts.
+func _angle_for(sim: NightSim, type: int) -> float:
+	if type == EnemyTypes.GLOOM:
+		return sim.rng.range_float(0.0, TAU)
+	if type == EnemyTypes.WHISPER:
+		return front_angle + PI + sim.rng.range_float(-BEHIND_ARC, BEHIND_ARC)
+	return _stream_angle(sim)
 
 
 func flank_angle() -> float:

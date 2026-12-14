@@ -21,7 +21,7 @@ uniform vec2 aim = vec2(0.0, -1.0);
 uniform float mirror = 0.0;
 uniform vec2 wind = vec2(0.0);
 // Kindled stones: x, y, radius, strength.
-uniform vec4 lamps[4];
+uniform vec4 lamps[16];
 uniform int lamp_count = 0;
 // Side the horde masses on now and the side it turns to next: direction, strength.
 uniform vec2 front = vec2(1.0, 0.0);
@@ -38,6 +38,11 @@ uniform float pulse_age = 2.0;
 uniform float pulse_reach = 200.0;
 uniform float time = 0.0;
 uniform float out_amount = 0.0;
+// How far the lantern has walked over the ground, for the place where it does.
+uniform float walked = 0.0;
+// Smoke per direction, 0 to 1, and whether there is any.
+uniform float smoke[64];
+uniform float smoky = 0.0;
 uniform int tower_count = 0;
 uniform vec3 towers[12];
 uniform vec3 flame_color : source_color = vec3(1.0, 0.66, 0.32);
@@ -59,7 +64,9 @@ float fbm(vec2 p) {
 }
 
 vec4 ground_at(vec2 world) {
-	return texture(baked, world / cover + 0.5);
+	// The hill repeats along the road, every other place is wide enough.
+	float along = walked > 0.0 ? fract(world.x / cover.x + 0.5) : world.x / cover.x + 0.5;
+	return textureLod(baked, vec2(along, world.y / cover.y + 0.5), 0.0);
 }
 #else
 float noise(vec2 p) {
@@ -79,6 +86,12 @@ float light_towards(float angle) {
 	float at = fract(angle / 6.2831853 + 1.0) * 64.0;
 	int first = int(at) % 64;
 	return light * mix(shape[first], shape[(first + 1) % 64], smoothstep(0.0, 1.0, fract(at)));
+}
+
+float smoke_towards(float angle) {
+	float at = fract(angle / 6.2831853 + 1.0) * 64.0;
+	int first = int(at) % 64;
+	return mix(smoke[first], smoke[(first + 1) % 64], smoothstep(0.0, 1.0, fract(at)));
 }
 
 // Cold light that gathers behind the edge on the side of the horde.
@@ -104,7 +117,8 @@ void fragment() {
 	ragged += (noise(way * 9.0 + vec2(3.0, time * 1.6 + 4.0)) - 0.5) * 0.03 * radius;
 	float edge = radius + ragged;
 
-	vec4 ground = ground_at(world);
+	vec2 foot = world + vec2(walked, 0.0);
+	vec4 ground = ground_at(foot);
 	vec3 albedo = ground.rgb;
 	float firm = smoothstep(0.0, 0.45, ground.a);
 	float water = (1.0 - smoothstep(0.55, 0.95, ground.a)) * smoothstep(0.3, 0.45, ground.a);
@@ -197,6 +211,19 @@ void fragment() {
 		dark += mix(vec3(0.24, 0.23, 0.42), vec3(0.5, 0.36, 0.2), inside) * streak * 0.55;
 	}
 	color += dark * (1.0 - 0.6 * dawn);
+
+	// Smoke of the dead: it rolls in from the edge on the sides where they fell.
+	if (smoky > 0.0) {
+		float thick = smoke_towards(angle) * (1.0 - dawn);
+		vec2 roll = way * time * 9.0;
+		float puff = fbm((world + roll) / 62.0 + vec2(0.0, time * 0.05));
+		float fine = fbm((world - roll * 0.6) / 27.0 + puff * 1.6);
+		float from = mix(1.15, 0.62, thick) * edge;
+		float body = smoothstep(from - 34.0, from + 50.0, dist) * (1.0 - smoothstep(edge + 130.0, edge + 260.0, dist));
+		float veil = clamp(thick * 1.5, 0.0, 1.0) * body * smoothstep(0.22, 0.62, puff * 0.6 + fine * 0.5);
+		vec3 ashen = mix(vec3(0.19, 0.17, 0.2), vec3(0.52, 0.36, 0.25), inside * (1.0 - dist / max(edge * 1.3, 1.0)));
+		color = mix(color, ashen * (0.55 + 0.75 * fine), veil * 0.82);
+	}
 
 	// Low flame: the dark presses in red.
 	float vignette = smoothstep(0.35, 1.0, length(UV - 0.5) * 1.5);

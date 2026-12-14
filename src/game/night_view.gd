@@ -16,6 +16,9 @@ const ENEMY_LAYERS: int = 3
 const CROWD_FROM: float = 150.0
 const CROWD_FULL: float = 700.0
 
+## Share of the dawn from which on nothing burns on the field any more.
+const BURNS_UNTIL: float = 0.6
+
 var sim: NightSim
 var zoom: float = ZOOM_NEAR
 var shake_offset: Vector2 = Vector2.ZERO
@@ -414,6 +417,11 @@ func edge_at(angle: float) -> float:
 func _draw_actors() -> void:
 	var pen: Pen = Pen.new(_actors)
 	var heat: float = 0.75
+	var ground: Terrain = sim.terrain if sim != null else _idle_terrain
+	if ground != null:
+		var light: float = sim.light if sim != null else idle_light
+		NightTraces.waymarks(pen, ground, _ground.walked(), light, dawn)
+		NightTraces.lens(pen, ground, dawn)
 	if sim != null:
 		heat = 0.35 + 0.65 * sim.flame / maxf(sim.params.flame_max, 1.0)
 		var towers: NightTowers = sim.towers
@@ -429,6 +437,7 @@ func _draw_actors() -> void:
 			if index == hover_tower:
 				pen.draw_arc(at, 22.0, 0.0, TAU, 32, Palette.ACCENT_BRIGHT, 2.0, true)
 		NightTraces.smoke(pen, sim, _post_at, _time)
+		NightPosts.threads(pen, sim, _post_at, _time)
 		if show_gauges:
 			NightPosts.gauges(pen, sim)
 	heat *= 1.0 - out_amount
@@ -462,7 +471,8 @@ func _paint_glow(pen: Pen) -> void:
 		NightSigns.turn(
 			pen, edge_at(_effects.turn_angle) + 62.0, _effects.turn_angle, _effects.turn_age, room
 		)
-	if sim == null:
+	if sim == null or dawn > BURNS_UNTIL:
+		# Daylight: the fires are out and the posts rest.
 		return
 	NightTraces.fires(pen, sim.fires, _time)
 	NightPosts.glow(pen, sim, _post_at, held_tower)

@@ -40,6 +40,11 @@ static func flame(ci: Pen, base: Vector2, height: float, time: float, heat: floa
 	_flame_shape(ci, base + Vector2(0.0, -height * 0.04), height * 0.58, sway * 1.4, FLAME_INNER)
 
 
+## The outline of a flame in one colour, for icons and torches.
+static func flat_flame(ci: Pen, base: Vector2, height: float, color: Color) -> void:
+	_flame_shape(ci, base, height, 0.0, color)
+
+
 static func _flame_shape(ci: Pen, base: Vector2, height: float, sway: float, color: Color) -> void:
 	var points: PackedVector2Array = PackedVector2Array()
 	var width: float = height * 0.36
@@ -271,4 +276,8 @@ static func tower_icon(type: int) -> String:
 			return "lens"
 		TowerTypes.HORN:
 			return "horn"
+		TowerTypes.TORCH:
+			return "torch"
+		TowerTypes.WIRE:
+			return "wire"
 	return "spark"

@@ -2,31 +2,62 @@ class_name EnemyTypes
 extends RefCounted
 ## Nightmare kinds as parallel tables indexed by type id. Plain data, no rules.
 
-enum { MITE, SKITTER, BROOD, HULK, GLOOM, MOTH, SHADE, SNUFFER, GLEANER, STAG }
+enum {
+	MITE,
+	SKITTER,
+	BROOD,
+	HULK,
+	GLOOM,
+	MOTH,
+	SHADE,
+	SNUFFER,
+	GLEANER,
+	STAG,
+	SHELL,
+	WHISPER,
+	WEAVER,
+	NIGHT
+}
 
 const NONE: int = -1
 
-const COUNT: int = 10
+const COUNT: int = 14
 ## Kinds that come in the stream. The others are bosses, see NightBoss. New kinds go to the end
 ## of the tables: the save keeps a bit per kind.
-const COMMON: PackedInt32Array = [MITE, SKITTER, BROOD, HULK, GLOOM, SHADE, SNUFFER, GLEANER]
-const IS_BOSS: PackedByteArray = [0, 0, 0, 0, 0, 1, 0, 0, 0, 1]
+const COMMON: PackedInt32Array = [
+	MITE, SKITTER, BROOD, HULK, GLOOM, SHADE, SNUFFER, GLEANER, SHELL, WHISPER
+]
+const IS_BOSS: PackedByteArray = [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1]
 ## Hit points at depth 0.
-const HP: PackedFloat32Array = [3.0, 2.0, 9.0, 40.0, 20.0, 300.0, 8.0, 14.0, 34.0, 380.0]
+const HP: PackedFloat32Array = [
+	3.0, 2.0, 9.0, 40.0, 20.0, 300.0, 8.0, 14.0, 34.0, 380.0, 30.0, 9.0, 420.0, 520.0
+]
 ## World units per second.
-const SPEED: PackedFloat32Array = [50.0, 104.0, 40.0, 25.0, 36.0, 0.0, 58.0, 62.0, 30.0, 0.0]
+const SPEED: PackedFloat32Array = [
+	50.0, 104.0, 40.0, 25.0, 36.0, 0.0, 58.0, 62.0, 30.0, 0.0, 34.0, 52.0, 0.0, 0.0
+]
 ## Flame damage when the nightmare reaches the lantern.
-const BITE: PackedFloat32Array = [1.0, 1.0, 2.0, 5.0, 2.0, 4.0, 2.0, 1.0, 3.0, 3.0]
+const BITE: PackedFloat32Array = [
+	1.0, 1.0, 2.0, 5.0, 2.0, 4.0, 2.0, 1.0, 3.0, 3.0, 3.0, 2.0, 4.0, 4.0
+]
 ## Embers dropped on death, before multipliers.
-const EMBERS: PackedFloat32Array = [1.0, 1.0, 3.0, 7.0, 4.0, 300.0, 3.0, 4.0, 5.0, 500.0]
+const EMBERS: PackedFloat32Array = [
+	1.0, 1.0, 3.0, 7.0, 4.0, 300.0, 3.0, 4.0, 5.0, 500.0, 7.0, 4.0, 700.0, 1200.0
+]
 ## Body radius in world units, for hits and drawing.
-const RADIUS: PackedFloat32Array = [10.0, 9.0, 15.0, 25.0, 17.0, 46.0, 12.0, 11.0, 19.0, 44.0]
+const RADIUS: PackedFloat32Array = [
+	10.0, 9.0, 15.0, 25.0, 17.0, 46.0, 12.0, 11.0, 19.0, 44.0, 18.0, 11.0, 42.0, 60.0
+]
 ## First night depth that can spawn the type.
-const MIN_DEPTH: PackedInt32Array = [0, 0, 1, 3, 2, 9999, 8, 12, 15, 9999]
+const MIN_DEPTH: PackedInt32Array = [0, 0, 1, 3, 2, 9999, 8, 12, 15, 9999, 19, 21, 9999, 9999]
 ## Seconds into the night before the type appears at its first depth.
-const MIN_TIME: PackedFloat32Array = [0.0, 18.0, 16.0, 24.0, 20.0, 0.0, 12.0, 14.0, 16.0, 0.0]
+const MIN_TIME: PackedFloat32Array = [
+	0.0, 18.0, 16.0, 24.0, 20.0, 0.0, 12.0, 14.0, 16.0, 0.0, 12.0, 14.0, 0.0, 0.0
+]
 ## Relative spawn weight once available.
-const WEIGHT: PackedFloat32Array = [1.0, 0.3, 0.14, 0.05, 0.035, 0.0, 0.1, 0.035, 0.03, 0.0]
+const WEIGHT: PackedFloat32Array = [
+	1.0, 0.3, 0.14, 0.05, 0.035, 0.0, 0.1, 0.035, 0.03, 0.0, 0.05, 0.05, 0.0, 0.0
+]
 const NAME_KEYS: PackedStringArray = [
 	"ENEMY_MITE",
 	"ENEMY_SKITTER",
@@ -38,6 +69,10 @@ const NAME_KEYS: PackedStringArray = [
 	"ENEMY_SNUFFER",
 	"ENEMY_GLEANER",
 	"ENEMY_STAG",
+	"ENEMY_SHELL",
+	"ENEMY_WHISPER",
+	"ENEMY_WEAVER",
+	"ENEMY_NIGHT",
 ]
 ## Mites released when a brood dies.
 const BROOD_SPLIT: int = 3
@@ -53,3 +88,12 @@ const SNUFF_SECONDS: float = 8.0
 ## A gleaner swallows embers within reach and gives back more than it took when it dies.
 const GLEAN_REACH: float = 52.0
 const GLEAN_PAYS: float = 1.5
+## The shield of a shieldback: what it lets through of a shot that comes from ahead, and how
+## far off its path (the cosine) a post must stand to hit the soft back.
+const SHELL_LEAK: float = 0.12
+const SHELL_AHEAD: float = 0.72
+## Whisperers gather in the dark behind the posts, just outside of the light. When so many wait
+## they all run in at once, so many times faster.
+const WHISPER_GROUP: int = 6
+const WHISPER_AT: float = 1.1
+const WHISPER_RUSH: float = 2.6

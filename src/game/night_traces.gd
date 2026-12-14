@@ -5,6 +5,7 @@ extends RefCounted
 
 const CRACK: Color = Color("d8f2ff")
 const WATER: Color = Color("04121f")
+const MARKS_APART: float = 230.0
 
 
 ## Cracks grow under a post that stands too long on the ice, then it sinks.
@@ -50,6 +51,63 @@ static func smoke(ci: Pen, sim: NightSim, shown: PackedVector2Array, time: float
 		var ring: Color = Color(0.62, 0.95, 0.82, 0.8)
 		ci.draw_arc(
 			shown[index] + Vector2(0.0, 5.0), 19.0, -PI * 0.5, share - PI * 0.5, 28, ring, 2.4
+		)
+
+
+## The old glass of the lighthouse: a bow of cut lenses that turns with the beam.
+static func lens(ci: Pen, terrain: Terrain, day: float) -> void:
+	if not terrain.has_beam:
+		return
+	var brass: Color = Color("8a6a3c").lerp(Color("e8c890"), day * 0.5)
+	for rib: int in 9:
+		var off: float = (float(rib) - 4.0) / 4.0 * Places.BEAM_HALF * 0.92
+		var way: Vector2 = Vector2.RIGHT.rotated(terrain.beam_angle + off)
+		var bright: float = 1.0 - absf(float(rib) - 4.0) / 6.0
+		var glass: Color = Color(1.0, 0.86, 0.6, 0.35 + 0.5 * bright)
+		ci.draw_line(way * 53.0, way * 61.0, glass, 10.0, true)
+		ci.draw_line(way * 51.0, way * 63.0, brass, 2.0, true)
+	for ring: float in [51.0, 63.0]:
+		var from: float = terrain.beam_angle - Places.BEAM_HALF
+		ci.draw_arc(Vector2.ZERO, ring, from, from + Places.BEAM_HALF * 2.0, 30, brass, 2.6, true)
+
+
+## Waymarks of the last hill. They come towards the lantern and fall behind.
+static func waymarks(ci: Pen, terrain: Terrain, walked: float, light: float, day: float) -> void:
+	if not terrain.walks:
+		return
+	var first: int = int(floorf((walked - 760.0) / MARKS_APART))
+	for mark: int in range(first, first + 7):
+		var x: float = float(mark) * MARKS_APART - walked
+		var side: float = 1.0 if posmod(mark, 2) == 0 else -1.0
+		var foot: Vector2 = Vector2(x, side * (84.0 + 10.0 * float(posmod(mark, 3))))
+		var lit: float = clampf(1.2 - foot.length() / maxf(light, 1.0), 0.0, 1.0)
+		var tone: Color = Color("24222e").lerp(Color("b59877"), maxf(lit, day))
+		var lean: float = float(posmod(mark * 5, 7) - 3) * 0.9
+		ci.draw_set_transform(foot, 0.0, Vector2(1.0, 0.45))
+		ci.draw_circle(Vector2.ZERO, 15.0, Color(0.0, 0.0, 0.0, 0.45))
+		ci.draw_set_transform(Vector2.ZERO)
+		var body: PackedVector2Array = PackedVector2Array(
+			[
+				foot + Vector2(-10.0, 3.0),
+				foot + Vector2(-8.0 + lean, -34.0),
+				foot + Vector2(lean, -42.0),
+				foot + Vector2(8.0 + lean, -33.0),
+				foot + Vector2(10.0, 3.0),
+			]
+		)
+		ci.draw_colored_polygon(body, tone)
+		ci.draw_line(body[2], body[3], tone.lightened(0.25), 2.4, true)
+		ci.draw_line(body[3], body[4], tone.darkened(0.35), 3.4, true)
+		# The sign of the road: a small flame that points the way up.
+		var sign_at: Vector2 = foot + Vector2(lean * 0.6, -19.0)
+		ci.draw_line(
+			sign_at - Vector2(5.0, 0.0), sign_at + Vector2(5.0, 0.0), tone.darkened(0.6), 2.2
+		)
+		ci.draw_line(
+			sign_at + Vector2(1.0, -4.0), sign_at + Vector2(5.0, 0.0), tone.darkened(0.6), 2.2
+		)
+		ci.draw_line(
+			sign_at + Vector2(1.0, 4.0), sign_at + Vector2(5.0, 0.0), tone.darkened(0.6), 2.2
 		)
 
 

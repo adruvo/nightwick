@@ -393,3 +393,19 @@ func test_bosses_wait_at_the_end_of_the_fen_and_the_ice() -> void:
 		progress.place = place
 		progress.depth = Places.NIGHTS_TO_DAWN[place]
 		assert_int(progress.build_params().boss).is_equal(Places.BOSS[place])
+
+
+func test_deep_lamps_are_what_is_left_after_the_last_dawn() -> void:
+	var progress: Progress = Progress.new()
+	assert_bool(progress.is_finished()).is_false()
+	progress.place_dawn[Places.COUNT - 1] = 1
+	assert_bool(progress.is_finished()).is_true()
+	assert_int(progress.deep_lamps()).is_equal(0)
+	progress.place_deep[Places.FEN] = Progress.DEEP_LAMP_SECONDS
+	progress.place_deep[Places.HILL] = Progress.DEEP_LAMP_SECONDS - 1.0
+	assert_int(progress.deep_lamps()).is_equal(1)
+	assert_bool(progress.has_deep_lamp(Places.FEN)).is_true()
+	assert_str(Progress.clock(245.9)).is_equal("4:05")
+	var back: Progress = Progress.from_dict(progress.to_dict())
+	assert_bool(back.is_finished()).is_true()
+	assert_int(back.deep_lamps()).is_equal(1)

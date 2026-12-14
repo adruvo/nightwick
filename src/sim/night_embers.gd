@@ -163,6 +163,13 @@ func spill(at_x: float, at_y: float, amount: float) -> void:
 		drop(at_x + way.x, at_y + way.y, amount / float(SPILL))
 
 
+## Every ember on the ground flies to the lantern.
+func lift_all() -> void:
+	for index: int in count:
+		if flight[index] <= 0.0:
+			_lift(index)
+
+
 ## Night over: everything still on the ground or in the air goes to the lantern.
 func bank_all() -> void:
 	for index: int in count:

@@ -22,6 +22,7 @@ func play() -> void:
 	progress.seen_types = (1 << EnemyTypes.COUNT) - 1
 	progress.write_save(Save.data)
 	SceneRouter.go_to(SceneRouter.GAME)
+	await _hands.wait_until(func() -> bool: return _hands.get_tree().current_scene is Game, 10.0)
 	await _hands.wait(1.5)
 	var game: Game = _hands.current_game()
 	if game == null:

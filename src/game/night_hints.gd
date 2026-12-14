@@ -9,6 +9,11 @@ const BOSS_HINTS: Array[StringName] = [
 	&"TUTORIAL_STAG",
 	&"TUTORIAL_STAG_NOW",
 	&"TUTORIAL_STAG_FULL",
+	&"TUTORIAL_WEAVER",
+	&"TUTORIAL_WEAVER_TIED",
+	&"TUTORIAL_BOSS_BARE",
+	&"TUTORIAL_NIGHT",
+	&"TUTORIAL_NIGHT_WAIT",
 ]
 const POST_HINTS: Array[StringName] = [
 	&"TUTORIAL_LIGHT",
@@ -16,7 +21,20 @@ const POST_HINTS: Array[StringName] = [
 	&"TUTORIAL_ICE",
 	&"TUTORIAL_SINKS",
 	&"TUTORIAL_SNUFFED",
+	&"TUTORIAL_LEFT",
 ]
+
+const PLACE_HINTS: Dictionary[int, String] = {
+	Places.FEN: "TUTORIAL_FEN",
+	Places.BRIDGE: "TUTORIAL_BRIDGE",
+	Places.MILL: "TUTORIAL_MILL",
+	Places.ICE: "TUTORIAL_ICE",
+	Places.LIGHTHOUSE: "TUTORIAL_LIGHTHOUSE",
+	Places.WOOD: "TUTORIAL_WOOD",
+	Places.HILL: "TUTORIAL_HILL",
+}
+## Whisperers in the dark from which the hint speaks of them.
+const WHISPERS_FROM: int = 3
 
 var has_flared: bool = false
 var has_pulsed: bool = false
@@ -81,6 +99,10 @@ func target(sim: NightSim) -> Vector3:
 			at = _on(_free_spot(sim, way * edge * 0.75), 20.0)
 		&"TUTORIAL_GLOOM":
 			at = _nearest(sim, EnemyTypes.GLOOM, way * edge)
+		&"TUTORIAL_WHISPER":
+			at = _nearest(sim, EnemyTypes.WHISPER, way * edge)
+		&"TUTORIAL_NIGHT_NOW":
+			at = _on(Vector2.ZERO, 66.0)
 		&"TUTORIAL_PULSE":
 			at = _on(way * edge * 0.45)
 		&"TUTORIAL_EMBERS":
@@ -142,10 +164,11 @@ static func _nearest(sim: NightSim, type: int, otherwise: Vector2) -> Vector3:
 	return Vector3(sim.e_x[best], sim.e_y[best], EnemyTypes.RADIUS[type] + 8.0)
 
 
-## The post that is out or sinks, else the first one.
+## The post that is out, in the dark or sinks, else the first one.
 static func _post_in_trouble(sim: NightSim) -> Vector2:
 	for index: int in sim.towers.count:
-		if sim.towers.snuffed[index] > 0.0 or sim.towers.sunk(sim, index) > 0.5:
+		var silent: bool = not sim.towers.is_awake(sim, index) or sim.towers.active[index] == 0
+		if silent or sim.towers.sunk(sim, index) > 0.5:
 			return sim.towers.position(index)
 	return sim.towers.position(0)
 
@@ -155,9 +178,31 @@ func _moth_hint(sim: NightSim) -> Array[StringName]:
 		return []
 	if sim.boss is StagBoss:
 		return _stag_hint(sim.boss)
+	if sim.boss is WeaverBoss:
+		return _weaver_hint(sim.boss)
+	if sim.boss is VastBoss:
+		return _night_hint(sim.boss)
 	if sim.boss.mood == NightBoss.Mood.BARE:
 		return [&"TUTORIAL_MOTH_BARE", &"march"]
 	return [&"TUTORIAL_MOTH", &"flare"]
+
+
+func _weaver_hint(weaver: NightBoss) -> Array[StringName]:
+	if weaver.mood == NightBoss.Mood.BARE:
+		return [&"TUTORIAL_BOSS_BARE", &"march"]
+	if weaver.mood == NightBoss.Mood.DIVE:
+		return [&"TUTORIAL_WEAVER_TIED", &"march"]
+	return [&"TUTORIAL_WEAVER"]
+
+
+func _night_hint(night: NightBoss) -> Array[StringName]:
+	if night.mood == NightBoss.Mood.BARE:
+		return [&"TUTORIAL_BOSS_BARE", &"march"]
+	if night.wants_pulse():
+		return [&"TUTORIAL_NIGHT_NOW", &"action_secondary"]
+	if night.mood == NightBoss.Mood.DIVE:
+		return [&"TUTORIAL_NIGHT_WAIT"]
+	return [&"TUTORIAL_NIGHT"]
 
 
 func _stag_hint(stag: NightBoss) -> Array[StringName]:
@@ -179,6 +224,8 @@ func _post_hint(sim: NightSim, held: bool) -> String:
 		return "TUTORIAL_SINKS"
 	if _is_snuffed(sim) and sim.kills_by_type[EnemyTypes.SNUFFER] < 3:
 		return "TUTORIAL_SNUFFED"
+	if sim.terrain.walks and _left_behind(sim) and sim.time > 4.0:
+		return "TUTORIAL_LEFT"
 	return "" if has_moved or sim.params.rooted else _move_hint(sim)
 
 
@@ -189,6 +236,13 @@ static func _move_hint(sim: NightSim) -> String:
 	if sim.lit_count() >= 2 and sim.towers.side_is_empty(sim):
 		return "TUTORIAL_SIDE"
 	return ""
+
+
+static func _left_behind(sim: NightSim) -> bool:
+	for index: int in sim.towers.count:
+		if sim.towers.active[index] == 0 and sim.towers.x[index] < 0.0:
+			return true
+	return false
 
 
 static func _sinks(sim: NightSim) -> bool:
@@ -209,6 +263,8 @@ static func _is_snuffed(sim: NightSim) -> bool:
 func _lantern_hint(sim: NightSim, progress: Progress) -> Array[StringName]:
 	if sim.glooms_at_edge > 0 and sim.kills_by_type[EnemyTypes.GLOOM] == 0:
 		return [&"TUTORIAL_GLOOM", &"flare"]
+	if sim.kills_by_type[EnemyTypes.WHISPER] == 0 and _waiting(sim) >= WHISPERS_FROM:
+		return [&"TUTORIAL_WHISPER"]
 	if progress.nights <= 1 and not has_flared and sim.lit_count() >= 3:
 		return [&"TUTORIAL_FLARE", &"flare"]
 	if sim.params.pulse_unlocked and not has_pulsed and sim.pulse_ready():
@@ -218,6 +274,13 @@ func _lantern_hint(sim: NightSim, progress: Progress) -> Array[StringName]:
 		if sim.director.front_warning or sim.towers.side_is_empty(sim):
 			return [&"TUTORIAL_MARCH", &"march"]
 	return []
+
+
+static func _waiting(sim: NightSim) -> int:
+	var waiting: int = 0
+	for index: int in sim.e_count:
+		waiting += 1 if sim.e_type[index] == EnemyTypes.WHISPER else 0
+	return waiting
 
 
 ## What a place or the weather asks for, in the first quiet seconds.
@@ -237,27 +300,18 @@ func _calm_hint(sim: NightSim, progress: Progress) -> String:
 
 
 func _place_hint(sim: NightSim, progress: Progress) -> String:
-	match sim.terrain.place:
-		Places.STONES:
-			if progress.nights in [2, 3] and not has_kindled:
-				return "TUTORIAL_STONES"
-		Places.FEN:
-			if progress.depth <= 1 and not has_mirrored:
-				return "TUTORIAL_FEN"
-		Places.BRIDGE:
-			if progress.depth <= 1:
-				return "TUTORIAL_BRIDGE"
-		Places.MILL:
-			if progress.depth <= 1:
-				return "TUTORIAL_MILL"
-		Places.ICE:
-			if progress.depth <= 1:
-				return "TUTORIAL_ICE"
-	return ""
+	var place: int = sim.terrain.place
+	if place == Places.STONES:
+		return "TUTORIAL_STONES" if progress.nights in [2, 3] and not has_kindled else ""
+	if progress.depth > 1 or not PLACE_HINTS.has(place) or (has_mirrored and place == Places.FEN):
+		return ""
+	return PLACE_HINTS[place]
 
 
 func _with_key(hint: Array[StringName]) -> String:
 	shown = hint[0]
+	if hint.size() == 1:
+		return TranslationServer.translate(hint[0])
 	var glyph: String = InputHints.glyph(hint[1])
 	if glyph.is_empty():
 		return TranslationServer.translate(String(hint[0]) + "_TOUCH")

@@ -28,6 +28,9 @@ const SAIL_HASTE: float = 1.5
 ## Seconds a post that walked strikes harder, and how far it must go to stand on fresh ice.
 const KEEN_SECONDS: float = 5.0
 const FRESH_GROUND: float = 26.0
+const STOMP_REACH: float = 78.0
+## Share of the flame below which the node Last Stand makes every post faster.
+const LOW_FLAME: float = 0.35
 
 var cooldown: PackedFloat32Array = PackedFloat32Array()
 ## False while the tower stands in the dark.
@@ -39,6 +42,8 @@ var march_wait: float = 0.0
 ## of the ice.
 var snuffed: PackedFloat32Array = PackedFloat32Array()
 var stood: PackedFloat32Array = PackedFloat32Array()
+## 1 while a thread of the weaver holds the post: it is silent until it walks.
+var tied: PackedByteArray = PackedByteArray()
 ## How many neighbours keep the post warm, up to WARM_MOST.
 var warm: PackedInt32Array = PackedInt32Array()
 
@@ -56,6 +61,7 @@ func _init() -> void:
 	fresh.resize(MAX_TOWERS)
 	snuffed.resize(MAX_TOWERS)
 	stood.resize(MAX_TOWERS)
+	tied.resize(MAX_TOWERS)
 	warm.resize(MAX_TOWERS)
 	_spots.resize(MAX_TOWERS)
 
@@ -124,6 +130,7 @@ func place(sim: NightSim, tower_type: int, at: Vector2) -> int:
 	snuffed[index] = 0.0
 	keen[index] = 0.0
 	stood[index] = 0.0
+	tied[index] = 0
 	count += 1
 	return index
 
@@ -189,6 +196,7 @@ func _leave(sim: NightSim, index: int, to: Vector2) -> void:
 	var gone: float = to.distance_to(position(index))
 	if gone > FRESH_GROUND:
 		stood[index] = 0.0
+		tied[index] = 0
 	if gone > NightFires.REACH:
 		if sim.params.wake > 0.0:
 			var strength: float = sim.params.wake * sim.params.damage_mult
@@ -208,6 +216,11 @@ func sunk(sim: NightSim, index: int) -> float:
 	if not sim.terrain.is_ice or sim.params.rooted:
 		return 0.0
 	return clampf(stood[index] / Places.ICE_SINKS, 0.0, 1.0)
+
+
+## True when nothing keeps the post from working except perhaps the dark.
+func is_awake(sim: NightSim, index: int) -> bool:
+	return snuffed[index] <= 0.0 and tied[index] == 0 and sunk(sim, index) < 1.0
 
 
 func can_march(sim: NightSim) -> bool:
@@ -272,10 +285,25 @@ func march(sim: NightSim, angle: float) -> bool:
 		if sim.params.march_haste > 0.0:
 			cooldown[index] = 0.0
 			fresh[index] = FRESH_SECONDS
+	if sim.params.stomp:
+		_stomp(sim)
 	sim.oil -= sim.params.march_oil
 	march_wait = MARCH_WAIT
 	ev_marched = true
 	return true
+
+
+## Every post that lands after a march throws back what is close to it.
+func _stomp(sim: NightSim) -> void:
+	for enemy: int in sim.e_count:
+		if EnemyTypes.IS_BOSS[sim.e_type[enemy]] == 1:
+			continue
+		for index: int in count:
+			var dx: float = sim.e_x[enemy] - x[index]
+			var dy: float = sim.e_y[enemy] - y[index]
+			if dx * dx + dy * dy <= STOMP_REACH * STOMP_REACH:
+				sim.throw_one(enemy, TowerTypes.HORN_STUN, sim.params.pulse_damage)
+				break
 
 
 func remove(index: int) -> bool:
@@ -295,6 +323,7 @@ func remove(index: int) -> bool:
 		snuffed[next] = snuffed[next + 1]
 		keen[next] = keen[next + 1]
 		stood[next] = stood[next + 1]
+		tied[next] = tied[next + 1]
 	count -= 1
 	return true
 
@@ -325,14 +354,17 @@ func step(sim: NightSim) -> void:
 	ev_jumps.clear()
 	var dt: float = sim.dt
 	march_wait = maxf(march_wait - dt, 0.0)
-	_share_warmth()
+	_share_warmth(sim.params.warm_wide)
+	var anger: float = 0.0
+	if sim.flame < sim.params.flame_max * LOW_FLAME:
+		anger = sim.params.last_stand
 	for index: int in count:
 		since_shot[index] += dt
 		var lit: bool = sim.is_point_lit(x[index], y[index], 2.0)
 		active[index] = 1 if lit else 0
 		keen[index] = maxf(keen[index] - dt, 0.0)
 		stood[index] += dt
-		if snuffed[index] > 0.0 or sunk(sim, index) >= 1.0:
+		if not is_awake(sim, index):
 			snuffed[index] = maxf(snuffed[index] - dt, 0.0)
 			active[index] = 0
 			continue
@@ -342,7 +374,7 @@ func step(sim: NightSim) -> void:
 				continue
 			active[index] = 1
 		# A post inside the flare cone works faster.
-		var haste: float = 1.0
+		var haste: float = 1.0 + anger
 		if fresh[index] > 0.0:
 			fresh[index] -= dt
 			haste += sim.params.march_haste
@@ -374,19 +406,19 @@ func step(sim: NightSim) -> void:
 	_step_shells(sim)
 
 
-func _share_warmth() -> void:
+func _share_warmth(wider: float) -> void:
 	for index: int in count:
 		warm[index] = 0
 	for index: int in count:
 		for other: int in range(index + 1, count):
-			if not are_close(index, other):
+			if not are_close(index, other, wider):
 				continue
 			warm[index] = mini(warm[index] + active[other], WARM_MOST)
 			warm[other] = mini(warm[other] + active[index], WARM_MOST)
 
 
 ## True when two posts stand close enough to keep each other warm.
-func are_close(index: int, other: int) -> bool:
+func are_close(index: int, other: int, wider: float = 1.0) -> bool:
 	var dx: float = x[index] - x[other]
 	var dy: float = y[index] - y[other]
-	return dx * dx + dy * dy <= WARM_REACH * WARM_REACH
+	return dx * dx + dy * dy <= WARM_REACH * WARM_REACH * wider * wider

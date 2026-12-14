@@ -4,19 +4,54 @@ extends RefCounted
 ## rails of the bridge are drawn with canvas primitives on top of the ground shader.
 
 const NIGHT: Array[Color] = [
-	Color("120f20"), Color("0a1a1d"), Color("0f1220"), Color("1a1012"), Color("08121f")
+	Color("120f20"),
+	Color("0a1a1d"),
+	Color("0f1220"),
+	Color("1a1012"),
+	Color("08121f"),
+	Color("06151c"),
+	Color("151013"),
+	Color("10122a")
 ]
 const MIST: Array[Color] = [
-	Color("6f69a3"), Color("3d8a86"), Color("6c7796"), Color("96604f"), Color("4f86ad")
+	Color("6f69a3"),
+	Color("3d8a86"),
+	Color("6c7796"),
+	Color("96604f"),
+	Color("4f86ad"),
+	Color("3f7f92"),
+	Color("7d6a70"),
+	Color("6a6cc0")
 ]
 const HORDE: Array[Color] = [
-	Color("7c7ccf"), Color("4fbdb0"), Color("8d9be0"), Color("d07a5c"), Color("6fd0d8")
+	Color("7c7ccf"),
+	Color("4fbdb0"),
+	Color("8d9be0"),
+	Color("d07a5c"),
+	Color("6fd0d8"),
+	Color("58c4c4"),
+	Color("c98a6a"),
+	Color("9a8cf0")
 ]
 const SUN_LOW: Array[Color] = [
-	Color("ffbd95"), Color("ff9fb6"), Color("ff8a66"), Color("ff8e58"), Color("ff9cb4")
+	Color("ffbd95"),
+	Color("ff9fb6"),
+	Color("ff8a66"),
+	Color("ff8e58"),
+	Color("ff9cb4"),
+	Color("ffb27a"),
+	Color("ffc27a"),
+	Color("ff9a6a")
 ]
 const SUN_HIGH: Array[Color] = [
-	Color("ffeed4"), Color("ffe9e2"), Color("ffe2b4"), Color("ffd9a6"), Color("fdeef2")
+	Color("ffeed4"),
+	Color("ffe9e2"),
+	Color("ffe2b4"),
+	Color("ffd9a6"),
+	Color("fdeef2"),
+	Color("fff0d2"),
+	Color("f7ffd8"),
+	Color("fff3d0")
 ]
 ## Screen direction the sun comes from.
 const SUN_FROM: Array[Vector2] = [
@@ -25,6 +60,9 @@ const SUN_FROM: Array[Vector2] = [
 	Vector2(1.0, -0.15),
 	Vector2(0.7, -0.7),
 	Vector2(-1.0, -0.1),
+	Vector2(0.9, -0.4),
+	Vector2(-0.5, -0.9),
+	Vector2(1.0, 0.0),
 ]
 const ROCK_DARK: Color = Color("17131f")
 const ROCK: Color = Color("3a3340")
@@ -67,6 +105,8 @@ static func draw(
 			_reeds(ci, terrain.pools[index], index, light, 0.0 if still else 2.5, day)
 	if terrain.is_bridge:
 		_rails(ci, light, day)
+	if terrain.place == Places.WOOD:
+		_trunks(ci, light, day)
 
 
 ## How bright something at a point is drawn: warm near the flame, cold outside.
@@ -198,6 +238,41 @@ static func _rails(ci: Pen, light: float, day: float) -> void:
 				rope.append(Vector2(lerpf(planks.x - 6.0, planks.y + 6.0, part), y - 11.0 + sag))
 			var lit: float = _shade(rope[4], light, day)
 			ci.draw_polyline(rope, Color("3a2c24").lerp(Color("c79a63"), lit * 0.8), 2.4, true)
+
+
+## Burned trunks around the clearing, black against the smoke. Nothing here stops a post.
+static func _trunks(ci: Pen, light: float, day: float) -> void:
+	for index: int in 34:
+		var roll: float = fposmod(sin(float(index * 53 + 11)) * 4375.5, 1.0)
+		var angle: float = float(index) * 2.399
+		var away: float = 345.0 + 13.0 * float(index) + 40.0 * roll
+		var foot: Vector2 = Vector2.RIGHT.rotated(angle) * away
+		foot.y *= 0.72
+		if absf(foot.y) < 250.0 and absf(foot.x) < 300.0:
+			continue
+		var lit: float = _shade(foot, light * 1.2, day * 0.55)
+		var bark: Color = Color("0b090b").lerp(Color("6d5346"), lit)
+		var tall: float = 74.0 + 66.0 * roll
+		var top: Vector2 = foot + Vector2(14.0 * (roll - 0.5), -tall)
+		var wide: float = 6.0 + 5.0 * roll
+		var trunk: PackedVector2Array = PackedVector2Array(
+			[
+				foot + Vector2(-wide, 3.0),
+				top + Vector2(-wide * 0.35, 6.0),
+				top + Vector2(0.0, -5.0),
+				top + Vector2(wide * 0.45, 3.0),
+				foot + Vector2(wide, 3.0),
+			]
+		)
+		ci.draw_colored_polygon(trunk, bark)
+		var warm: Vector2 = Vector2(-wide * 0.6 if foot.x > 0.0 else wide * 0.6, 0.0)
+		ci.draw_line(foot + warm, top + warm * 0.4, bark.lightened(0.22), 2.2, true)
+		for twig: int in 3:
+			var from: Vector2 = foot.lerp(top, 0.45 + 0.17 * float(twig))
+			var side: float = 1.0 if (twig + index) % 2 == 0 else -1.0
+			var to: Vector2 = from + Vector2(side * (14.0 + 12.0 * roll), -12.0 - 5.0 * float(twig))
+			ci.draw_line(from, to, bark, 3.0, true)
+			ci.draw_line(to, to + Vector2(side * 5.0, -9.0), bark, 1.8, true)
 
 
 static func _in_gap(x: float) -> bool:

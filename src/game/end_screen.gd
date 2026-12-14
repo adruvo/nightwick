@@ -8,7 +8,14 @@ signal menu_requested
 signal unlock_requested
 
 const TITLE_KEYS: PackedStringArray = [
-	"DAWN_TITLE_0", "DAWN_TITLE_1", "DAWN_TITLE_2", "DAWN_TITLE_3", "DAWN_TITLE_4"
+	"DAWN_TITLE_0",
+	"DAWN_TITLE_1",
+	"DAWN_TITLE_2",
+	"DAWN_TITLE_3",
+	"DAWN_TITLE_4",
+	"DAWN_TITLE_5",
+	"DAWN_TITLE_6",
+	"DAWN_TITLE_7"
 ]
 
 ## Where the lantern stands behind this screen, as a share of the width.

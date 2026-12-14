@@ -7,6 +7,9 @@ extends RefCounted
 const LOOK_EVERY: int = 4
 ## Value of e_wet of a snuffer that has put out its post and goes for the flame now.
 const SPENT: int = 2
+## Value of e_wet of a whisperer that waits in the dark, and of one that runs in.
+const WAITS: int = 1
+const RUNS: int = 2
 ## Value of e_hit while no post can see a shade, so the picture knows it too.
 const UNSEEN: float = -1.0
 ## Seconds a nightmare stays slow after the flare with the node Heavy Light.
@@ -21,6 +24,9 @@ const BEAM_HEART: float = 0.65
 
 ## Glooms that were seen at the edge per direction since the wedges were last built.
 var _settled: PackedInt32Array = PackedInt32Array()
+## Whisperers that were seen waiting, and whether they run in during this round of looks.
+var _whispers: int = 0
+var _rush: bool = false
 
 
 func _init() -> void:
@@ -76,6 +82,11 @@ func walk(sim: NightSim) -> void:
 			if sim.e_dist[index] < NightSim.LANTERN_CORE:
 				_bite(sim, index)
 			continue
+		elif type == EnemyTypes.WHISPER:
+			if wets[index] == WAITS:
+				continue
+			if wets[index] == RUNS:
+				advance *= EnemyTypes.WHISPER_RUSH
 		elif has_water and wets[index] == 1 and type != EnemyTypes.SKITTER:
 			advance *= Terrain.WATER_SLOW
 		if distance <= advance:
@@ -101,6 +112,9 @@ func walk(sim: NightSim) -> void:
 func _look_around(sim: NightSim, look: int) -> void:
 	if look == 0:
 		_darken(sim)
+		_rush = _whispers >= EnemyTypes.WHISPER_GROUP
+		sim.ev_rush = _rush
+		_whispers = 0
 	var types: PackedInt32Array = sim.e_type
 	var edge: PackedFloat32Array = sim.shape
 	var lit_reach: float = sim.light * sim.shape_max + 40.0
@@ -142,6 +156,8 @@ func _look_around(sim: NightSim, look: int) -> void:
 		sim.e_lit[index] = lit
 		if type == EnemyTypes.GLOOM:
 			_settle(sim, index, x, y, distance, burn)
+		elif type == EnemyTypes.WHISPER:
+			_whisper(sim, index, x, y, distance)
 		elif has_water and type != EnemyTypes.SNUFFER:
 			sim.e_wet[index] = 1 if sim.terrain.is_water(x, y) else 0
 		if (scorch > 0.0 or hold) and lit == 1 and distance > 0.001:
@@ -154,6 +170,37 @@ func _look_around(sim: NightSim, look: int) -> void:
 				if scorch > 0.0:
 					sim.e_hp[index] -= scorch * strength
 					sim.e_hit[index] = maxf(sim.e_hit[index], 0.3)
+
+
+## A whisperer stops just outside of the light and waits for others. The light itself wakes it
+## as well: when it is suddenly lit it runs at once.
+func _whisper(sim: NightSim, index: int, x: float, y: float, distance: float) -> void:
+	if sim.e_wet[index] == RUNS:
+		return
+	var edge: float = sim.light * sim.base_at(atan2(y, x)) * EnemyTypes.WHISPER_AT
+	if distance > edge:
+		sim.e_wet[index] = 0
+		return
+	if _rush or distance < edge * 0.8:
+		sim.e_wet[index] = RUNS
+		return
+	sim.e_wet[index] = WAITS
+	_whispers += 1
+
+
+## Letting go of a long flare throws a burst down the cone.
+func burst(sim: NightSim, aim: float) -> void:
+	var way: Vector2 = Vector2.RIGHT.rotated(aim)
+	var reach: float = sim.light * (1.0 + sim.params.flare_power * NightSim.FLARE_REACH)
+	for index: int in sim.e_count:
+		var distance: float = maxf(sim.e_dist[index], 0.001)
+		if distance > reach or EnemyTypes.IS_BOSS[sim.e_type[index]] == 1:
+			continue
+		var along: float = (sim.e_x[index] * way.x + sim.e_y[index] * way.y) / distance
+		if along < NightSim.FLASHOVER_CONE:
+			continue
+		sim.e_stun[index] = NightSim.PULSE_STUN
+		sim.damage(index, sim.params.flashover * sim.params.damage_mult)
 
 
 ## Posts that stand in the cone feed it. Alone the beam only singes.

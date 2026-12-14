@@ -45,7 +45,7 @@ var tower_slots: int = 1
 ## Nightmares on the field from which the stream comes in packs, 0 for never. Phones use
 ## PHONE_PACK_FROM: fewer bodies, the same horde.
 var pack_from: int = 0
-var tower_unlocked: Array[bool] = [true, false, false, false, false, false]
+var tower_unlocked: Array[bool] = [true, false, false, false, false, false, false, false]
 var damage_mult: float = 1.0
 var rate_mult: float = 1.0
 var range_mult: float = 1.0
@@ -101,6 +101,21 @@ var second_wind: float = 0.0
 var ember_oil: float = 0.0
 var cinder: float = 0.0
 var flare_hold: bool = false
+## The torch: how much wider its light is and the damage per second in it. The wire: to how many
+## neighbours it runs and whether it holds what crosses it. A second shell of the mortar, the
+## width of the prism. Backdrafts give bites back and sweep the embers up, posts that land
+## after a march throw back what is near, a low flame makes the posts faster.
+var torch_wide: float = 1.0
+var torch_burn: float = 0.0
+var wire_ends: int = 1
+var wire_hold: bool = false
+var mortar_twin: bool = false
+var beam_wide: float = 1.0
+var pulse_heal: float = 0.0
+var pulse_sweep: bool = false
+var stomp: bool = false
+var last_stand: float = 0.0
+var warm_wide: float = 1.0
 
 ## The night has no morning: it gets deeper until the flame dies.
 var endless: bool = false
@@ -189,9 +204,9 @@ func _apply_behaviour(key: String, value: float) -> bool:
 		"march_haste":
 			march_haste = value
 		"spark_jumps":
-			spark_jumps = int(value)
+			spark_jumps += int(value)
 		"brittle":
-			brittle = value
+			brittle += value
 		"own_light":
 			own_light = value
 		"ember_burn":
@@ -228,6 +243,38 @@ func _apply_deep(key: String, value: float) -> bool:
 			cinder = value
 		"flare_hold":
 			flare_hold = value > 0.0
+		_:
+			return _apply_late(key, value)
+	return true
+
+
+## Nodes of the last three places.
+func _apply_late(key: String, value: float) -> bool:
+	match key:
+		"oil_regen_mult":
+			oil_regen *= value
+		"torch_wide":
+			torch_wide *= value
+		"torch_burn":
+			torch_burn = value
+		"wire_ends":
+			wire_ends += int(value)
+		"wire_hold":
+			wire_hold = value > 0.0
+		"mortar_twin":
+			mortar_twin = value > 0.0
+		"beam_wide":
+			beam_wide *= value
+		"pulse_heal":
+			pulse_heal = value
+		"pulse_sweep":
+			pulse_sweep = value > 0.0
+		"stomp":
+			stomp = value > 0.0
+		"last_stand":
+			last_stand = value
+		"warm_wide":
+			warm_wide *= value
 		_:
 			return false
 	return true

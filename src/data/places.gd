@@ -3,45 +3,78 @@ extends RefCounted
 ## The places of the journey as parallel tables indexed by place id. Plain data, no rules:
 ## Terrain turns a place into light, water, stone and the sides the horde comes from.
 
-enum { NONE = -1, STONES, FEN, BRIDGE, MILL, ICE }
+enum { NONE = -1, STONES, FEN, BRIDGE, MILL, ICE, LIGHTHOUSE, WOOD, HILL }
 
-const COUNT: int = 5
+const COUNT: int = 8
 ## Places a demo player can walk to.
 const DEMO_COUNT: int = 2
-const IDS: PackedStringArray = ["stones", "fen", "bridge", "mill", "ice"]
+const IDS: PackedStringArray = [
+	"stones", "fen", "bridge", "mill", "ice", "lighthouse", "wood", "hill"
+]
 const NAME_KEYS: PackedStringArray = [
-	"PLACE_STONES", "PLACE_FEN", "PLACE_BRIDGE", "PLACE_MILL", "PLACE_ICE"
+	"PLACE_STONES",
+	"PLACE_FEN",
+	"PLACE_BRIDGE",
+	"PLACE_MILL",
+	"PLACE_ICE",
+	"PLACE_LIGHTHOUSE",
+	"PLACE_WOOD",
+	"PLACE_HILL",
 ]
 const RULE_KEYS: PackedStringArray = [
-	"PLACE_STONES_RULE", "PLACE_FEN_RULE", "PLACE_BRIDGE_RULE", "PLACE_MILL_RULE", "PLACE_ICE_RULE"
+	"PLACE_STONES_RULE",
+	"PLACE_FEN_RULE",
+	"PLACE_BRIDGE_RULE",
+	"PLACE_MILL_RULE",
+	"PLACE_ICE_RULE",
+	"PLACE_LIGHTHOUSE_RULE",
+	"PLACE_WOOD_RULE",
+	"PLACE_HILL_RULE",
 ]
 const DAWN_KEYS: PackedStringArray = [
-	"PLACE_STONES_DAWN", "PLACE_FEN_DAWN", "PLACE_BRIDGE_DAWN", "PLACE_MILL_DAWN", "PLACE_ICE_DAWN"
+	"PLACE_STONES_DAWN",
+	"PLACE_FEN_DAWN",
+	"PLACE_BRIDGE_DAWN",
+	"PLACE_MILL_DAWN",
+	"PLACE_ICE_DAWN",
+	"PLACE_LIGHTHOUSE_DAWN",
+	"PLACE_WOOD_DAWN",
+	"PLACE_HILL_DAWN",
 ]
 ## Added to the nights survived in a place, so a later place starts harder.
-const BASE_DEPTH: PackedInt32Array = [0, 5, 9, 12, 15]
+const BASE_DEPTH: PackedInt32Array = [0, 5, 9, 12, 15, 18, 20, 22]
 ## Nights to survive in a place before its last night opens.
-const NIGHTS_TO_DAWN: PackedInt32Array = [6, 5, 5, 5, 5]
+const NIGHTS_TO_DAWN: PackedInt32Array = [6, 5, 5, 5, 5, 5, 5, 5]
 ## Difficulty of the last night of a place.
-const LAST_DEPTH: PackedInt32Array = [5, 9, 12, 15, 18]
+const LAST_DEPTH: PackedInt32Array = [5, 9, 12, 15, 18, 20, 22, 24]
 ## Size of the horde and share of it from a second side, against the open ground.
-const HORDE: PackedFloat32Array = [1.0, 1.0, 1.6, 0.75, 0.74]
-const FLANK: PackedFloat32Array = [-1.0, -1.0, 0.05, 0.05, -1.0]
+const HORDE: PackedFloat32Array = [1.0, 1.0, 1.6, 0.75, 0.74, 0.7, 0.7, 0.7]
+const FLANK: PackedFloat32Array = [-1.0, -1.0, 0.05, 0.05, -1.0, 0.08, -1.0, -1.0]
 ## How far posts see, against the open ground. The mist of the fen hides what is not close.
-const SIGHT: PackedFloat32Array = [1.0, 0.77, 1.0, 1.0, 1.0]
+const SIGHT: PackedFloat32Array = [1.0, 0.77, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 ## Boss of the last night, and how thin the horde is that comes with it, so there is light
 ## left for the fight.
 const BOSS: PackedInt32Array = [
-	EnemyTypes.NONE, EnemyTypes.MOTH, EnemyTypes.NONE, EnemyTypes.NONE, EnemyTypes.STAG
+	EnemyTypes.NONE,
+	EnemyTypes.MOTH,
+	EnemyTypes.NONE,
+	EnemyTypes.NONE,
+	EnemyTypes.STAG,
+	EnemyTypes.NONE,
+	EnemyTypes.WEAVER,
+	EnemyTypes.NIGHT,
 ]
 const BOSS_HORDE: float = 0.6
 ## Where the place stands on the journey map, as a share of the map.
 const MAP_AT: PackedVector2Array = [
-	Vector2(0.11, 0.7),
-	Vector2(0.3, 0.36),
-	Vector2(0.5, 0.66),
-	Vector2(0.7, 0.34),
-	Vector2(0.89, 0.62),
+	Vector2(0.112, 0.76),
+	Vector2(0.215, 0.4),
+	Vector2(0.325, 0.75),
+	Vector2(0.435, 0.36),
+	Vector2(0.55, 0.72),
+	Vector2(0.665, 0.35),
+	Vector2(0.775, 0.71),
+	Vector2(0.885, 0.33),
 ]
 
 ## Standing stones: x, y, radius. They stand at the edge of the first light, so a growing
@@ -75,6 +108,25 @@ const SAIL_SHADE: float = 0.48
 ## Seconds a post may stand on one spot of the ice before it cracks, and before it sinks.
 const ICE_CRACKS: float = 16.0
 const ICE_SINKS: float = 28.0
+
+## The drowned light: its glass gathers the light into one beam that turns after the pointer.
+## Radians per second, half the width of the beam, and what it leaves of the light beside it
+## and makes of it inside.
+const BEAM_TURN: float = 0.95
+const BEAM_HALF: float = 1.0
+const BEAM_BESIDE: float = 0.68
+const BEAM_INSIDE: float = 1.3
+## The charcoal wood: what dies leaves smoke that stays and takes up to this share of the
+## light in its direction. How much one death adds in a horde of the plain size, how fast the
+## air clears and what a backdraft leaves of it.
+const SMOKE_SHADE: float = 0.46
+const SMOKE_KILL: float = 0.021
+const SMOKE_CLEARS: float = 0.05
+const SMOKE_BLOWN: float = 0.55
+## The last hill: the lantern walks towards the morning, so everything that stands on the
+## ground falls behind, in units per second. Posts pass the lantern at this distance.
+const WALK: float = 9.0
+const WALK_ROOM: float = 54.0
 
 
 static func is_valid(place: int) -> bool:

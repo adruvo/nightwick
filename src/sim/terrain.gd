@@ -2,7 +2,8 @@ class_name Terrain
 extends RefCounted
 ## What the ground of a place does to the light, the posts and the horde: standing stones
 ## that throw shadows and can be kindled, pools that carry the light and throw the flare
-## back, and a bridge with two ways in and loose planks. NONE is flat open ground.
+## back, a bridge with two ways in and loose planks, sails, ice, a beam, smoke and a road
+## that leaves everything behind. NONE is flat open ground.
 
 ## The draught of a bridge is felt again every so many ticks, and it turns when the other end
 ## is pressed this much harder.
@@ -36,6 +37,14 @@ var sail_angle: float = 0.0
 var shade: PackedFloat32Array = PackedFloat32Array()
 ## Posts crack the ice when they stand too long.
 var is_ice: bool = false
+## The drowned light: one beam that turns after the pointer.
+var has_beam: bool = false
+var beam_angle: float = 0.0
+## The charcoal wood: smoke per direction, 0 to 1. Empty anywhere else.
+var smoke: PackedFloat32Array = PackedFloat32Array()
+## The last hill: the lantern walks, the ground and what stands on it falls behind.
+var walks: bool = false
+var walked: float = 0.0
 ## Share of their reach that posts see here.
 var sight: float = 1.0
 ## Distance to the stone that stops the light, per direction. INF where nothing stands.
@@ -45,8 +54,10 @@ var stretch: PackedFloat32Array = PackedFloat32Array()
 ## Per stone: 0..1 on the way to being kindled, and the seconds it still shines.
 var heat: PackedFloat32Array = PackedFloat32Array()
 var shine: PackedFloat32Array = PackedFloat32Array()
-## Stones that shine now.
+## Things besides the lantern that give light now, kindled stones and torches, and where they
+## are: x, y, reach.
 var lamps: int = 0
+var lamp_at: PackedVector3Array = PackedVector3Array()
 ## Stones kindled in the last step.
 var ev_kindled: PackedInt32Array = PackedInt32Array()
 
@@ -67,6 +78,11 @@ func _init(place_id: int = Places.NONE, sectors: int = 64) -> void:
 	is_bridge = place == Places.BRIDGE
 	has_sails = place == Places.MILL
 	is_ice = place == Places.ICE
+	has_beam = place == Places.LIGHTHOUSE
+	walks = place == Places.HILL
+	if place == Places.WOOD:
+		smoke.resize(sectors)
+	lamp_at.resize(stones.size() + NightShots.MAX_TOWERS)
 	shade.resize(sectors)
 	shade.fill(1.0)
 	sight = Places.SIGHT[place] if Places.is_valid(place) else 1.0
@@ -113,7 +129,93 @@ func step(sim: NightSim) -> void:
 		elif shine[index] <= 0.0:
 			heat[index] = maxf(heat[index] - sim.dt * 0.5, 0.0)
 		if shine[index] > 0.0:
+			lamp_at[lamps] = Vector3(stone.x, stone.y, KINDLED_RADIUS)
 			lamps += 1
+	_light_torches(sim)
+	if walks:
+		_leave_behind(sim)
+
+
+## A torch that burns is a small lantern of its own.
+func _light_torches(sim: NightSim) -> void:
+	var towers: NightTowers = sim.towers
+	for index: int in towers.count:
+		if towers.type[index] != TowerTypes.TORCH or not towers.is_awake(sim, index):
+			continue
+		lamp_at[lamps] = Vector3(towers.x[index], towers.y[index], torch_reach(sim.params))
+		lamps += 1
+
+
+static func torch_reach(params: NightParams) -> float:
+	return TowerTypes.RANGE[TowerTypes.TORCH] * params.torch_wide
+
+
+## The lantern takes a step: posts, embers and fires stay where they are on the ground. Posts
+## that would pass through the lantern slip around it.
+func _leave_behind(sim: NightSim) -> void:
+	var step_back: float = Places.WALK * sim.dt
+	walked += step_back
+	var towers: NightTowers = sim.towers
+	for index: int in towers.count:
+		var at: Vector2 = Vector2(towers.x[index] - step_back, towers.y[index])
+		if at.length() < Places.WALK_ROOM:
+			var side: float = 1.0 if at.y >= 0.0 else -1.0
+			at.y = side * sqrt(maxf(Places.WALK_ROOM * Places.WALK_ROOM - at.x * at.x, 0.0))
+		towers.x[index] = at.x
+		towers.y[index] = at.y
+	for index: int in sim.embers.count:
+		sim.embers.x[index] -= step_back
+	for index: int in sim.fires.count:
+		sim.fires.x[index] -= step_back
+
+
+## True where the light changes its shape all the time.
+func turns_light() -> bool:
+	return has_sails or has_beam or not smoke.is_empty()
+
+
+## What the place does to the light in one step.
+func turn_light(sim: NightSim) -> void:
+	if has_sails:
+		turn_sails(sim.dt)
+	elif has_beam:
+		turn_beam(sim.aim_angle, sim.dt)
+	elif not smoke.is_empty():
+		_clear_smoke(sim.dt)
+
+
+## The beam follows the pointer, but the old glass is heavy.
+func turn_beam(aim: float, dt: float) -> void:
+	var most: float = Places.BEAM_TURN * dt
+	beam_angle = fposmod(beam_angle + clampf(angle_difference(beam_angle, aim), -most, most), TAU)
+	var sector_turn: float = TAU / float(shade.size())
+	for sector: int in shade.size():
+		var off: float = absf(angle_difference(beam_angle, float(sector) * sector_turn))
+		var inside: float = 1.0 - smoothstep(0.78, 1.12, off / Places.BEAM_HALF)
+		shade[sector] = lerpf(Places.BEAM_BESIDE, Places.BEAM_INSIDE, inside)
+
+
+## Something died here: its smoke stays in the air. In a great horde each one leaves less.
+func add_smoke(at_x: float, at_y: float, share: float) -> void:
+	if smoke.is_empty():
+		return
+	var middle: int = int(fposmod(atan2(at_y, at_x), TAU) / TAU * float(smoke.size()) + 0.5)
+	for off: int in range(-4, 5):
+		var sector: int = posmod(middle + off, smoke.size())
+		var part: float = 1.0 - absf(float(off)) / 5.0
+		smoke[sector] = minf(smoke[sector] + Places.SMOKE_KILL * share * part, 1.0)
+
+
+## A backdraft blows a part of the smoke away.
+func blow_smoke() -> void:
+	for sector: int in smoke.size():
+		smoke[sector] *= Places.SMOKE_BLOWN
+
+
+func _clear_smoke(dt: float) -> void:
+	for sector: int in smoke.size():
+		smoke[sector] = maxf(smoke[sector] - Places.SMOKE_CLEARS * dt, 0.0)
+		shade[sector] = 1.0 - Places.SMOKE_SHADE * smoke[sector]
 
 
 ## 1 when the sails turn clockwise on the screen, -1 the other way.
@@ -171,14 +273,13 @@ func draught_side(sim: NightSim) -> float:
 	return _draught_side
 
 
-## True when a kindled stone lights the point.
+## True when a kindled stone or a torch lights the point.
 func lamp_lit(x: float, y: float, slack: float = 0.0) -> bool:
-	for index: int in stones.size():
-		if shine[index] <= 0.0:
-			continue
-		var dx: float = x - stones[index].x
-		var dy: float = y - stones[index].y
-		var reach: float = KINDLED_RADIUS + slack
+	for index: int in lamps:
+		var lamp: Vector3 = lamp_at[index]
+		var dx: float = x - lamp.x
+		var dy: float = y - lamp.y
+		var reach: float = lamp.z + slack
 		if dx * dx + dy * dy <= reach * reach:
 			return true
 	return false

@@ -77,6 +77,8 @@ func consume(night: NightSim, posts: PackedVector2Array) -> void:
 				)
 			TowerTypes.BELL, TowerTypes.HORN:
 				bolts.ring(from, towers.reach(night, tower))
+			TowerTypes.WIRE:
+				spawn(SPARK, Vector2(towers.aim_x[tower], towers.aim_y[tower]), 14.0)
 			TowerTypes.LENS:
 				spawn(BLAST, Vector2(towers.aim_x[tower], towers.aim_y[tower]), 54.0)
 	var jumps: PackedFloat32Array = towers.ev_jumps

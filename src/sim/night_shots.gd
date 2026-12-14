@@ -71,20 +71,44 @@ static func reach_of(sim: NightSim, tower_type: int) -> float:
 
 
 func _fire(sim: NightSim, index: int) -> bool:
+	var hit: bool = false
 	match type[index]:
 		TowerTypes.SPARK:
-			return _fire_spark(sim, index)
+			hit = _fire_spark(sim, index)
 		TowerTypes.BELL:
-			return _fire_bell(sim, index)
+			hit = _fire_bell(sim, index)
 		TowerTypes.BEAM:
-			return _fire_beam(sim, index)
+			hit = _fire_beam(sim, index)
 		TowerTypes.MORTAR:
-			return _fire_mortar(sim, index)
+			hit = _fire_mortar(sim, index)
 		TowerTypes.LENS:
-			return _fire_lens(sim, index)
+			hit = _fire_lens(sim, index)
 		TowerTypes.HORN:
-			return _fire_horn(sim, index)
-	return false
+			hit = _fire_horn(sim, index)
+		TowerTypes.TORCH:
+			hit = _fire_torch(sim, index)
+		TowerTypes.WIRE:
+			hit = _fire_wire(sim, index)
+	return hit
+
+
+## A shot that flies from a point. The shield of a shieldback stops what comes from ahead.
+func _strike(sim: NightSim, index: int, amount: float, from_x: float, from_y: float) -> void:
+	if sim.e_type[index] != EnemyTypes.SHELL or not is_shielded(sim, index, from_x, from_y):
+		sim.damage(index, amount)
+		return
+	sim.damage(index, amount * EnemyTypes.SHELL_LEAK)
+	sim.e_hit[index] = 0.35
+
+
+## True when the point lies ahead of a shieldback on its way to the flame.
+static func is_shielded(sim: NightSim, index: int, from_x: float, from_y: float) -> bool:
+	if sim.e_stun[index] > 0.0:
+		return false
+	var dx: float = from_x - sim.e_x[index]
+	var dy: float = from_y - sim.e_y[index]
+	var away: float = sqrt(dx * dx + dy * dy) * maxf(sim.e_dist[index], 0.001)
+	return -(dx * sim.e_x[index] + dy * sim.e_y[index]) > EnemyTypes.SHELL_AHEAD * away
 
 
 ## Lit nightmare in reach chosen by a score. mode 0: closest to the lantern, 1: closest to
@@ -138,7 +162,7 @@ func _fire_spark(sim: NightSim, index: int) -> bool:
 	aim_x[index] = sim.e_x[target]
 	aim_y[index] = sim.e_y[target]
 	var amount: float = _force(sim, index)
-	sim.damage(target, amount)
+	_strike(sim, target, amount, x[index], y[index])
 	var from: int = target
 	for jump: int in sim.params.spark_jumps:
 		amount *= JUMP_SHARE
@@ -173,7 +197,7 @@ func _jump(sim: NightSim, first: int, from: int, amount: float) -> int:
 	ev_jumps.append(from_y)
 	ev_jumps.append(sim.e_x[best])
 	ev_jumps.append(sim.e_y[best])
-	sim.damage(best, amount)
+	_strike(sim, best, amount, from_x, from_y)
 	return best
 
 
@@ -219,6 +243,7 @@ func _fire_beam(sim: NightSim, index: int) -> bool:
 func _burn_line(sim: NightSim, index: int, way: Vector2, length: float, amount: float) -> void:
 	var tower_x: float = x[index]
 	var tower_y: float = y[index]
+	var wide: float = TowerTypes.BEAM_WIDTH * sim.params.beam_wide
 	var lits: PackedByteArray = sim.e_lit
 	var xs: PackedFloat32Array = sim.e_x
 	var ys: PackedFloat32Array = sim.e_y
@@ -232,8 +257,8 @@ func _burn_line(sim: NightSim, index: int, way: Vector2, length: float, amount: 
 		if along < 0.0 or along > length:
 			continue
 		var across: float = absf(ex * way.y - ey * way.x)
-		if across <= TowerTypes.BEAM_WIDTH + EnemyTypes.RADIUS[types[enemy]] * 0.5:
-			sim.damage(enemy, amount)
+		if across <= wide + EnemyTypes.RADIUS[types[enemy]] * 0.5:
+			_strike(sim, enemy, amount, tower_x, tower_y)
 
 
 ## One heavy ray at the toughest nightmare in reach.
@@ -250,7 +275,7 @@ func _fire_lens(sim: NightSim, index: int) -> bool:
 		_burn_line(sim, index, way, length, amount)
 		to = at + way * length
 	else:
-		sim.damage(target, amount)
+		_strike(sim, target, amount, at.x, at.y)
 	aim_x[index] = to.x
 	aim_y[index] = to.y
 	return true
@@ -277,6 +302,79 @@ func _fire_horn(sim: NightSim, index: int) -> bool:
 	return thrown > 0
 
 
+## The torch does not shoot. With the node Pitch everything in its light burns.
+func _fire_torch(sim: NightSim, index: int) -> bool:
+	if sim.params.torch_burn <= 0.0:
+		return false
+	var far: float = Terrain.torch_reach(sim.params)
+	var amount: float = sim.params.torch_burn * sim.params.damage_mult
+	amount *= TowerTypes.INTERVAL[TowerTypes.TORCH]
+	var burned: int = 0
+	for enemy: int in sim.e_count:
+		var dx: float = sim.e_x[enemy] - x[index]
+		var dy: float = sim.e_y[enemy] - y[index]
+		if dx * dx + dy * dy <= far * far:
+			sim.damage(enemy, amount)
+			burned += 1
+	return burned > 0
+
+
+## The posts a wire post is joined to now: the closest ones in reach. -1 for none.
+func wire_end(sim: NightSim, index: int, nth: int = 0) -> int:
+	var far: float = reach(sim, index) ** 2
+	var first: int = -1
+	for turn: int in nth + 1:
+		var best: int = -1
+		var best_squared: float = far
+		for other: int in count:
+			if other == index or other == first:
+				continue
+			var squared: float = position(index).distance_squared_to(position(other))
+			if squared <= best_squared:
+				best = other
+				best_squared = squared
+		if turn == nth:
+			return best
+		first = best
+	return -1
+
+
+## A glowing wire to the closest other post burns whatever crosses it.
+func _fire_wire(sim: NightSim, index: int) -> bool:
+	var burned: int = 0
+	var amount: float = _force(sim, index)
+	for nth: int in mini(sim.params.wire_ends, 2):
+		var end: int = wire_end(sim, index, nth)
+		if end < 0:
+			break
+		burned += _burn_between(sim, position(index), position(end), amount)
+	return burned > 0
+
+
+func _burn_between(sim: NightSim, from: Vector2, to: Vector2, amount: float) -> int:
+	var length: float = maxf(from.distance_to(to), 0.001)
+	var way: Vector2 = (to - from) / length
+	var burned: int = 0
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var types: PackedInt32Array = sim.e_type
+	for enemy: int in sim.e_count:
+		var ex: float = xs[enemy] - from.x
+		var ey: float = ys[enemy] - from.y
+		var along: float = ex * way.x + ey * way.y
+		if along < 0.0 or along > length:
+			continue
+		var across: float = absf(ex * way.y - ey * way.x)
+		if across <= TowerTypes.WIRE_WIDTH + EnemyTypes.RADIUS[types[enemy]] * 0.5:
+			sim.damage(enemy, amount)
+			if sim.params.wire_hold:
+				sim.e_slow[enemy] = maxf(
+					sim.e_slow[enemy], TowerTypes.INTERVAL[TowerTypes.WIRE] * 2.0
+				)
+			burned += 1
+	return burned
+
+
 ## Damage of one hit of a post now.
 func _force(sim: NightSim, index: int) -> float:
 	var amount: float = TowerTypes.DAMAGE[type[index]] * sim.params.damage_mult
@@ -284,10 +382,18 @@ func _force(sim: NightSim, index: int) -> float:
 
 
 func _fire_mortar(sim: NightSim, index: int) -> bool:
-	if shell_count >= MAX_SHELLS:
-		return false
 	var target: int = _target(sim, index, 2)
-	if target < 0:
+	if target < 0 or not _lob(sim, index, target):
+		return false
+	if sim.params.mortar_twin:
+		# The second shell goes to the thick of it.
+		target = _target(sim, index, 0)
+		_lob(sim, index, target)
+	return true
+
+
+func _lob(sim: NightSim, index: int, target: int) -> bool:
+	if shell_count >= MAX_SHELLS:
 		return false
 	# Lead the target: it keeps walking to the lantern while the shell flies.
 	var lead: float = sim.e_speed[target] * TowerTypes.MORTAR_FLIGHT

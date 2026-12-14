@@ -37,6 +37,21 @@ func test_every_kind_of_nightmare_dies_with_its_own_sound() -> void:
 		seen.append(data)
 
 
+func test_the_far_places_have_sounds_of_their_own() -> void:
+	var seen: Array[PackedByteArray] = []
+	var far: Array[StringName] = [
+		&"torch", &"wire", &"rush", &"weave", &"tear", &"breath", &"choke"
+	]
+	for sound: StringName in far:
+		assert_bool(NightSounds.NAMES.has(sound)).is_true()
+		var data: PackedByteArray = FarSounds.make(sound).data
+		assert_bool(seen.has(data)).is_false()
+		seen.append(data)
+	# The wire burns four times a second, the Night chokes a few times in a whole game.
+	var wire: float = SfxSynth.loudness(FarSounds.make(&"wire"))
+	assert_float(wire).is_less(SfxSynth.loudness(FarSounds.make(&"choke")))
+
+
 func test_frequent_sounds_are_quieter_than_rare_ones() -> void:
 	var ember: float = SfxSynth.peak(NightSounds.make(&"ember"))
 	var shot: float = SfxSynth.peak(NightSounds.make(&"shot"))

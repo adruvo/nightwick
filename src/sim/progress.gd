@@ -11,6 +11,8 @@ const LAST_NIGHT: String = "last"
 const PLAIN_NIGHT: String = "plain"
 ## A night without a morning, offered in every place that has seen its dawn.
 const DEEP_NIGHT: String = "deep"
+## A deep night that lasts this long lights the deep lamp of its place.
+const DEEP_LAMP_SECONDS: float = 150.0
 ## No night is lost for nothing, what burned does not come back. After a lost last night the
 ## next one meets a horde thinner by THINNED, after any other by CALMED, up to so many times,
 ## and the moth keeps this share of its wounds.
@@ -429,6 +431,9 @@ func build_params(choice: String = "") -> NightParams:
 	if place == Places.BRIDGE:
 		# In the gorge the wind only blows along the bridge.
 		params.wind_angle = 0.0 if params.wind_angle < PI else PI
+	elif place == Places.LIGHTHOUSE:
+		# The glass keeps the wind out.
+		params.wind_power = 0.0
 	NightModifiers.apply(params, choice)
 	return params
 
@@ -467,6 +472,29 @@ func apply_result(result: NightResult) -> PackedStringArray:
 		if result.final_night:
 			place_lost[place] += 1
 	return records
+
+
+## The last hill has seen its dawn: the story is told, the deep nights go on.
+func is_finished() -> bool:
+	return place_dawn[Places.COUNT - 1] == 1
+
+
+func has_deep_lamp(index: int) -> bool:
+	return place_deep[index] >= DEEP_LAMP_SECONDS
+
+
+## Places whose deep lamp burns. All of them are what is left to do after the end.
+func deep_lamps() -> int:
+	var burning: int = 0
+	for index: int in Places.COUNT:
+		burning += 1 if has_deep_lamp(index) else 0
+	return burning
+
+
+## Minutes and seconds as a player reads them.
+static func clock(seconds: float) -> String:
+	var whole: int = int(seconds)
+	return "%d:%02d" % [whole / 60, whole % 60]
 
 
 ## A deep night only counts against other deep nights of the place.

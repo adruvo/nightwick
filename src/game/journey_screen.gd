@@ -114,11 +114,27 @@ func _has_dawn(place: int) -> bool:
 func _state_line(place: int) -> String:
 	var survived: int = progress.place_depth[place]
 	if _has_dawn(place):
-		return tr("MAP_DAWN_DEEP").format({"n": survived})
+		return tr("MAP_DAWN_DEEP").format({"n": survived}) + _deep_line(place)
 	var left: int = Places.NIGHTS_TO_DAWN[place] - survived
 	if left <= 0:
 		return tr("MAP_LAST_OPEN")
 	return tr("MAP_NIGHTS_LEFT").format({"n": left})
+
+
+## After the end of the road every place has one thing left: the lamp of its deep night.
+func _deep_line(place: int) -> String:
+	if not progress.is_finished():
+		return ""
+	if progress.has_deep_lamp(place):
+		return (
+			"\n" + tr("MAP_LAMP_LIT").format({"time": Progress.clock(progress.place_deep[place])})
+		)
+	var told: Dictionary[String, Variant] = {
+		"time": Progress.clock(Progress.DEEP_LAMP_SECONDS),
+		"n": progress.deep_lamps(),
+		"all": Places.COUNT,
+	}
+	return "\n" + tr("MAP_LAMP_WAITS").format(told)
 
 
 func _behind_gate(place: int) -> bool:
@@ -165,7 +181,7 @@ func _add_stop(place: int) -> void:
 func _layout() -> void:
 	if _stops.is_empty() or _road.size.x <= 0.0:
 		return
-	var wide: float = minf(MEDAL, _road.size.x / 4.2)
+	var wide: float = minf(MEDAL, _road.size.x / 5.0)
 	for place: int in _stops.size():
 		_stops[place].size = Vector2(wide, wide)
 		_stops[place].position = Places.MAP_AT[place] * _road.size - _stops[place].size * 0.5
@@ -228,4 +244,6 @@ func _draw_stop(button: Button, place: int) -> void:
 		look = JourneyPainter.Look.DAWN
 	var pen: Pen = Pen.new(button)
 	JourneyPainter.stop(pen, button.size, place, look, place == _chosen, _time)
+	if progress.is_finished():
+		JourneyPainter.deep_lamp(pen, button.size, progress.has_deep_lamp(place), _time)
 	pen.flush()

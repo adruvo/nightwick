@@ -398,3 +398,99 @@ NODE_CINDER,Live Cinders,Živý popol
 NODE_CINDER_DESC,Mortar shells leave the ground burning for three seconds.,Po výbuchu mažiara horí zem ešte tri sekundy.
 NODE_DMG_3,Blue Heat,Modrá páľava
 NODE_DMG_3_DESC,Posts hit 35 percent harder.,Stĺpy udierajú o 35 percent silnejšie.
+NODE_WARM_WIDE,Long Threads,Dlhé nite
+NODE_WARM_WIDE_DESC,Posts keep each other warm from much further away.,Stĺpy sa navzájom zohrievajú z oveľa väčšej diaľky.
+NODE_OIL_3,Deep Reservoir,Hlboká nádrž
+NODE_OIL_3_DESC,The lantern holds far more oil.,Lampáš pojme oveľa viac oleja.
+NODE_TORCH,Torch Post,Fakľový stĺp
+NODE_TORCH_DESC,A new post that does not shoot: it carries a light of its own. Put it at the edge and other posts can stand further out.,"Nový stĺp, ktorý nestrieľa: má vlastné svetlo. Postav ho na okraj a ďalšie stĺpy môžu stáť ešte ďalej."
+NODE_PULSE_HEAL,Deep Breath,Hlboký nádych
+NODE_PULSE_HEAL_DESC,Every backdraft gives the flame one and a half bites back.,Každá tlaková vlna vráti plameňu jeden a pol uhryznutia.
+NODE_WIRE,Ember Wire,Žeravý drôt
+NODE_WIRE_DESC,A new post: a glowing wire runs from it to the closest other post and burns whatever crosses it.,"Nový stĺp: vedie od neho žeravý drôt k najbližšiemu stĺpu a páli všetko, čo ho prekročí."
+NODE_TORCH_WIDE,Tall Flame,Vysoký plameň
+NODE_TORCH_WIDE_DESC,The light of a torch reaches a third further.,Svetlo fakle siaha o tretinu ďalej.
+NODE_OIL_FLOW,Oil Spring,Olejový prameň
+NODE_OIL_FLOW_DESC,Oil comes back half as fast again.,Olej sa dopĺňa o polovicu rýchlejšie.
+NODE_LAST_STAND,Last Stand,Posledný odpor
+NODE_LAST_STAND_DESC,"When the flame is nearly out, every post fires 80 percent faster.","Keď plameň takmer zhasne, všetky stĺpy strieľajú o 80 percent rýchlejšie."
+NODE_BEAM_WIDE,Wide Prism,Široký hranol
+NODE_BEAM_WIDE_DESC,The beam of the prism is almost twice as wide.,Lúč hranola je takmer dvakrát širší.
+NODE_SPARK_FORK,Forked Spark,Rozdvojená iskra
+NODE_SPARK_FORK_DESC,Every spark leaps on to one more nightmare.,Každá iskra preskočí na ďalšiu moru.
+NODE_PULSE_SWEEP,Inward Wind,Vietor dovnútra
+NODE_PULSE_SWEEP_DESC,A backdraft pulls every ember on the ground to the lantern.,Tlaková vlna pritiahne k lampášu všetky uhlíky zo zeme.
+NODE_BELL_CRACK,Cracked Bell,Prasknutý zvon
+NODE_BELL_CRACK_DESC,Slowed nightmares take 40 percent more damage.,Spomalené mory utŕžia o 40 percent viac.
+NODE_FLARE_2,White Flare,Biela žiara
+NODE_FLARE_2_DESC,The flare reaches further and works the posts harder.,Žiara siaha ďalej a viac poháňa stĺpy.
+NODE_WIRE_HOLD,Barbed Wire,Ostnatý drôt
+NODE_WIRE_HOLD_DESC,Whatever crosses a wire is slowed as well.,"Čo prekročí drôt, to sa aj spomalí."
+NODE_GLASS_4,Thick Glass,Hrubé sklo
+NODE_GLASS_4_DESC,The flame survives many more bites.,Plameň prežije oveľa viac uhryznutí.
+NODE_RANGE_2,Far Sight,Ďaleký zrak
+NODE_RANGE_2_DESC,Posts reach 18 percent further.,Stĺpy dosiahnu o 18 percent ďalej.
+NODE_TORCH_BURN,Pitch,Smola
+NODE_TORCH_BURN_DESC,Everything in the light of a torch burns.,Vo svetle fakle všetko horí.
+NODE_STOMP,Heavy Steps,Ťažké kroky
+NODE_STOMP_DESC,Posts that land after a march throw back whatever is close.,"Stĺpy, ktoré dopadnú po presune, odhodia všetko nablízku."
+NODE_EMBER_5,Golden Embers,Zlaté uhlíky
+NODE_EMBER_5_DESC,Embers are worth a third more.,Uhlíky majú o tretinu väčšiu cenu.
+NODE_MORTAR_TWIN,Twin Mortar,Dvojitý mažiar
+NODE_MORTAR_TWIN_DESC,The mortar throws a second shell at what is closest to the flame.,"Mažiar vrhne druhý náboj na to, čo je najbližšie k plameňu."
+NODE_FLAME_5,Beacon,Maják
+NODE_FLAME_5_DESC,The light of the lantern reaches further.,Svetlo lampáša siaha ďalej.
+NODE_WIRE_TWO,Two Ends,Dva konce
+NODE_WIRE_TWO_DESC,A wire post is joined to two neighbours.,Drôtený stĺp sa spojí s dvoma susedmi.
+NODE_RATE_3,Restless Posts,Nepokojné stĺpy
+NODE_RATE_3_DESC,Posts fire 30 percent faster.,Stĺpy strieľajú o 30 percent rýchlejšie.
+NODE_SLOT_6,Seventh Post,Siedmy stĺp
+NODE_SLOT_6_DESC,Room for one more post.,Miesto pre ďalší stĺp.
+NODE_DMG_4,White Heat,Biela páľava
+NODE_DMG_4_DESC,Posts hit 40 percent harder.,Stĺpy udierajú o 40 percent silnejšie.
+ENEMY_SHELL,Shieldback,Štítonoš
+ENEMY_WHISPER,Whisperer,Šepkár
+ENEMY_WEAVER,The Weaver,Tkáčka
+ENEMY_NIGHT,The Night Itself,Sama Noc
+TOWER_TORCH,Torch Post,Fakľový stĺp
+TOWER_TORCH_DESC,It does not shoot. It carries a light of its own in which other posts can stand.,"Nestrieľa. Má vlastné svetlo, v ktorom môžu stáť ďalšie stĺpy."
+TOWER_WIRE,Ember Wire,Žeravý drôt
+TOWER_WIRE_DESC,A glowing wire to the closest other post burns whatever crosses it.,"Žeravý drôt k najbližšiemu stĺpu páli všetko, čo ho prekročí."
+PLACE_LIGHTHOUSE,The Drowned Light,Potopený maják
+PLACE_LIGHTHOUSE_RULE,The old glass gathers the light into one beam that slowly turns after your pointer. Posts need the beam: turn it to the horde and bring them along.,"Staré sklo zbiera svetlo do jedného lúča, ktorý sa pomaly otáča za tvojím ukazovateľom. Stĺpy ho potrebujú: otoč ho k horde a vezmi ich so sebou."
+PLACE_LIGHTHOUSE_DAWN,"The beam grows pale, because there is light everywhere. Far out, one after the other, ships lower their lamps.","Lúč bledne, lebo svetlo je všade. Ďaleko na mori lode jedna po druhej zhasínajú lampy."
+PLACE_WOOD,The Charcoal Wood,Uhliarsky les
+PLACE_WOOD_RULE,"Whatever dies leaves smoke, and smoke eats the light on that side. Step out of your own smoke. A backdraft thins it.","Čo zomrie, nechá po sebe dym a dym na tej strane zožerie svetlo. Vystúp z vlastného dymu. Tlaková vlna ho preriedi."
+PLACE_WOOD_DAWN,The last thread tears and the smoke lifts over the trees. Between the black trunks something green is growing.,Posledná niť sa pretrhne a dym sa zdvihne nad stromy. Medzi čiernymi kmeňmi rastie čosi zelené.
+PLACE_HILL,The Last Hill,Posledný kopec
+PLACE_HILL_RULE,You carry the lantern up the hill and do not stop. A post that stands still is left behind in the dark.,"Nesieš lampáš do kopca a nezastavíš. Stĺp, ktorý stojí, ostane za tebou v tme."
+PLACE_HILL_DAWN,"There is nothing above you any more but the sky, and the sky is light.","Nad tebou už nie je nič, len obloha, a tá je svetlá."
+DAWN_TITLE_5,Low Tide,Odliv
+DAWN_TITLE_6,Clear Air,Čistý vzduch
+DAWN_TITLE_7,Morning,Ráno
+TUTORIAL_LIGHTHOUSE,The beam turns after your pointer. Point at the horde and march the posts into it,Lúč sa otáča za ukazovateľom. Ukáž na hordu a presuň stĺpy do lúča
+TUTORIAL_WOOD,Smoke of the dead eats the light here. Walk the posts to clear air,Dym z mŕtvych tu žerie svetlo. Presuň stĺpy na čistý vzduch
+TUTORIAL_HILL,The lantern walks on. Bring the posts along before they are left in the dark,"Lampáš kráča ďalej. Ber stĺpy so sebou, kým neostanú v tme"
+TUTORIAL_LEFT,This post is left behind. Drag it back to the light,Tento stĺp ostal vzadu. Potiahni ho späť do svetla
+TUTORIAL_WEAVER,It comes down when its threads are torn. Wait until it ties the posts,"Spadne, keď sa potrhajú jej nite. Počkaj, kým priviaže stĺpy"
+TUTORIAL_WEAVER_TIED,"It climbs along its threads! Move every tied post and they tear, {key} moves all","Lezie po nitiach! Pohni každým priviazaným stĺpom a nite sa potrhajú, {key} pohne všetkými"
+TUTORIAL_WEAVER_TIED_TOUCH,It climbs along its threads! Move every tied post and they tear,Lezie po nitiach! Pohni každým priviazaným stĺpom a nite sa potrhajú
+TUTORIAL_BOSS_BARE,Now it can be hit! Bring the posts to it with {key},Teraz sa dá zasiahnuť! Presuň k nej stĺpy cez {key}
+TUTORIAL_BOSS_BARE_TOUCH,Now it can be hit! Bring the posts to it,Teraz sa dá zasiahnuť! Presuň k nej stĺpy
+TUTORIAL_NIGHT,It will breathe your light in. Keep the backdraft for that,Nadýchne sa tvojho svetla. Tlakovú vlnu si nechaj na to
+TUTORIAL_NIGHT_WAIT,It breathes in. Not yet: wait until the ring is closed,"Nadychuje sa. Ešte nie: počkaj, kým sa kruh uzavrie"
+TUTORIAL_NIGHT_NOW,Now! Press {key}: the backdraft makes it choke on your light,Teraz! Stlač {key}: tlaková vlna ju zadusí tvojím svetlom
+TUTORIAL_NIGHT_NOW_TOUCH,Now! Tap the ring button: the backdraft makes it choke on your light,Teraz! Ťukni na tlačidlo s kruhmi: tlaková vlna ju zadusí tvojím svetlom
+TUTORIAL_WHISPER,"Whisperers gather in the dark. When six of them wait, they all run in. Flare at them first","V tme sa zbierajú šepkári. Keď ich čaká šesť, vbehnú všetci naraz. Zasvieť na nich skôr"
+NIGHT_WEAVER_FELL,The threads are torn!,Nite sa potrhali!
+NIGHT_NIGHT_CHOKED,It chokes on your light!,Dusí sa tvojím svetlom!
+NIGHT_RUSH,The whisperers run!,Šepkári vybehli!
+CLOSING_LIGHT,Behind you the whole road is awake. Nobody needs the lantern now.,Za tebou sa prebudila celá cesta. Lampáš už nikto nepotrebuje.
+CLOSING_PUT_OUT,Put the flame out,Zhasni plameň
+CLOSING_REST,"Rest now, little flame.","Odpočívaj, plamienok."
+CLOSING_TITLE,The End of the Road,Koniec cesty
+CLOSING_THANKS,Thank you for carrying it all the way here.,Ďakujeme za každý krok až sem.
+CLOSING_DEEP,"But evening comes again. Every place has a deep night, and a lamp that lights up for whoever holds it for {time}. Burning: {n} of {all}.","Lenže príde ďalší večer. Každé miesto má hlbokú noc a lampu, ktorá sa rozsvieti, keď ju vydržíš {time}. Svietia: {n} z {all}."
+CLOSING_GO_ON,To the deep nights,Do hlbokých nocí
+MAP_LAMP_LIT,Its deep lamp burns. Longest night: {time}.,Jeho hlboká lampa svieti. Najdlhšia noc: {time}.
+MAP_LAMP_WAITS,Hold its deep night for {time} and its lamp lights up. Burning: {n} of {all}.,Vydrž tu hlbokú noc {time} a rozsvieti sa jej lampa. Svietia: {n} z {all}.

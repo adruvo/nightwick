@@ -15,6 +15,18 @@ const NAMES: Array[StringName] = [
 	&"kill_snuffer",
 	&"kill_gleaner",
 	&"kill_stag",
+	&"kill_shell",
+	&"kill_whisper",
+	&"kill_weaver",
+	&"kill_night",
+	&"torch",
+	&"wire",
+	&"rush",
+	&"weave",
+	&"tear",
+	&"breath",
+	&"choke",
+	&"rest",
 	&"moth",
 	&"march",
 	&"kindle",
@@ -47,6 +59,10 @@ const KILLS: Array[StringName] = [
 	&"kill_snuffer",
 	&"kill_gleaner",
 	&"kill_stag",
+	&"kill_shell",
+	&"kill_whisper",
+	&"kill_weaver",
+	&"kill_night",
 ]
 const LOOP_SECONDS: float = 8.0
 
@@ -351,7 +367,7 @@ static func make(sound: StringName) -> AudioStreamWAV:
 			return SfxSynth.chord([330.0, 262.0, 196.0, 147.0], 1.5, 0.55, 0.16)
 		&"dawn":
 			return SfxSynth.chord([196.0, 294.0, 392.0, 494.0, 587.0, 784.0], 4.0, 0.7, 0.35)
-	return SfxSynth.click()
+	return FarSounds.make(sound)
 
 
 ## The three loops of a night, in NightMix.Layer order. Built once.

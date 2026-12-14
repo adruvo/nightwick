@@ -6,10 +6,24 @@ enum Look { OPEN, DAWN, FOG }
 
 const FOG: Color = Color("1d1930")
 const SKY_LOW: Array[Color] = [
-	Color("4a3768"), Color("1d575c"), Color("4a577f"), Color("7c4338"), Color("2d5d85")
+	Color("4a3768"),
+	Color("1d575c"),
+	Color("4a577f"),
+	Color("7c4338"),
+	Color("2d5d85"),
+	Color("2a6a7c"),
+	Color("6a4a44"),
+	Color("5a53a0")
 ]
 const SKY_HIGH: Array[Color] = [
-	Color("100c1f"), Color("07161b"), Color("0c1020"), Color("170c14"), Color("060d1a")
+	Color("100c1f"),
+	Color("07161b"),
+	Color("0c1020"),
+	Color("170c14"),
+	Color("060d1a"),
+	Color("05131b"),
+	Color("140c10"),
+	Color("0b0c22")
 ]
 const ROAD_STEPS: int = 72
 
@@ -81,6 +95,12 @@ static func stop(ci: Pen, area: Vector2, place: int, look: Look, chosen: bool, t
 			_mill(ci, middle, radius, tone.darkened(0.2), time)
 		Places.ICE:
 			_ice(ci, middle, radius, tone, low.lerp(Color.WHITE, 0.35), time)
+		Places.LIGHTHOUSE:
+			_lighthouse(ci, middle, radius, tone, low.lerp(Color.WHITE, 0.25), time)
+		Places.WOOD:
+			_wood(ci, middle, radius, tone, low.lerp(Color.WHITE, 0.3), time)
+		Places.HILL:
+			_last_hill(ci, middle, radius, tone, low.lerp(Color.WHITE, 0.5))
 	if look == Look.DAWN:
 		NightPainter.icon(ci, "dawn", middle + Vector2(0.0, -46.0 * s), 64.0 * s, Color("fff3cf"))
 	elif look == Look.OPEN:
@@ -96,6 +116,16 @@ static func stop(ci: Pen, area: Vector2, place: int, look: Look, chosen: bool, t
 			var from: float = time * 0.5 + TAU * float(part) / 4.0
 			ci.draw_arc(middle, radius + 11.0, from, from + 1.1, 18, Color.WHITE, 4.0, true)
 	ci.draw_arc(middle, radius + 2.0, 0.0, TAU, 72, ring, 6.0, true)
+
+
+## The lamp of the deep night at the foot of a window, see Progress.has_deep_lamp.
+static func deep_lamp(ci: Pen, area: Vector2, lit: bool, time: float) -> void:
+	var at: Vector2 = Vector2(area.x * 0.5, area.y - 20.0)
+	ci.draw_circle(at, 23.0, Palette.BACKGROUND_DEEP, true, -1.0, true)
+	ci.draw_arc(at, 22.0, 0.0, TAU, 32, Palette.ACCENT if lit else Palette.OUTLINE, 3.5, true)
+	if lit:
+		NightPainter.glow(ci, at, 46.0 + 3.0 * sin(time * 5.0), Color(Palette.EMBER, 0.6))
+	NightPainter.icon(ci, "deep", at, 28.0, Palette.ACCENT_BRIGHT if lit else Palette.TEXT_DIM)
 
 
 static func _stones(ci: Pen, middle: Vector2, radius: float, tone: Color) -> void:
@@ -218,6 +248,106 @@ static func _ice(
 			var wide: float = 14.0 - 3.0 * float(twig)
 			ci.draw_line(at, at + Vector2(-wide, 6.0) * s, tone.darkened(0.4), 2.4 * s, true)
 			ci.draw_line(at, at + Vector2(wide, 6.0) * s, tone.darkened(0.4), 2.4 * s, true)
+
+
+## A broken tower in the sea, its light still sweeps.
+static func _lighthouse(
+	ci: Pen, middle: Vector2, radius: float, tone: Color, water: Color, time: float
+) -> void:
+	var s: float = radius / 110.0
+	var lamp: Vector2 = middle + Vector2(-38.0, -40.0) * s
+	var sweep: float = 0.16 * sin(time * 0.6)
+	var beam: PackedVector2Array = PackedVector2Array(
+		[
+			lamp,
+			lamp + Vector2(112.0, -22.0).rotated(sweep) * s,
+			lamp + Vector2(114.0, 30.0).rotated(sweep) * s,
+		]
+	)
+	ci.draw_colored_polygon(beam, Color(1.0, 0.86, 0.55, 0.24))
+	_hill(ci, middle, radius, 0.3, 0.0, tone.lerp(water, 0.2))
+	for row: int in 4:
+		var half: float = (74.0 - 12.0 * float(row)) * s
+		var from: Vector2 = (
+			middle
+			+ Vector2(-half + sin(time + float(row)) * 5.0 * s, (42.0 + 12.0 * float(row)) * s)
+		)
+		ci.draw_line(from, from + Vector2(half * 2.0, 0.0), Color(water, 0.4), 3.0 * s, true)
+	var foot: Vector2 = middle + Vector2(-38.0, 42.0) * s
+	var tower: PackedVector2Array = PackedVector2Array(
+		[
+			foot + Vector2(-20.0, 0.0) * s,
+			foot + Vector2(-11.0, -72.0) * s,
+			foot + Vector2(11.0, -72.0) * s,
+			foot + Vector2(20.0, 0.0) * s,
+		]
+	)
+	ci.draw_colored_polygon(tower, tone.darkened(0.3))
+	for band: float in [-20.0, -46.0]:
+		ci.draw_line(
+			foot + Vector2(-16.0 - band * 0.1, band) * s,
+			foot + Vector2(16.0 + band * 0.1, band) * s,
+			tone.lerp(water, 0.35),
+			8.0 * s
+		)
+	ci.draw_line(lamp + Vector2(-15.0, 10.0) * s, lamp + Vector2(15.0, 10.0) * s, tone, 4.0 * s)
+	ci.draw_circle(lamp, 6.0 * s, Color(1.0, 0.9, 0.65))
+	ci.draw_line(
+		lamp + Vector2(-9.0, -9.0) * s, lamp + Vector2(5.0, -15.0) * s, tone, 4.0 * s, true
+	)
+
+
+## Black trunks and a kiln that smokes.
+static func _wood(
+	ci: Pen, middle: Vector2, radius: float, tone: Color, haze: Color, time: float
+) -> void:
+	var s: float = radius / 110.0
+	for puff: int in 7:
+		var part: float = fposmod(time * 0.05 + float(puff) / 7.0, 1.0)
+		var at: Vector2 = middle + Vector2(46.0 + 18.0 * sin(part * 5.0), 26.0 - 100.0 * part) * s
+		NightPainter.glow(ci, at, (16.0 + 26.0 * part) * s, Color(haze, 0.4 * (1.0 - part)))
+	_hill(ci, middle, radius, 0.3, 0.06, tone)
+	for tree: int in 7:
+		var x: float = [-82.0, -60.0, -38.0, -14.0, 18.0, 70.0, 86.0][tree]
+		var tall: float = [52.0, 84.0, 64.0, 92.0, 70.0, 78.0, 46.0][tree]
+		var foot: Vector2 = middle + Vector2(x, 34.0) * s
+		ci.draw_line(foot, foot + Vector2(2.0, -tall) * s, tone.darkened(0.45), 5.0 * s, true)
+		for twig: int in 3:
+			var at: Vector2 = foot + Vector2(1.0, -tall * (0.45 + 0.17 * float(twig))) * s
+			var side: float = 1.0 if (tree + twig) % 2 == 0 else -1.0
+			ci.draw_line(
+				at, at + Vector2(11.0 * side, -10.0) * s, tone.darkened(0.45), 2.4 * s, true
+			)
+	var kiln: PackedVector2Array = PackedVector2Array()
+	for step: int in 13:
+		var turn: float = PI + PI * float(step) / 12.0
+		kiln.append(middle + Vector2(44.0 + 25.0 * cos(turn), 42.0 + 25.0 * sin(turn)) * s)
+	ci.draw_colored_polygon(kiln, tone.darkened(0.3))
+	for spark: int in 3:
+		ci.draw_circle(
+			middle + Vector2(34.0 + 10.0 * float(spark), 36.0) * s,
+			2.4 * s,
+			Color(Palette.EMBER, 0.9)
+		)
+
+
+## The road winds up a round hill, above it there is nothing but the sky.
+static func _last_hill(ci: Pen, middle: Vector2, radius: float, tone: Color, bright: Color) -> void:
+	var s: float = radius / 110.0
+	for star: int in 14:
+		var at: Vector2 = Vector2.RIGHT.rotated(PI + PI * fposmod(float(star) * 0.382, 1.0))
+		ci.draw_circle(
+			middle + at * (48.0 + 44.0 * fposmod(float(star) * 0.618, 1.0)) * s, 1.4 * s, bright
+		)
+	_hill(ci, middle, radius, 0.5, 0.62, tone)
+	var road: PackedVector2Array = PackedVector2Array()
+	for step: int in 15:
+		var part: float = float(step) / 14.0
+		road.append(middle + Vector2(sin(part * 7.0) * 46.0 * (1.0 - part), 92.0 - 76.0 * part) * s)
+	for step: int in 14:
+		ci.draw_line(
+			road[step], road[step + 1], tone.lerp(bright, 0.45), (9.0 - 0.5 * float(step)) * s, true
+		)
 
 
 ## A circle that fades from one colour at the top to another at the bottom.

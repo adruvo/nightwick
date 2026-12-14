@@ -1,7 +1,8 @@
 // What the ground of each place is made of, without any light on it. Shared by the full
 // ground shader and by the one that bakes it into a texture for phones.
 
-// 0 the ring of stones, 1 the fen, 2 the bridge, 3 the mill, 4 the ice.
+// 0 the ring of stones, 1 the fen, 2 the bridge, 3 the mill, 4 the ice, 5 the drowned light,
+// 6 the charcoal wood, 7 the last hill.
 uniform int place = 0;
 // Pools of the fen: x, y, radius in world units.
 uniform vec3 pools[3];
@@ -208,6 +209,149 @@ vec4 ice_ground(vec2 world) {
 	return vec4(mix(ice, powder, snow), mix(0.74, 1.0, snow));
 }
 
+// A rock in the sea with the stump of a lighthouse on it: wet slabs, weed, pools of the tide.
+vec4 lighthouse_ground(vec2 world) {
+	float dist = length(world);
+	float grain = value_fbm(world / 8.0);
+	float wide = value_fbm(world / 74.0 + 19.0);
+	// Rock in long tilted layers.
+	float layer = (world.x * 0.42 + world.y * 0.9 + (wide - 0.5) * 70.0) / 26.0;
+	float step_edge = smoothstep(0.8, 1.0, fract(layer));
+	float tone = hash21(vec2(floor(layer), 2.0));
+	vec3 rock = mix(vec3(0.24, 0.27, 0.3), vec3(0.47, 0.48, 0.46), tone * 0.6 + grain * 0.4);
+	rock *= 1.0 - 0.55 * step_edge;
+	float weed = smoothstep(0.5, 0.64, value_fbm(world / 31.0 + 41.0)) * (0.5 + 0.5 * grain);
+	float blade = value_noise(vec2(world.x / 9.0 + world.y / 14.0, world.y / 2.2));
+	rock = mix(rock, mix(vec3(0.12, 0.17, 0.1), vec3(0.36, 0.36, 0.14), blade), weed * 0.8);
+	// Barnacles in white crusts.
+	vec2 shell = cobbles(world / 7.0);
+	float crust = smoothstep(0.56, 0.7, value_fbm(world / 25.0 + 3.0)) * smoothstep(0.3, 0.5, shell.x);
+	rock = mix(rock, vec3(0.72, 0.7, 0.62), crust * 0.55);
+	// The tide stands in the hollows, and beyond the rock there is only the sea.
+	float hollow = smoothstep(0.585, 0.6, value_fbm(world / 58.0 + 8.0)) * smoothstep(96.0, 130.0, dist);
+	float shore = 455.0 + 90.0 * (value_fbm(world / 90.0 + 60.0) - 0.5) + 40.0 * abs(world.x) / 500.0;
+	float sea = smoothstep(shore - 3.0, shore + 3.0, length(world * vec2(0.72, 1.18)));
+	float foam = exp(-pow((length(world * vec2(0.72, 1.18)) - shore + 6.0) / 8.0, 2.0)) * (0.4 + grain);
+	float water = max(hollow, sea);
+	vec3 deep = mix(vec3(0.03, 0.09, 0.13), vec3(0.07, 0.17, 0.22), wide);
+	vec3 color = mix(rock, deep, water);
+	color += vec3(0.5, 0.58, 0.6) * foam * 0.7;
+	// The floor of the old tower: rings of cut stone, its wall broken down to the first course.
+	float ring = dist / 19.0;
+	float at = atan(world.y, world.x) / 6.2831853 * (5.0 * floor(ring) + 4.0) + floor(ring) * 0.41;
+	float joint = max(smoothstep(0.4, 0.5, abs(fract(ring) - 0.5)), smoothstep(0.45, 0.5, abs(fract(at) - 0.5)));
+	vec3 cut = mix(vec3(0.5, 0.49, 0.46), vec3(0.68, 0.64, 0.57), hash21(vec2(floor(at), floor(ring))));
+	cut *= (0.66 + 0.5 * grain) * mix(1.0, 0.34, joint);
+	float tower = 1.0 - smoothstep(93.0, 95.0, dist);
+	float course = smoothstep(78.0, 79.5, dist) * tower;
+	float stone_at = atan(world.y, world.x) * 5.4;
+	float kept = step(0.3, hash21(vec2(floor(stone_at), 4.0)));
+	cut = mix(cut, vec3(0.78, 0.73, 0.65) * (0.7 + 0.4 * grain) * (1.0 - 0.6 * smoothstep(0.42, 0.5, abs(fract(stone_at) - 0.5))), course * kept);
+	color = mix(color, cut, tower);
+	return vec4(color, 1.0 - 0.5 * water * (1.0 - tower));
+}
+
+// The floor of a burned wood: ash, black twigs, stumps and the round hearths of the burners.
+vec4 wood_ground(vec2 world) {
+	float grain = value_fbm(world / 7.0);
+	float wide = value_fbm(world / 66.0 + 27.0);
+	vec3 ash = mix(vec3(0.2, 0.18, 0.18), vec3(0.45, 0.42, 0.4), grain * 0.7 + wide * 0.3);
+	vec3 soil = mix(vec3(0.13, 0.1, 0.08), vec3(0.3, 0.21, 0.14), grain);
+	vec3 color = mix(ash, soil, smoothstep(0.42, 0.62, wide));
+	// Needles and twigs in two directions.
+	float twig = value_noise(vec2((world.x + world.y * 0.4) / 17.0, (world.y - world.x * 0.4) / 1.9));
+	float other = value_noise(vec2((world.x - world.y * 0.9) / 15.0, (world.y + world.x * 0.9) / 2.1) + 50.0);
+	color = mix(color, vec3(0.07, 0.055, 0.055), smoothstep(0.7, 0.82, max(twig, other)) * 0.8);
+	// Roots that run out from the stumps.
+	vec2 cell = floor(world / 128.0);
+	vec2 spot = (cell + 0.28 + 0.44 * vec2(hash21(cell + 1.0), hash21(cell + 6.0))) * 128.0;
+	vec2 off = world - spot;
+	float away = length(off * vec2(1.0, 1.25));
+	float size = 15.0 + 10.0 * hash21(cell + 2.0);
+	float turn = atan(off.y, off.x);
+	float there = step(0.4, hash21(cell + 12.0)) * step(140.0, length(spot));
+	float arms = pow(abs(sin(turn * 2.5 + hash21(cell) * 6.0 + away / 60.0)), 18.0);
+	float root = arms * smoothstep(size * 2.9, size, away) * there;
+	color = mix(color, vec3(0.12, 0.09, 0.08), root * 0.85);
+	float stump = (1.0 - smoothstep(size - 1.5, size + 1.0, away + 2.5 * sin(turn * 7.0))) * there;
+	float rings = 0.5 + 0.5 * sin(away * 1.7 + grain * 4.0);
+	vec3 cut = mix(vec3(0.3, 0.2, 0.13), vec3(0.62, 0.45, 0.28), rings) * (0.7 + 0.4 * grain);
+	cut = mix(cut, vec3(0.1, 0.075, 0.07), smoothstep(size - 6.0, size - 2.0, away));
+	color = mix(color, cut, stump);
+	// The hearth under the lantern: a round of charred logs laid side by side.
+	float dist = length(world);
+	float log_row = world.y / 10.0 + 0.4 * value_noise(vec2(world.x / 40.0, floor(world.y / 10.0)));
+	float gap = smoothstep(0.34, 0.5, abs(fract(log_row) - 0.5));
+	float bark = value_noise(vec2(world.x / 11.0, log_row * 4.0));
+	vec3 logs = mix(vec3(0.16, 0.12, 0.11), vec3(0.4, 0.3, 0.23), bark) * mix(1.0, 0.25, gap);
+	float hearth = 1.0 - smoothstep(72.0, 77.0, dist + (grain - 0.5) * 9.0);
+	color = mix(color, logs, hearth);
+	float ring = exp(-pow((dist - 83.0 + (grain - 0.5) * 10.0) / 6.0, 2.0));
+	color = mix(color, vec3(0.55, 0.5, 0.47), ring * 0.55);
+	return vec4(color, 1.0);
+}
+
+// Grass of the last hill, with the road in the middle. It repeats every HILL_LONG along x, so
+// the phone version can let it run under the lantern for ever.
+const float HILL_LONG = 1200.0;
+
+float round_noise(vec2 p, float cells) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	float x0 = mod(i.x, cells);
+	float x1 = mod(i.x + 1.0, cells);
+	float low = mix(hash21(vec2(x0, i.y)), hash21(vec2(x1, i.y)), f.x);
+	float high = mix(hash21(vec2(x0, i.y + 1.0)), hash21(vec2(x1, i.y + 1.0)), f.x);
+	return mix(low, high, f.y);
+}
+
+float round_fbm(vec2 at, float size) {
+	float cells = floor(HILL_LONG / size + 0.5);
+	vec2 p = at * cells / HILL_LONG;
+	float v = 0.0;
+	float a = 0.5;
+	for (int i = 0; i < 4; i++) {
+		v += a * round_noise(p, cells);
+		p = p * 2.0 + vec2(0.0, 9.0);
+		cells *= 2.0;
+		a *= 0.5;
+	}
+	return v;
+}
+
+vec4 hill_ground(vec2 world) {
+	float grain = round_fbm(world, 10.0);
+	float wide = round_fbm(world + vec2(0.0, 300.0), 80.0);
+	float blade = round_noise(vec2(world.x / 2.4, world.y / 9.0 + wide * 8.0), 500.0);
+	vec3 grass = mix(vec3(0.15, 0.19, 0.15), vec3(0.47, 0.46, 0.27), blade * 0.6 + grain * 0.4);
+	grass = mix(grass, vec3(0.5, 0.42, 0.3) * (0.6 + 0.5 * grain), smoothstep(0.5, 0.66, wide) * 0.7);
+	// White heads of the cotton grass.
+	vec2 cell = floor(world / 24.0);
+	vec2 id = vec2(mod(cell.x, 50.0), cell.y);
+	vec2 tuft = fract(world / 24.0) - 0.3 - 0.4 * vec2(hash21(id), hash21(id + 3.0));
+	float head = (1.0 - smoothstep(0.03, 0.12, length(tuft))) * step(0.8, hash21(id + 5.0));
+	grass = mix(grass, vec3(0.86, 0.85, 0.8), head * 0.8);
+	// The road: two worn tracks of stone, all the way up.
+	float bend = 16.0 * sin(world.x / HILL_LONG * 6.2831853) + 7.0 * sin(world.x / HILL_LONG * 18.849556);
+	float across = world.y - bend;
+	float road = 1.0 - smoothstep(38.0, 50.0, abs(across) + (grain - 0.5) * 22.0);
+	vec2 slab = vec2(world.x / 24.0, across / 17.0);
+	float row = floor(slab.y);
+	slab.x += 0.5 * mod(row, 2.0);
+	vec2 edge = abs(fract(slab) - 0.5);
+	float joint = max(smoothstep(0.4, 0.5, edge.x), smoothstep(0.36, 0.5, edge.y));
+	float tone = hash21(vec2(mod(floor(slab.x), 50.0), row));
+	vec3 stone = mix(vec3(0.36, 0.33, 0.33), vec3(0.64, 0.57, 0.5), tone) * (0.66 + 0.5 * grain);
+	stone *= mix(1.0, 0.3, joint);
+	float lost = step(0.82, hash21(vec2(mod(floor(slab.x), 50.0), row + 9.0)));
+	stone = mix(stone, vec3(0.3, 0.24, 0.18) * (0.6 + 0.6 * grain), lost * 0.8);
+	vec3 color = mix(grass, stone, road);
+	float verge = exp(-pow((abs(across) - 50.0) / 9.0, 2.0));
+	color = mix(color, vec3(0.22, 0.18, 0.13), verge * 0.5);
+	return vec4(color, 1.0);
+}
+
 // rgb = colour in white light, a = 1 firm ground, 0.5 water, 0 the open gorge.
 vec4 surface(vec2 world) {
 	if (place == 1) {
@@ -221,6 +365,15 @@ vec4 surface(vec2 world) {
 	}
 	if (place == 4) {
 		return ice_ground(world);
+	}
+	if (place == 5) {
+		return lighthouse_ground(world);
+	}
+	if (place == 6) {
+		return wood_ground(world);
+	}
+	if (place == 7) {
+		return hill_ground(world);
 	}
 	return stones_ground(world);
 }

@@ -10,6 +10,8 @@ const STYLES: Array[BotPlayer.Style] = [
 
 ## Oath of the tree everybody plays with, "" for the cheapest.
 var oath: String = ""
+## A saved progress to start from instead of an empty one.
+var from_dict: Dictionary = {}
 ## Per place: nights played.
 var nights: PackedInt32Array = PackedInt32Array()
 ## Per place and style, see slot(): nights won, share of the night held, orders given.
@@ -33,8 +35,9 @@ static func slot(place: int, style: BotPlayer.Style) -> int:
 ## Follows one campaign, every night from a place on is played by all three. The campaign itself
 ## goes on with the posts that march. max_nights counts per place.
 func play(run_seed: int, max_nights: int, from: int = 0, to: int = Places.COUNT) -> void:
-	var progress: Progress = Progress.new()
-	progress.run_seed = run_seed
+	var progress: Progress = Progress.from_dict(from_dict)
+	if from_dict.is_empty():
+		progress.run_seed = run_seed
 	var shopper: BotPlayer = BotPlayer.new()
 	shopper.oath = oath
 	var here: int = 0

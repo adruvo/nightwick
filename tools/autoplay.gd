@@ -6,6 +6,7 @@ extends "res://tools/autoplay_hands.gd"
 ##
 ## Run: tools\autoplay.cmd            (or: godot --path . -- --autoplay=smoke)
 ##      tools\autoplay.cmd places     every place, its trick, its last night and dawn
+##      tools\autoplay.cmd late       the same from the lighthouse to the end of the road
 ##      tools\autoplay.cmd first      a new player from an empty save to the second place
 ##      tools\autoplay.cmd crowd      the thickest moment of every place, always the same one
 ##      tools\autoplay.cmd flash      measures flashes with the no flash setting off and on
@@ -22,6 +23,9 @@ func _play(scenario: String) -> void:
 		"places":
 			var places: PlacesWalk = PlacesWalk.new(self)
 			await places.play()
+		"late":
+			var late: PlacesWalk = PlacesWalk.new(self, Places.LIGHTHOUSE)
+			await late.play()
 		"first":
 			var first: FirstWalk = FirstWalk.new(self)
 			await first.play()

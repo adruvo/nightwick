@@ -123,7 +123,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		cycle_tower(-1)
 	elif event is InputEventKey:
 		var key: InputEventKey = event
-		if key.pressed and key.keycode >= KEY_1 and key.keycode <= KEY_6:
+		if key.pressed and key.keycode >= KEY_1 and key.keycode <= KEY_8:
 			var type: int = _hud.tray_type(key.keycode - KEY_1)
 			if type >= 0:
 				select_tower(type)
@@ -279,7 +279,7 @@ func toggle_speed() -> void:
 func open_tree() -> void:
 	_leave_night()
 	state = State.TREE
-	_view.anchor = TreeScreen.lantern_anchor(_view.size)
+	_view.anchor = TreeScreen.lantern_anchor(_view.size, progress)
 	var tree: TreeScreen = TreeScreen.new()
 	tree.progress = progress
 	tree.full_game = Platform.entitlements.is_full_game()
@@ -505,6 +505,9 @@ func _show_outcome() -> void:
 	_hide_hud()
 	if _last_result.final_night and _last_result.survived:
 		state = State.END
+		if progress.place == Places.COUNT - 1:
+			_close_the_road()
+			return
 		var screen: EndScreen = EndScreen.new()
 		screen.progress = progress
 		create_tween().tween_property(_view, "anchor:x", EndScreen.VIEW_X, 0.9).set_trans(
@@ -529,6 +532,16 @@ func _show_outcome() -> void:
 	summary.embers_to_next = progress.embers_to_next(Platform.entitlements.is_full_game())
 	summary.continued.connect(open_tree)
 	_set_overlay(summary)
+
+
+## The dawn on the last hill has a scene of its own.
+func _close_the_road() -> void:
+	var closing: ClosingScene = ClosingScene.new()
+	closing.progress = progress
+	closing.view = _view
+	closing.continued.connect(open_map)
+	closing.menu_requested.connect(_on_menu_requested)
+	_set_overlay(closing)
 
 
 func _set_overlay(screen: Control) -> void:

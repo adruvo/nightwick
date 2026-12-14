@@ -156,7 +156,7 @@ func refresh(sim: NightSim, selected_type: int) -> void:
 			Juice.punch(_embers_label, 0.16, 0.14)
 	if _endless and int(sim.time) != _shown_second:
 		_shown_second = int(sim.time)
-		var held: String = "%d:%02d" % [_shown_second / 60, _shown_second % 60]
+		var held: String = Progress.clock(_shown_second)
 		_twist.text = tr("NIGHT_DEEP_TIME").format({"time": held, "n": sim.params.depth})
 	if sim.kills != _shown_kills:
 		_shown_kills = sim.kills

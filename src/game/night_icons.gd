@@ -86,11 +86,31 @@ static func draw(ci: Pen, name: String, at: Vector2, s: float, color: Color) -> 
 			)
 			for star: Vector2 in [Vector2(14.0, -10.0), Vector2(17.0, 3.0), Vector2(11.0, 12.0)]:
 				ci.draw_circle(at + star * s, 1.9 * s, color)
+		"torch":
+			# A basket of fire on a pole.
+			ci.draw_line(at + Vector2(0.0, 17.0) * s, at + Vector2(0.0, 1.0) * s, color, 4.0 * s)
+			ci.draw_line(at + Vector2(-9.0, -3.0) * s, at + Vector2(-4.0, 3.0) * s, color, 3.0 * s)
+			ci.draw_line(at + Vector2(9.0, -3.0) * s, at + Vector2(4.0, 3.0) * s, color, 3.0 * s)
+			ci.draw_line(at + Vector2(-5.0, 3.0) * s, at + Vector2(5.0, 3.0) * s, color, 3.0 * s)
+			NightPainter.flat_flame(ci, at + Vector2(0.0, -1.0) * s, 17.0 * s, color)
+		"wire":
+			# Two posts and the wire that hangs between them.
+			for side: float in [-1.0, 1.0]:
+				var head: Vector2 = at + Vector2(14.0 * side, -8.0) * s
+				ci.draw_line(head + Vector2(0.0, 21.0) * s, head, color, 4.0 * s)
+				ci.draw_circle(head, 4.0 * s, color)
+			for row: int in 2:
+				var wire: PackedVector2Array = PackedVector2Array()
+				for step: int in 9:
+					var part: float = float(step) / 4.0 - 1.0
+					var sag: float = 5.0 * (1.0 - part * part)
+					wire.append(at + Vector2(14.0 * part, -6.0 + 9.0 * float(row) + sag) * s)
+				ci.draw_polyline(wire, color, 2.4 * s, true)
 		_:
 			ci.draw_circle(at, 8.0 * s, color)
 
 
-## The Burning Glass and the Storm Horn. colors: iron, trim and the hot part.
+## The posts after the mortar. colors: iron, trim and the hot part.
 static func late_tower(
 	ci: Pen, type: int, at: Vector2, s: float, aim: Vector2, colors: Array[Color], kick: float
 ) -> void:
@@ -103,6 +123,12 @@ static func late_tower(
 		ci.draw_circle(eye, 8.4 * s, colors[2].darkened(0.35))
 		ci.draw_circle(eye, (4.6 + 3.0 * kick) * s, colors[2].lightened(0.35 + 0.4 * kick))
 		ci.draw_arc(eye, 6.6 * s, 3.5, 4.9, 8, Color(1.0, 1.0, 1.0, 0.7), 1.6 * s, true)
+		return
+	if type == TowerTypes.TORCH:
+		_torch(ci, at, s, colors)
+		return
+	if type == TowerTypes.WIRE:
+		_wire(ci, at, s, colors, kick)
 		return
 	ci.draw_circle(at + Vector2(0.0, 5.0) * s, 8.0 * s, colors[0])
 	ci.draw_line(at + Vector2(0.0, 5.0) * s, at + Vector2(0.0, -6.0) * s, colors[1], 4.0 * s)
@@ -121,3 +147,45 @@ static func late_tower(
 	ci.draw_colored_polygon(bell, colors[2].darkened(0.22))
 	ci.draw_line(bell[2], bell[3], colors[2].lightened(0.3), 3.4 * s, true)
 	ci.draw_line(bell[1], bell[4], colors[1], 2.4 * s, true)
+
+
+## A basket of iron straps on three legs with pitch burning in it.
+static func _torch(ci: Pen, at: Vector2, s: float, colors: Array[Color]) -> void:
+	for foot: Vector2 in [Vector2(-8.0, 9.0), Vector2(8.0, 9.0), Vector2(0.0, 11.0)]:
+		ci.draw_line(at + foot * s, at + Vector2(0.0, -5.0) * s, colors[0], 3.0 * s, true)
+	var rim: Vector2 = at + Vector2(0.0, -10.0) * s
+	if colors[2] == Palette.ACCENT:
+		NightPainter.flat_flame(ci, rim + Vector2(0.0, 2.0) * s, 25.0 * s, NightPainter.FLAME_OUTER)
+		NightPainter.flat_flame(ci, rim + Vector2(0.0, 1.0) * s, 14.0 * s, NightPainter.FLAME_INNER)
+	for strap: float in [-9.0, -3.0, 3.0, 9.0]:
+		ci.draw_line(
+			rim + Vector2(strap, -2.0) * s,
+			at + Vector2(strap * 0.35, -3.0) * s,
+			colors[1],
+			2.2 * s,
+			true
+		)
+	ci.draw_line(rim + Vector2(-9.5, -2.0) * s, rim + Vector2(9.5, -2.0) * s, colors[1], 2.6 * s)
+
+
+## A squat reel with a coil that glows.
+static func _wire(ci: Pen, at: Vector2, s: float, colors: Array[Color], kick: float) -> void:
+	ci.draw_circle(at + Vector2(0.0, 6.0) * s, 8.0 * s, colors[0])
+	ci.draw_line(at + Vector2(0.0, 7.0) * s, at + Vector2(0.0, -15.0) * s, colors[1], 4.4 * s)
+	for turn: int in 3:
+		var y: float = -11.0 + 5.0 * float(turn)
+		ci.draw_line(
+			at + Vector2(-7.0, y) * s,
+			at + Vector2(7.0, y + 1.6) * s,
+			colors[2].lightened(0.35 * kick),
+			3.0 * s,
+			true
+		)
+	for side: float in [-1.0, 1.0]:
+		ci.draw_line(
+			at + Vector2(8.0 * side, -14.0) * s,
+			at + Vector2(8.0 * side, 2.0) * s,
+			colors[1],
+			2.4 * s
+		)
+	ci.draw_circle(at + Vector2(0.0, -16.0) * s, 3.0 * s, colors[1])

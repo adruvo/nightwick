@@ -30,6 +30,7 @@ const TASTE: PackedInt32Array = [
 ## Slots the late posts take once they are unlocked.
 const LENS_SLOT: int = 3
 const HORN_SLOT: int = 4
+const WIRE_SLOT: int = 5
 ## A post is moved off its crack when it has sunk this far.
 const TOO_DEEP: float = 0.7
 ## How far around the light a post that must leave its spot looks for a new one, radians.
@@ -126,6 +127,8 @@ func pick_type(params: NightParams, slot: int) -> int:
 		return TowerTypes.LENS
 	if slot == HORN_SLOT and params.tower_unlocked[TowerTypes.HORN]:
 		return TowerTypes.HORN
+	if slot == WIRE_SLOT and params.tower_unlocked[TowerTypes.WIRE]:
+		return TowerTypes.WIRE
 	for offset: int in TASTE.size():
 		var type: int = TASTE[(slot + offset) % TASTE.size()]
 		if params.tower_unlocked[type]:
@@ -155,6 +158,8 @@ func decide(sim: NightSim) -> NightInput:
 		_flaring = sim.boss.wants_flare() and ready
 	input.flare = _flaring
 	input.pulse = sim.pulse_ready() and _close >= PULSE_CROWD
+	if sim.boss != null and sim.boss.saves_pulse():
+		input.pulse = sim.pulse_ready() and sim.boss.wants_pulse()
 	input.cursor_active = sim.embers.count > 0
 	if _flaring:
 		# The pointer aims the flare: at a gloom that sits in its dark wedge, else at the
@@ -164,6 +169,10 @@ func decide(sim: NightSim) -> NightInput:
 	elif input.cursor_active:
 		var oldest: int = 0
 		input.cursor = Vector2(sim.embers.x[oldest], sim.embers.y[oldest])
+	if sim.terrain.has_beam and not _flaring:
+		# The beam follows the pointer, so it stays on the horde and not on the embers.
+		input.cursor_active = true
+		input.cursor = Vector2.RIGHT.rotated(threat_angle(sim)) * sim.light
 	input.march = false
 	if style == Style.MARCHING:
 		_order_march(sim)
@@ -176,6 +185,10 @@ func _order_march(sim: NightSim) -> void:
 	if _march_wait > 0.0 or sim.towers.count < 2 or not sim.towers.can_march(sim):
 		return
 	_march_wait = MARCH_EVERY
+	if sim.boss is WeaverBoss and sim.boss.mood == NightBoss.Mood.DIVE:
+		# Any march tears the threads, this one leads to where it falls.
+		_give_order(sim, sim.boss.angle)
+		return
 	var side: float = sim.terrain.snap(threat_angle(sim))
 	if _boss_angle(sim) != INF and sim.boss.mood == NightBoss.Mood.BARE:
 		side = sim.terrain.snap(sim.boss.angle)
@@ -187,6 +200,10 @@ func _order_march(sim: NightSim) -> void:
 	var there: float = _threat_at(Vector2.RIGHT.rotated(side))
 	if there < _threat_at(middle) * MARCH_WORTH:
 		return
+	_give_order(sim, side)
+
+
+func _give_order(sim: NightSim, side: float) -> void:
 	input.march = true
 	input.cursor_active = true
 	input.cursor = Vector2.RIGHT.rotated(side) * sim.light
@@ -311,11 +328,11 @@ func _reposition(sim: NightSim) -> void:
 		moves += 1
 
 
-## A post that was put out or that sinks into the ice takes a step aside.
+## A post that was put out, that is tied or that sinks into the ice takes a step aside.
 func _save_post(sim: NightSim) -> bool:
 	var towers: NightTowers = sim.towers
 	for index: int in towers.count:
-		if towers.snuffed[index] <= 0.0 and towers.sunk(sim, index) < TOO_DEEP:
+		if towers.is_awake(sim, index) and towers.sunk(sim, index) < TOO_DEEP:
 			continue
 		for turn: float in [STEP_ASIDE, -STEP_ASIDE, STEP_ASIDE * 2.0, -STEP_ASIDE * 2.0]:
 			if towers.move(sim, index, towers.position(index).rotated(turn)):

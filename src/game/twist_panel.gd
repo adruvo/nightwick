@@ -58,7 +58,7 @@ func _ready() -> void:
 		var best: int = int(progress.place_deep[progress.place])
 		var more: String = tr("TWIST_DEEP_REWARD")
 		if best > 0:
-			more = tr("TWIST_DEEP_BEST").format({"time": "%d:%02d" % [best / 60, best % 60]})
+			more = tr("TWIST_DEEP_BEST").format({"time": Progress.clock(best)})
 		_row.add_child(
 			_card(Progress.DEEP_NIGHT, "deep", tr("NIGHT_DEEP"), tr("TWIST_DEEP_DESC"), more)
 		)
