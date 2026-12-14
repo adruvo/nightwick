@@ -75,6 +75,7 @@ Facts found while setting this up:
 ```
 test/unit/           one suite per class or small group of classes
 test/integration/    scene runner suites: menu navigation, game flow
+test/balance/        bots play whole journeys, minutes each
 test/fixtures/       saves/v1.json ... one file per save version, broken files, FakeSteam
 ```
 
@@ -82,13 +83,15 @@ test/fixtures/       saves/v1.json ... one file per save version, broken files, 
 
 - `test/balance/novice_test.gd` plays a clumsy newcomer (`NovicePlayer`) to the first dawn.
 - `test/balance/journey_test.gd` plays the whole journey with each of the three oaths on four seeds: every
-  dawn inside its time, no build more than 1.5 times slower than another in any place. Then it
-  plays the same nights (three seeds) with three kinds of hands: posts that move must win at
-  least twice as many nights as a static ring, with every oath and in every place. Four
-  journeys play at once (`JourneyRun.LANES`), more threads only wait for each other. It takes
-  ten to twenty minutes; Linux rounds a little differently than Windows, so the build machine
-  plays slightly other nights. The numbers in `docs/gdd.md` come from `tools\balance.cmd all 6`
-  and `tools\balance.cmd duel 3`.
+  dawn inside its time, no build more than 1.5 times slower than another in any place.
+- `duel_near`, `duel_middle`, `duel_far` and `duel_last` share `duel_suite.gd` and split the road:
+  the same nights (three seeds) with three kinds of hands. Posts that move must win at least
+  twice as many nights as a static ring, with every oath over its part and in every place over
+  the oaths. Places before a part are walked through once instead of three times. Four
+  journeys play at once (`JourneyRun.LANES`), more threads only wait for each other. On the build
+  machine each file is a job of its own (`balance` in `ci.yml`), so they run side by side; Linux
+  rounds a little differently than Windows, so the build machine plays slightly other nights.
+  The numbers in `docs/gdd.md` are the output of these files.
 - `night_sound_test.gd` measures the generated samples: peak (no clipping), loudness, silent
   start and end, the seam of the loops, and that frequent sounds are quieter than rare ones.
 
@@ -126,6 +129,7 @@ a floor, not a proof: it shows that a test exists, not that the test is good.
 tools\autoplay.cmd                 1920x1080, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800        Steam Deck size
 tools\autoplay.cmd places [WxH]    every place: night, march, twist, last night, dawn, map
+tools\autoplay.cmd late [WxH]      the same from the lighthouse to the end of the road
 tools\autoplay.cmd first [WxH]     a new player on an empty save, to the second place
 tools\autoplay.cmd crowd [WxH]     the same thick moment of every last night, to compare looks
 tools\autoplay.cmd flash           flashes measured with the no-flash mode off and on
@@ -156,8 +160,8 @@ flares, backdrafts, hits and a dawn, and measures every captured frame on a grid
 pair of opposite changes of at least 10 percent of the full luminance with the darker side
 below 0.8 (the definition of WCAG 2.3.1). It plays the
 last night on the ice, the brightest ground, with the whole tree lit. Measured 2026-12-14 over
-682 frames: with the mode off 14.1 percent of the picture flashes more than three times a
-second; with it on 0.0 percent, and no cell changes faster than 0.65 per second during flares,
+682 frames: with the mode off 18 to 19 percent of the picture flashes more than three times a
+second; with it on 0.0 percent, and no cell changes faster than 0.88 per second during flares,
 the second wind and the dawn. Opening a screen is the one quick change that is allowed (5 per
 second, once).
 
@@ -167,7 +171,7 @@ second, once).
 tools\bench.cmd 3000
 ```
 
-`tools/bench.gd` runs the real hot path: one late night with N nightmares kept alive, all six posts
+`tools/bench.gd` runs the real hot path: one late night with N nightmares kept alive, all eight posts
 with their strongest nodes firing, embers flying, everything drawn, vsync off. It prints the average, p95 and worst frame
 time, the time of one sim step, the processor and GPU time of drawing and the draw calls. The
 words after the number choose the place and the ground: `tools\bench.cmd 3000 fen lite`. With
@@ -175,20 +179,19 @@ words after the number choose the place and the ground: `tools\bench.cmd 3000 fe
 kinds), with `packs` the horde is thinned like on a phone.
 
 Measured 2026-12-14 at 1920x1080 with 3000 nightmares (the largest horde of a bot journey is
-about 1900) on a Ryzen 5800X and an RTX 3070 Ti, processor 34 to 79 percent busy with other
-work, two runs each:
+about 2000 to 2600), all ten kinds, eight posts and the strongest nodes, on a Ryzen 5800X and an
+RTX 3070 Ti while other work kept the processor 100 percent busy:
 
-| Place | Frame avg | p95 | Worst | Sim step | GPU |
+| Place | Frame avg | Frame with a step, p95 | Worst | Sim step | GPU |
 | --- | --- | --- | --- | --- | --- |
-| Stones | 3.1 to 3.6 ms | 8.9 to 9.5 ms | 13.9 ms | 5.0 to 5.5 ms | 0.9 ms |
-| Fen | 3.1 to 3.8 ms | 8.1 to 9.5 ms | 15.2 ms | 4.4 to 5.1 ms | 1.0 ms |
-| Bridge | 2.9 to 3.6 ms | 7.7 to 9.1 ms | 13.2 ms | 4.1 to 4.8 ms | 0.9 ms |
-| Mill | 2.4 to 3.0 ms | 6.5 to 8.0 ms | 12.5 ms | 3.5 to 4.2 ms | 0.8 ms |
-| Ice | 2.4 to 3.0 ms | 6.5 to 8.3 ms | 11.9 ms | 3.5 to 4.1 ms | 0.9 ms |
+| Stones | 6.1 ms | 14.1 ms | 19.2 ms | 6.4 ms | 1.2 ms |
+| Drowned Light | 8.5 ms | 17.3 ms | 23.7 ms | 5.9 ms | 1.6 ms |
+| Charcoal Wood | 4.8 ms | 12.4 ms | 16.0 ms | 5.0 ms | 1.1 ms |
+| Last Hill | 6.3 ms | 14.4 ms | 17.4 ms | 5.3 ms | 1.1 ms |
+| Last Hill, lite | 6.1 ms | 13.5 ms | 17.4 ms | 5.2 ms | 0.6 ms |
 
-The picture took 6 to 8 draw calls; since the horde is drawn in three layers it takes 8 to 10. On a
-fully busy processor (100 percent) the same bench gave 4.8 to 6.0 ms per frame, 10.9 to 12.8 ms
-p95 and 0.7 to 1.1 ms GPU, so the layers cost nothing that can be seen. About 1 ms of a step is the bot that plays the bench, and
+The picture takes 9 to 10 draw calls. On a free processor the old places took 2.4 to 3.8 ms per
+frame with six posts (the same day). About 1 ms of a step is the bot that plays the bench, and
 about 1.2 ms the grid for embers that burn.
 
 This bench is harder than the one in the next table, which had five posts, the first five
@@ -220,9 +223,13 @@ the fen (0.46 to 0.24 ms) and 35 percent on the bridge (0.40 to 0.26 ms).
 `chickensoft-games/setup-godot@v2`, Godot 4.7.2 without .NET, export templates included):
 
 1. `gdformat --check`, `gdlint`
-2. import, type check, all tests headless, coverage report
+2. import, type check, unit and integration tests and the novice headless, coverage report
 3. export Windows and Linux (full and demo), start the Linux build headless for 120 frames
 4. upload test reports and builds as artifacts
 
-A second job runs the autoplay smoke under `xvfb` at 1280x800 and uploads the screenshots.
+The `balance` job plays the bots, one machine per file of `test/balance/`, so the parts run side
+by side and a push still waits only for the longest one. `tools\run_tests.cmd` without a path
+runs all of it on one machine: the better part of an hour.
+
+Another job runs the autoplay smoke under `xvfb` at 1280x800 and uploads the screenshots.
 It uses software rendering and is marked `continue-on-error`: it informs, it does not block.

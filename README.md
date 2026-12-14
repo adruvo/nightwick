@@ -16,9 +16,13 @@ landscape touch later. English and Slovak.
 
 ![The Hollow Stag on the thin ice](docs/screenshots/stag.png)
 
+![The Drowned Light](docs/screenshots/lighthouse.png)
+
+![The Weaver ties the posts in the Charcoal Wood](docs/screenshots/weaver.png)
+
 ![The road](docs/screenshots/map.png)
 
-Status: five of eight planned places are playable. See [docs/gdd.md](docs/gdd.md) for the design and
+Status: all eight places are playable to the end. See [docs/gdd.md](docs/gdd.md) for the design and
 [docs/plan.md](docs/plan.md) for what is done and what comes next.
 
 ## The loop
@@ -28,22 +32,24 @@ Status: five of eight planned places are playable. See [docs/gdd.md](docs/gdd.md
    light and light-eaters bite wedges out of it. Point and hold the flare to throw the light
    where you need it, tap the backdraft to throw the horde back, sweep the embers that fall.
 2. The night ends when the flame dies or the morning comes. Embers are kept either way.
-3. Spend embers in the Ember Tree: 65 nodes, three oaths that change how you play, and every
+3. Spend embers in the Ember Tree: 90 nodes, three oaths that change how you play, and every
    node can be put out again for a full refund.
 4. A night you have tried before comes back changed: choose one of two twists for more embers,
    or after two losses the same night again.
 5. Survive the last night of a place and its sun rises. The road leads on: standing stones that
    throw shadows, a fen whose water carries the light, a broken bridge with two ends, a mill
-   whose sails turn the dark around, a lake whose ice sinks every post that stands still.
-6. A place that has seen its dawn offers a deep night without a morning. The longest ones are
-   kept in a list.
+   whose sails turn the dark around, a lake whose ice sinks every post that stands still, a
+   lighthouse with one turning beam, a wood whose smoke eats the light, and a hill you climb
+   with the lantern in your hand until the story ends.
+6. A place that has seen its dawn offers a deep night without a morning. Hold it for
+   2:30 and the deep lamp of the place lights up, eight of them after the end.
 
 ## Controls
 
 | | Keyboard and mouse | Gamepad | Touch |
 | --- | --- | --- | --- |
 | Raise or move a post | left click or drag, or `E` at the pointer | left stick + `A` | tap |
-| Choose post type | `1`-`6`, `Tab`, `Shift` | `RB` / `LB` | tap the tray |
+| Choose post type | `1`-`8`, `Tab`, `Shift` | `RB` / `LB` | tap the tray |
 | Flare | point and hold `Space` or right mouse | hold `RT` or `Y` | hold the flame button |
 | Backdraft | `Q` | `X` | tap the ring button |
 | March all posts | hold `R`, point, let go | hold `LT`, point, let go | tap the arrows, then a side |
@@ -70,6 +76,7 @@ tools\coverage_report.cmd         every non-view class has a test
 tools\autoplay.cmd                scripted playtest, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800       the same at Steam Deck size
 tools\autoplay.cmd places         every place, its last night, its dawn and the map
+tools\autoplay.cmd late           the same from the lighthouse to the end of the road
 tools\autoplay.cmd flash          measures flashes with the no-flash mode off and on
 tools\balance.cmd flame 6         bot journeys with one build, minutes per place
 tools\bench.cmd 3000              a night with 3000 nightmares, frame times

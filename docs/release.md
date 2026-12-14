@@ -94,7 +94,8 @@ If the extension is missing, Steam is not running, or the game is started with
 ### Leaderboards (deep nights)
 
 - One board per place for the longest deep night in seconds: `deep_stones`, `deep_fen`,
-  `deep_bridge`, `deep_mill`, `deep_ice` (`GameConfig.LEADERBOARD_DEEP` with `Places.IDS`).
+  `deep_bridge`, `deep_mill`, `deep_ice`, `deep_lighthouse`, `deep_wood`, `deep_hill`
+  (`GameConfig.LEADERBOARD_DEEP` with `Places.IDS`).
   Sort order descending, display type time in seconds.
 - `DeepBoard` keeps every run on the device and shows that list. It sends the score to the
   platform only when `GameConfig.may_write_to_platform()` is true, so nothing is sent while the

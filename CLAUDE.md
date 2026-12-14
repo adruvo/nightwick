@@ -89,7 +89,7 @@ tools\fetch_godotsteam.cmd           GodotSteam binaries, once per clone
 - Balance lives in `src/data/skill_tree.gd`, `enemy_types.gd`, `tower_types.gd` and
   `src/sim/night_params.gd`. After any change run `test/balance`: the bot must
   still reach the dawn in 15 to 45 minutes on every seed, win the first night around night
-  3 or 4, and moving posts must beat the static ring at least two to one. Update the numbers in
+  2 to 4, and moving posts must beat the static ring at least two to one. Update the numbers in
   `docs/gdd.md` in the same change.
 - A new tree node needs: a row in `SkillTree.NODES` or `SkillFarNodes.NODES` (after the nodes
   it requires), an effect key `NightParams.apply` knows, `NODE_<ID>` and `NODE_<ID>_DESC` in the CSV. Tests check

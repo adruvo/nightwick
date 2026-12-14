@@ -9,11 +9,11 @@ readability of Vampire Survivors. Own designs only: no levels, names or art of o
 
 | | Now | 1.0 |
 | --- | --- | --- |
-| Places, each with its own look, rule and dawn | 5 | 8 |
-| Nodes in the tree (nodes that change behaviour) | 65 (25) | 90 (at least 35) |
-| Posts | 6 | 8 |
-| Nightmares | 8 | 12 |
-| Bosses | 2 | 4 |
+| Places, each with its own look, rule and dawn | 8 | 8 |
+| Nodes in the tree (nodes that change behaviour) | 90 (37) | 90 (at least 35) |
+| Posts | 8 | 8 |
+| Nightmares | 10 | 12 |
+| Bosses | 4 | 4 |
 | Twists for repeated nights | 6 | 12 |
 | Endless mode | yes, one per place | yes |
 
@@ -64,7 +64,7 @@ where everything is one), and how many embers are missing for the next node.
 
 ## The journey
 
-A map with five places. Each one bends the same two things, the light and the horde, in its
+A map with eight places. Each one bends the same two things, the light and the horde, in its
 own way, so the tree grows over the whole road and the habits of the last place do not hold.
 
 | Place | Terrain and rule | Last night | Starts at depth |
@@ -74,6 +74,9 @@ own way, so the tree grows over the whole road and the habits of the last place 
 | The Broken Bridge | A deck over a gorge with two ends. The horde may come from either, with a quarter of it on the other end. A backdraft throws whoever stands on the loose planks into the gorge. The horde drags the air along: the light leans 46 percent towards the end that is pressed harder and leaves the other end dark | the great wave | 9 |
 | The Turning Mill | Two sails throw two long shadows that turn around the lantern once in 84 s and take 48 percent of the light. Posts in them sleep and the horde walks in them, now in one, now in the other. A backdraft throws the sails around: they turn the other way | the great wave | 12 |
 | The Thin Ice | The ice carries a post for a while. After 16 s on one spot it cracks, after 28 s the post sinks and sleeps until it walks at least 26 away. No ring stands here for a whole night | the Hollow Stag | 15 |
+| The Drowned Light | The old glass gathers the light into one beam of about 115 degrees that reaches 30 percent further and turns after the pointer at 54 degrees a second. Beside it only 68 percent of the light is left. Sweeping embers on the other side turns the beam away from the posts | great wave | 18 |
+| The Charcoal Wood | Whatever dies leaves smoke that takes up to 46 percent of the light in its direction. It clears in about 20 s, a backdraft blows half of it away. The better a side is held the darker it gets, so the posts step aside | the Weaver | 20 |
+| The Last Hill | The lantern walks up the road at 9 units a second and does not stop. Posts, embers and fires stay where they are on the ground: whatever stands ahead comes closer, whatever stands behind is lost in the dark | the Night Itself | 22 |
 
 The demo holds the first two places. The others wait behind a gate: wishlist in the demo, the
 single unlock on mobile.
@@ -121,7 +124,45 @@ Who does not lose never sees it.
 | Nights to the first dawn | Before | Now |
 | --- | --- | --- |
 | Clumsy novice (24 seeds, `tools\balance.cmd novice 24`) | more than 60 | 16 to 18 |
-| Plain bot (18 journeys) | 13 to 17 | 12 to 17 |
+| Plain bot (12 and 18 journeys) | 17 to 22 | 12 to 16 |
+
+### The Weaver
+
+The boss of the charcoal wood. It never comes down by itself, and neither flare nor damage
+brings it down. The answer is the posts themselves:
+
+1. It prowls around the light and calls broods. Nothing hurts it.
+2. Every 9 s it ties the up to four closest posts with threads. A tied post is silent, and the
+   weaver climbs along its threads towards the flame.
+3. A post that walks tears its thread. When all are torn it falls and lies bare for 6.5 s. A
+   march tears them all at once but costs oil and the good place, moving them one by one is free
+   and slow. Who does nothing is bitten.
+
+### The Night Itself
+
+The boss of the last hill. It has no body a post could hit. It breathes the light in, and the
+lantern shrinks by up to 42 percent. A ring closes around it and around the lantern: once it is
+closed a **backdraft** makes it choke, the light bursts out and it lies there with a body. Too
+early wastes the backdraft, too late costs bites and a quarter of the light for 5 s. So the
+button that saves the player in every other night has to wait here.
+
+### What all four share
+
+A wounded boss bleeds the light it swallowed: an ember for every hundredth of its health, half
+of its reward again in all. So a lost last night still pays for the wounds, and the Oath of Ash
+has something to fight with although the horde is thin: with it every wound burns on for 30
+percent more. The cone of the Oath of the Flame burns a bare boss like everything else, and five
+times as hard, because so large a body catches all of it. Flare and oil are the key to the first two, posts and the backdraft to the others,
+there the flare is free for the horde.
+
+### The end of the road
+
+The dawn on the last hill has a scene of its own (`ClosingScene`). The eight places wake up one
+after the other, then the only button is "Put the flame out": the player does by hand what the
+whole game was against. After the words of the end comes the reason to go on: every place has a
+**deep lamp** that lights up for a deep night of 2:30. The map shows all eight. At the end of the
+road the bot holds 2:20 to 3:55 in the first three places and 1:15 to 2:50 in the others, so the
+first lamps are close and the last ones ask for a better hand and the rest of the tree.
 
 ### Deep night
 
@@ -166,32 +207,51 @@ per night in the bot runs: right, and a chore. What was chosen:
 
 Rejected: an automatic march (it plays itself) and a slower front (then nothing happens).
 
-Nights survived with the same tree by three kinds of hands, 3 seeds (2026-12-14,
-`tools\balance.cmd duel 3`). The test asks for more than two to one for every oath over the
+Nights survived with the same tree by three kinds of hands, 3 seeds (2026-12-14, the
+numbers of the `duel_*_test.gd` files). The test asks for more than two to one for every oath over the
 journey and in every place over the oaths:
 
 | Oath | Place | Nights | Static ring | One by one | March |
 | --- | --- | --- | --- | --- | --- |
-| Flame | Stones | 62 | 5 | 26 | 22 |
-| Flame | Fen | 35 | 9 | 16 | 18 |
-| Flame | Bridge | 21 | 0 | 9 | 19 |
-| Flame | Mill | 26 | 3 | 16 | 19 |
-| Flame | Ice | 39 | 0 | 17 | 26 |
-| March | Stones | 53 | 4 | 30 | 23 |
-| March | Fen | 34 | 0 | 12 | 18 |
-| March | Bridge | 24 | 0 | 5 | 19 |
-| March | Mill | 28 | 0 | 23 | 21 |
-| March | Ice | 27 | 0 | 18 | 18 |
-| Ash | Stones | 60 | 6 | 26 | 22 |
-| Ash | Fen | 33 | 5 | 7 | 19 |
-| Ash | Bridge | 20 | 2 | 17 | 19 |
-| Ash | Mill | 42 | 0 | 28 | 21 |
-| Ash | Ice | 35 | 0 | 29 | 21 |
+| Flame | Stones | 45 | 12 | 25 | 24 |
+| Flame | Fen | 35 | 8 | 16 | 18 |
+| Flame | Bridge | 23 | 0 | 12 | 19 |
+| Flame | Mill | 24 | 4 | 13 | 18 |
+| Flame | Ice | 40 | 0 | 12 | 19 |
+| Flame | Lighthouse | 44 | 0 | 9 | 18 |
+| Flame | Wood | 32 | 2 | 8 | 18 |
+| Flame | Hill | 33 | 0 | 1 | 22 |
+| March | Stones | 42 | 10 | 26 | 24 |
+| March | Fen | 25 | 2 | 10 | 18 |
+| March | Bridge | 24 | 0 | 3 | 18 |
+| March | Mill | 30 | 0 | 19 | 18 |
+| March | Ice | 44 | 0 | 19 | 18 |
+| March | Lighthouse | 50 | 0 | 29 | 21 |
+| March | Wood | 27 | 0 | 14 | 18 |
+| March | Hill | 21 | 0 | 7 | 19 |
+| Ash | Stones | 42 | 8 | 24 | 23 |
+| Ash | Fen | 26 | 4 | 9 | 18 |
+| Ash | Bridge | 20 | 1 | 15 | 18 |
+| Ash | Mill | 37 | 0 | 22 | 23 |
+| Ash | Ice | 40 | 0 | 30 | 20 |
+| Ash | Lighthouse | 50 | 1 | 27 | 21 |
+| Ash | Wood | 30 | 1 | 20 | 18 |
+| Ash | Hill | 30 | 0 | 16 | 21 |
+| Every oath | Stones | 129 | 30 | 75 | 71 |
+| Every oath | Fen | 86 | 14 | 35 | 54 |
+| Every oath | Bridge | 67 | 1 | 30 | 55 |
+| Every oath | Mill | 91 | 4 | 54 | 59 |
+| Every oath | Ice | 124 | 0 | 61 | 57 |
+| Every oath | Lighthouse | 144 | 1 | 65 | 60 |
+| Every oath | Wood | 89 | 3 | 42 | 54 |
+| Every oath | Hill | 84 | 0 | 24 | 62 |
 
-One by one costs 11 to 77 orders a night, marching 11 to 33. Over the journey
-the closest call is the flame, one by one, with 4.9 to 1, over the oaths it is the fen with 2.5
-to 1. A single cell of the table can be closer: in the fen ash has 1.4 and the flame 1.8, one by
-one. A thicker mist would widen that, but makes the fen last up to 24 minutes.
+One by one costs 11 to 81 orders a night, marching 12 to 37. Over the journey the closest call
+is the flame, one by one, with 3.7 to 1. Over the oaths it is the stones (march 2.4 to 1) and
+the fen (one by one 2.5 to 1). Single cells are only a handful of nights: with the flame the
+stones and the fen stand at 2.0. A thicker mist would widen the fen, but makes it last too long.
+From the bridge on a static ring wins next to nothing, and on the last hill nothing at all: there
+the march is the way, one by one is too slow for posts that have to keep up with the lantern.
 
 ## Light and placement: the four pressures
 
@@ -237,6 +297,8 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
 | Shade | 8 | 58 | 2 | 3 | depth 8 | no post sees it outside of the flare, until it is within 42 percent of the light |
 | Snuffer | 14 | 62 | 1 | 4 | depth 12 | runs to the closest burning post and puts it out for 8 s, a post that walks burns again |
 | Gleaner | 34 | 30 | 3 | 5 | depth 15 | swallows embers within 52, pays one and a half times of it when it dies |
+| Shieldback | 30 | 34 | 3 | 7 | depth 19 | its plate stops 88 percent of what comes from ahead: hit it from the side, with a blast, or stun it |
+| Whisperer | 9 | 52 | 2 | 4 | depth 21 | waits outside of the light until six are there, then all run in at once. A flare wakes them one by one |
 
 | Post | Damage | Every | Reach | Idea |
 | --- | --- | --- | --- | --- |
@@ -246,11 +308,13 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
 | Cinder Mortar | 10 | 2.3 s | 160 | a shell with a blast, best at the edge |
 | Burning Glass | 34 | 3.6 s | 190 | one heavy ray at the toughest nightmare in reach, up to four times as often inside the flare |
 | Storm Horn | 3 | 3.2 s | 105 | throws everything lit around it back for 0.42 s, and off the loose planks |
+| Torch Post | 0 | 0.5 s | 105 | does not shoot, it is a small lantern of its own: posts can stand beyond the edge of the light |
+| Ember Wire | 4.5 | 0.25 s | 210 | a glowing wire to the closest other post burns whatever crosses it |
 
 ## Ember Tree
 
-65 nodes. 8 wait for the full game: 3 deep nodes for the first dawn, 5 strong ones for the
-second. The table lives in `src/data/skill_tree.gd` and `src/data/skill_far_nodes.gd`.
+90 nodes. 33 wait for the full game: 3 deep nodes for the first dawn, 5 strong ones for the
+second, 25 for the third to the seventh. The table lives in `src/data/skill_tree.gd` and `src/data/skill_far_nodes.gd`.
 
 - **Flame**: light radius, bites the flame survives, slow healing.
 - **Lantern powers**: backdraft and its upgrades, oil reservoir, slower burn, stronger flare.
@@ -265,6 +329,11 @@ second. The table lives in `src/data/skill_tree.gd` and `src/data/skill_far_node
   Long Note, Burning Tracks (a post that leaves burns the ground behind it), Running Start (posts
   hit 60 percent harder for 5 s after a walk), Burning Glass and Clear Glass (its ray goes
   through everything), Live Cinders (mortar craters burn).
+- **The last branches**, from the third dawn on. Torch Post, Ember Wire and their nodes (a wider
+  torch, Pitch that burns in its light, barbed and double wires), Deep Breath (a backdraft heals),
+  Inward Wind (it sweeps the embers), Heavy Steps (posts that land throw back), Last Stand, Long
+  Threads (warmth reaches further), Twin Mortar, Wide Prism, Forked Spark, Cracked Bell, and the
+  last steps of light, oil, force and slots.
 - **Three oaths**, one at a time, four nodes each, all of them change behaviour:
   - **Flame**, play the lantern: the flare itself burns, what dies in it gives oil back, the
     light stays where the flare was, letting go of a long flare bursts.
@@ -273,10 +342,11 @@ second. The table lives in `src/data/skill_tree.gd` and `src/data/skill_far_node
     At the mill the wind of the sails keeps posts that marched fast for twice as long.
   - **Ash**, play the embers: embers burn what they pass on their way to the lantern, those on
     the ground burn whoever steps on them, every one that arrives heals the flame a little,
-    and every 120 throw a small backdraft.
+    and every 120 throw a small backdraft. Past depth 15 embers burn 30 percent hotter per
+    depth: the hordes there are tougher and thinner, so fewer embers have more to do.
 
 Until the first dawn the tree shows what is lit, what can be lit and one step further: 16
-nodes on the first visit instead of 65. The road and "Put all out" appear when there is
+nodes on the first visit instead of 90. The road and "Put all out" appear when there is
 something to do with them.
 
 Any lit node can be put out for a full refund, and so can the whole tree, as often as the
@@ -286,19 +356,22 @@ player likes. Trying another oath costs nothing.
 
 The bot plays whole journeys on fixed seeds with each oath. It is a plain player: posts
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
-first and then the cheapest node. Minutes of night time per place, 6 seeds (2026-12-14):
+first and then the cheapest node. Minutes of night time per place, 4 seeds (2026-12-14, the
+numbers of `journey_test.gd`):
 
-| Build | Stones | Fen | Bridge | Mill | Ice |
-| --- | --- | --- | --- | --- | --- |
-| Flame | 21.6 | 15.8 | 10.3 | 17.2 | 16.8 |
-| March | 18.8 | 15.0 | 12.0 | 13.6 | 13.9 |
-| Ash | 20.5 | 15.0 | 10.0 | 17.9 | 15.8 |
-| Slowest against fastest (limit 1.5) | 1.15 | 1.05 | 1.20 | 1.31 | 1.21 |
+| Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Flame | 16.5 | 15.8 | 11.4 | 15.7 | 17.3 | 20.2 | 14.3 | 15.9 |
+| March | 16.1 | 11.8 | 12.3 | 14.9 | 19.2 | 23.0 | 12.2 | 11.0 |
+| Ash | 16.0 | 12.5 | 10.1 | 16.8 | 16.9 | 22.1 | 14.3 | 14.9 |
+| Slowest against fastest (limit 1.5) | 1.03 | 1.34 | 1.22 | 1.12 | 1.14 | 1.14 | 1.17 | 1.44 |
 
-A journey is 51 to 68 nights and 67 to 87 minutes of night time, without the time spent in
-the tree and on the map. Night 1 is lost after about 30 seconds with 28 to 36 embers (the
-first node costs 8), the first survived night is night 3 or 4 after 110 to 148 seconds of
-play, the largest horde on screen is about 1500 to 1800 nightmares.
+A journey is 84 to 98 nights and 119 to 132 minutes of night time, without the time spent in
+the tree and on the map. The first dawn comes on night 12 to 16. Night 1 is lost after about 30
+seconds with 28 to 36 embers (the first node costs 8), the first survived night is night 2 after
+about 77 seconds of play, the largest horde on screen is about 1500 to 2500 nightmares. 73 to 79
+of the 90 nodes are lit at the end. The march climbs the last hill fastest, it lives from posts
+that move and there all of them have to.
 
 Moving posts must win at least twice as many nights as a static ring, with every oath and in
 every place.

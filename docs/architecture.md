@@ -48,8 +48,9 @@ tests run thousands of ticks in milliseconds.
   `SpawnDirector` (rate, the front and its turns, surges, the last wave), `NightTowers`
   (where posts stand, warmth, the march, snuffed and sunk posts) on top of `NightShots` (what
   each kind aims at and what its shot does), `NightFires` (burning tracks and cinders),
-  `NightEmbers`, `Terrain` (shadows, kindled stones, water, the bridge, the sails, the ice),
-  `NightBoss` (the Shroudmoth, and the base of `StagBoss`) and `EnemyGrid` (neighbours without
+  `NightEmbers`, `Terrain` (shadows, kindled stones, water, the bridge, the sails, the ice,
+  the beam, the smoke, the walking hill, and every lamp besides the lantern in `lamp_at`),
+  `NightBoss` (the Shroudmoth, and the base of `StagBoss`, `WeaverBoss` and `VastBoss`) and `EnemyGrid` (neighbours without
   a full search). After every `step()` the
   `ev_*` fields say what happened in that tick; the view reads them and never decides.
 - `Progress` keeps depth, tries, dawn and post layout per place, `travel` changes the place,
@@ -69,7 +70,10 @@ tests run thousands of ticks in milliseconds.
 - `src/game/game.gd` is the only controller: night -> ending -> summary -> tree -> twist
   cards -> night, or the end screen and the journey map after the last night. `NightView` draws the world (ground shader, one
   MultiMesh for nightmares, one for embers, one for effects), `NightHud`, `TreeScreen`,
-  `JourneyScreen`, `TwistPanel`, `SummaryPanel` and `EndScreen` are plain Controls built in code.
+  `JourneyScreen`, `TwistPanel`, `SummaryPanel`, `EndScreen` and `ClosingScene` (the end of the road, only after the last hill)
+  are plain Controls built in code.
+- On the last hill the ground runs under the lantern: `GroundLayer` adds `walked` to the place it
+  looks up, and `hill_ground` repeats every 1200 units so that the baked one for phones can wrap.
 - `NightTraces` draws what the night leaves on the ground (cracks, smoke, fires), `MillSails`
   is one node that only turns.
 - What moves is drawn by shaders, not by loops: `SwarmTexture` copies whole arrays of the sim
