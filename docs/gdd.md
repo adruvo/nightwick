@@ -9,13 +9,13 @@ readability of Vampire Survivors. Own designs only: no levels, names or art of o
 
 | | Now | 1.0 |
 | --- | --- | --- |
-| Places, each with its own look, rule and dawn | 3 | 8 |
-| Nodes in the tree (nodes that change behaviour) | 50 (14) | 90 (at least 35) |
-| Posts | 4 | 8 |
-| Nightmares | 5 | 12 |
-| Bosses | 1 | 4 |
+| Places, each with its own look, rule and dawn | 5 | 8 |
+| Nodes in the tree (nodes that change behaviour) | 65 (25) | 90 (at least 35) |
+| Posts | 6 | 8 |
+| Nightmares | 8 | 12 |
+| Bosses | 2 | 4 |
 | Twists for repeated nights | 6 | 12 |
-| Endless mode | no | yes |
+| Endless mode | yes, one per place | yes |
 
 What players of comparable games complain about, and the answer here: too few places (the
 journey), replaying the same level for currency (twists), upgrades that only add numbers
@@ -62,7 +62,7 @@ missing for the next node.
 
 ## The journey
 
-A map with three places. Each one bends the same two things, the light and the horde, in its
+A map with five places. Each one bends the same two things, the light and the horde, in its
 own way, so the tree grows over the whole road and the habits of the last place do not hold.
 
 | Place | Terrain and rule | Last night | Starts at depth |
@@ -70,8 +70,10 @@ own way, so the tree grows over the whole road and the habits of the last place 
 | The Standing Stones | Four stones throw shadows: a post behind one sleeps and the horde walks around it. A flare held on a stone for 0.7 s kindles it: it shines for 14 s and lights its own shadow | the great wave | 0 |
 | The Mirror Fen | Pools carry the light 32 percent further and slow whoever wades to 62 percent, but no post can stand in them. A flare at a pool is thrown back to the opposite side at 65 percent. Posts see 23 percent less far in the mist, so they have to be where the horde is | the Shroudmoth | 5 |
 | The Broken Bridge | A deck over a gorge with two ends. The horde may come from either, with a quarter of it on the other end. A backdraft throws whoever stands on the loose planks into the gorge. The horde drags the air along: the light leans 46 percent towards the end that is pressed harder and leaves the other end dark | the great wave | 9 |
+| The Turning Mill | Two sails throw two long shadows that turn around the lantern once in 84 s and take 48 percent of the light. Posts in them sleep and the horde walks in them, now in one, now in the other. A backdraft throws the sails around: they turn the other way | the great wave | 12 |
+| The Thin Ice | The ice carries a post for a while. After 16 s on one spot it cracks, after 28 s the post sinks and sleeps until it walks at least 26 away. No ring stands here for a whole night | the Hollow Stag | 15 |
 
-The demo holds the first two places. The third waits behind a gate: wishlist in the demo, the
+The demo holds the first two places. The others wait behind a gate: wishlist in the demo, the
 single unlock on mobile.
 
 ### The Shroudmoth
@@ -85,9 +87,31 @@ The boss of the fen. A shroud of dust hides it from every post, so damage alone 
 3. It loses at most 36 percent of its health per fall, then wraps itself again: at least three
    rounds. Every 13 s it dives at the flame, with a line on the ground 2.2 s before.
 
-The dawn waits until it is dead. Wounds from a lost last night stay (12 percent each, 48 at
+### The Hollow Stag
+
+The boss of the ice. It is empty, and what is empty cannot be hurt. It wants the light of the
+lantern inside its ribs, and light is also what kills it. The flare is the answer again, but
+the question is when, not how long:
+
+1. It prowls around the light. Nothing hurts it and the flare does nothing to it.
+2. Every 9.5 s it stands still and lowers its head for 2.6 s, then it charges the flame along
+   the line on the ground. Only now it looks into the light: 0.9 s of flare fill it, and it
+   stands there dazzled for 6.5 s with a lamp in its chest. March.
+3. If it reaches the flame it bites three times, steals 24 percent of the light radius and runs
+   around with it for 7.5 s. The thief can be hit as well, but it runs and the posts at the
+   edge stand in the dark.
+
+With both bosses the dawn waits until they are dead. Wounds from a lost last night stay (12 percent each, 48 at
 most), and in every place a lost last night makes the next horde 9 percent thinner, five times
 at most, so nobody is stuck at the end.
+
+### Deep night
+
+A place that has seen its dawn offers a third card next to the twists: a night without a
+morning. It starts at the depth of the last night, reaches its full stream after 90 s and gets
+one depth deeper every 22 s until the flame dies. It pays embers like a lost night, does not
+count as a try, and the longest ones of each place are kept in a list, shown in the summary. The list lives on the
+device. A platform board gets the score only once the game has its own app id.
 
 ## Twists
 
@@ -131,17 +155,23 @@ journey and in every place over the oaths:
 | Oath | Place | Nights | Static ring | One by one | March |
 | --- | --- | --- | --- | --- | --- |
 | Flame | Stones | 67 | 7 | 30 | 23 |
-| Flame | Fen | 34 | 8 | 15 | 19 |
-| Flame | Bridge | 21 | 0 | 10 | 18 |
+| Flame | Fen | 36 | 6 | 17 | 18 |
+| Flame | Bridge | 21 | 0 | 10 | 19 |
+| Flame | Mill | 33 | 5 | 15 | 21 |
+| Flame | Ice | 45 | 0 | 13 | 22 |
 | March | Stones | 51 | 2 | 32 | 22 |
-| March | Fen | 29 | 0 | 12 | 18 |
-| March | Bridge | 24 | 0 | 14 | 20 |
+| March | Fen | 27 | 1 | 13 | 18 |
+| March | Bridge | 25 | 0 | 4 | 18 |
+| March | Mill | 26 | 0 | 20 | 18 |
+| March | Ice | 36 | 0 | 25 | 18 |
 | Ash | Stones | 64 | 4 | 32 | 22 |
-| Ash | Fen | 25 | 0 | 7 | 20 |
-| Ash | Bridge | 27 | 0 | 8 | 18 |
+| Ash | Fen | 31 | 2 | 8 | 19 |
+| Ash | Bridge | 21 | 2 | 19 | 18 |
+| Ash | Mill | 36 | 0 | 28 | 19 |
+| Ash | Ice | 37 | 0 | 27 | 22 |
 
-One by one costs 8 to 50 orders a night, marching 11 to 32. The closest call is the flame in
-the fen, one by one, with 1.9 to 1.
+One by one costs 10 to 79 orders a night, marching 11 to 34. The closest calls are the flame in
+the fen and at the mill, one by one, with 2.8 and 3 to 1.
 
 ## Light and placement: the four pressures
 
@@ -184,6 +214,9 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
 | Brood | 9 | 40 | 2 | 3 | depth 1 | splits into 3 mites |
 | Hulk | 40 | 25 | 5 | 7 | depth 3 | tank, a wall for the others |
 | Gloom | 20 | 36 | 2 | 4 | depth 2 | comes from any side, stops at the edge and eats a wedge of light (46 percent, 70 at most) |
+| Shade | 8 | 58 | 2 | 3 | depth 8 | no post sees it outside of the flare, until it is within 42 percent of the light |
+| Snuffer | 14 | 62 | 1 | 4 | depth 12 | runs to the closest burning post and puts it out for 8 s, a post that walks burns again |
+| Gleaner | 34 | 30 | 3 | 5 | depth 15 | swallows embers within 52, pays one and a half times of it when it dies |
 
 | Post | Damage | Every | Reach | Idea |
 | --- | --- | --- | --- | --- |
@@ -191,11 +224,13 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
 | Hush Bell | 0 | 1.0 s | 100 | slows everything around it by half |
 | Prism | 0.9 | 0.12 s | 135 | a beam through a whole line |
 | Cinder Mortar | 10 | 2.3 s | 160 | a shell with a blast, best at the edge |
+| Burning Glass | 34 | 3.6 s | 190 | one heavy ray at the toughest nightmare in reach, up to four times as often inside the flare |
+| Storm Horn | 3 | 3.2 s | 105 | throws everything lit around it back for 0.42 s, and off the loose planks |
 
 ## Ember Tree
 
-50 nodes, 3 of them deep nodes that wait for the full game and the first dawn. The table lives
-in `src/data/skill_tree.gd`.
+65 nodes. 8 wait for the full game: 3 deep nodes for the first dawn, 5 strong ones for the
+second. The table lives in `src/data/skill_tree.gd` and `src/data/skill_far_nodes.gd`.
 
 - **Flame**: light radius, bites the flame survives, slow healing.
 - **Lantern powers**: backdraft and its upgrades, oil reservoir, slower burn, stronger flare.
@@ -204,11 +239,18 @@ in `src/data/skill_tree.gd`.
   the player's own difficulty and income dial.
 - **Posts**: slots 2 to 5, Hush Bell, Prism, Cinder Mortar, damage, fire rate, reach, Night
   Watch and Drill.
+- **The far branches**, priced for the bridge, the mill and the ice. Most of them change what
+  the hands do: Second Wind (the flame comes back once a night), Afterlight (a wider light after
+  a backdraft), Heavy Light (the flare slows), Pressed Embers (embers bring oil), Storm Horn and
+  Long Note, Burning Tracks (a post that leaves burns the ground behind it), Running Start (posts
+  hit 60 percent harder for 5 s after a walk), Burning Glass and Clear Glass (its ray goes
+  through everything), Live Cinders (mortar craters burn).
 - **Three oaths**, one at a time, four nodes each, all of them change behaviour:
   - **Flame**, play the lantern: the flare itself burns, what dies in it gives oil back, the
     light stays where the flare was, letting go of a long flare bursts.
   - **March**, play the posts: posts that were moved are faster, sparks leap, slowed
-    nightmares take more damage, posts carry a light of their own into the dark.
+    nightmares take more damage, posts carry a light of their own into the dark and hit harder.
+    At the mill the wind of the sails keeps posts that marched fast for twice as long.
   - **Ash**, play the embers: embers burn what they pass on their way to the lantern, those on
     the ground burn whoever steps on them, every one that arrives heals the flame a little,
     and every 120 throw a small backdraft.
@@ -222,17 +264,17 @@ The bot plays whole journeys on fixed seeds with each oath. It is a plain player
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
 first and then the cheapest node. Minutes of night time per place, 3 seeds (2026-12-14):
 
-| Build | Standing Stones | Mirror Fen | Broken Bridge |
-| --- | --- | --- | --- |
-| Flame | 23.0 | 15.4 | 11.1 |
-| March | 16.7 | 13.2 | 12.4 |
-| Ash | 20.6 | 11.9 | 12.9 |
-| Slowest against fastest (limit 1.5) | 1.38 | 1.29 | 1.16 |
+| Build | Stones | Fen | Bridge | Mill | Ice |
+| --- | --- | --- | --- | --- | --- |
+| Flame | 23.0 | 16.1 | 11.1 | 16.6 | 21.0 |
+| March | 16.7 | 12.1 | 12.4 | 13.2 | 16.5 |
+| Ash | 20.6 | 14.2 | 10.9 | 16.6 | 17.9 |
+| Slowest against fastest (limit 1.5) | 1.38 | 1.33 | 1.14 | 1.26 | 1.27 |
 
-A journey is 25 to 48 nights and about 46 minutes of night time, without the time spent in
+A journey is 49 to 69 nights and about 80 minutes of night time, without the time spent in
 the tree and on the map. Night 1 is lost after about 30 seconds with 24 to 27 embers (the
 first node costs 8), the first survived night is night 3 or 4 after 109 to 150 seconds of
-play, the largest horde on screen is about 1400 to 1900 nightmares.
+play, the largest horde on screen is about 1500 to 2000 nightmares.
 
 Moving posts must win at least twice as many nights as a static ring, with every oath and in
 every place.
@@ -266,7 +308,8 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
 - Each kind has its own silhouette and way of moving: the Mite is a legged bug that hops, the
   Skitter a hooked blade with whipping tails that darts from side to side, the Brood a
   swelling sack with its young glowing inside, the Hulk a horned beast with plates and two
-  fists that rocks from arm to arm, the Gloom a slow crown of arms around a glowing mouth.
+  fists that rocks from arm to arm, the Gloom a slow crown of arms around a glowing mouth. The Shade, the Snuffer
+  and the Gleaner keep to the same cold family, the Gleaner shows the embers in its belly.
 - All sounds are synthesized in code (`src/core/night_sounds.gd`). Three loops run all the
   time and `NightMix` balances them: a crackling flame bed that roars up with the flare, a
   low drone, and the voice of the horde that grows louder and climbs a fourth as the horde
@@ -277,11 +320,11 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
 ## Demo and full game
 
 - **Demo** (feature tag `demo`): the Standing Stones and the Mirror Fen with the Shroudmoth,
-  the three oaths included. After the second dawn a friendly screen thanks the player and
-  offers "Wishlist the full game", "Keep playing" and the main menu. The bridge stands on the
+  the three oaths included. Their nights can be walked again without an end. After the second dawn a friendly screen thanks the player and
+  offers "Wishlist the full game", "Keep playing" and the main menu. The other places stand on the
   map behind a gate, the deep nodes are marked "Waits in the full game".
 - **Full game**: all places and the whole tree. On mobile the same split is one unlock.
 - No store calls are made from the slice. `GameConfig.STORE_URL` is empty until the Steam
   page exists; the wishlist button then opens it. No paid random rewards, no consumables.
 - Platform hooks used: achievements `FIRST_NIGHT`, `FIRST_DAWN`, stats `kills`, `nights`.
-  No leaderboard.
+  The boards `deep_<place>` wait for the own app id, see `docs/release.md`.

@@ -91,6 +91,16 @@ If the extension is missing, Steam is not running, or the game is started with
 - Code: `Platform.backend.unlock_achievement(id)`, `set_stat_int`, `add_stat_int`,
   `set_stat_float`, then `store_stats()` at checkpoints (end of run), not every frame.
 
+### Leaderboards (deep nights)
+
+- One board per place for the longest deep night in seconds: `deep_stones`, `deep_fen`,
+  `deep_bridge`, `deep_mill`, `deep_ice` (`GameConfig.LEADERBOARD_DEEP` with `Places.IDS`).
+  Sort order descending, display type time in seconds.
+- `DeepBoard` keeps every run on the device and shows that list. It sends the score to the
+  platform only when `GameConfig.may_write_to_platform()` is true, so nothing is sent while the
+  app id is 480. A test checks it against `FakeSteam`.
+- The game does not show the global board yet.
+
 ### Leaderboards (daily seed runs)
 
 - Create each board in Steamworks > Stats & Achievements > Leaderboards with the exact name

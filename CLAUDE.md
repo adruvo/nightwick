@@ -91,11 +91,12 @@ tools\fetch_godotsteam.cmd           GodotSteam binaries, once per clone
   still reach the dawn in 15 to 45 minutes on every seed, win the first night around night
   3 or 4, and moving posts must beat the static ring at least two to one. Update the numbers in
   `docs/gdd.md` in the same change.
-- A new tree node needs: a row in `SkillTree.NODES` (after the nodes it requires), an effect
-  key `NightParams.apply` knows, `NODE_<ID>` and `NODE_<ID>_DESC` in the CSV. Tests check
+- A new tree node needs: a row in `SkillTree.NODES` or `SkillFarNodes.NODES` (after the nodes
+  it requires), an effect key `NightParams.apply` knows, `NODE_<ID>` and `NODE_<ID>_DESC` in the CSV. Tests check
   all three.
 - Nightmares are drawn by `src/game/shaders/enemies.gdshader` from a MultiMesh. A new kind
-  needs a row in every `EnemyTypes` table, a size and a shape in the shader.
+  needs a row in every `EnemyTypes` table, a size and a shape in the shader. A new boss extends
+  `NightBoss` and gets a row in `Places.BOSS`.
 - Hot loops in `NightSim`, `NightTowers`, `NightEmbers` and `NightView` use packed arrays
   and must not allocate per tick. Check with `tools\bench.cmd 3000`.
 - The edge of the light is `NightSim.shape_at`, 64 directions. Never compare a distance with

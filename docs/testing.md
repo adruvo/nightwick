@@ -146,10 +146,12 @@ To cover a new screen add steps to `_smoke()` in `tools/autoplay.gd` or to
 `tools\autoplay.cmd flash` plays the same night twice at a fixed 60 frames per second with
 flares, backdrafts, hits and a dawn, and measures every captured frame on a grid. A flash is a
 pair of opposite changes of at least 10 percent of the full luminance with the darker side
-below 0.8 (the definition of WCAG 2.3.1). Measured 2026-12-13 over 682 frames: with the mode
-off 2.4 percent of the picture flashes more than three times a second; with it on 0.0 percent,
-and no cell changes faster than 0.53 per second during flares and the dawn. Opening a screen
-is the one quick change that is allowed (4.5 per second, once).
+below 0.8 (the definition of WCAG 2.3.1). It plays the
+last night on the ice, the brightest ground, with the whole tree lit. Measured 2026-12-14 over
+682 frames: with the mode off 20.8 percent of the picture flashes more than three times a
+second; with it on 0.0 percent, and no cell changes faster than 0.79 per second during flares,
+the second wind and the dawn. Opening a screen is the one quick change that is allowed (5 per
+second, once).
 
 ## Performance bench
 
@@ -157,23 +159,30 @@ is the one quick change that is allowed (4.5 per second, once).
 tools\bench.cmd 3000
 ```
 
-`tools/bench.gd` runs the real hot path: one night with N nightmares kept alive, five posts
-firing, embers flying, everything drawn, vsync off. It prints the average, p95 and worst frame
+`tools/bench.gd` runs the real hot path: one late night with N nightmares kept alive, all six posts
+with their strongest nodes firing, embers flying, everything drawn, vsync off. It prints the average, p95 and worst frame
 time, the time of one sim step, the processor and GPU time of drawing and the draw calls. A
 second and third argument choose the place and the ground: `tools\bench.cmd 3000 fen lite`.
 
 Measured 2026-12-14 at 1920x1080 with 3000 nightmares (the largest horde of a bot journey is
-about 1900) on a Ryzen 5800X and an RTX 3070 Ti, processor 59 to 70 percent busy with other
-work:
+about 1900) on a Ryzen 5800X and an RTX 3070 Ti, processor 34 to 79 percent busy with other
+work, two runs each:
 
-| Place | Frame avg | p95 | Sim step | GPU |
-| --- | --- | --- | --- | --- |
-| Stones | 2.2 ms | 5.2 ms | 2.6 ms | 1.7 ms |
-| Fen | 2.1 ms | 4.3 ms | 2.1 ms | 1.9 ms |
-| Bridge | 2.0 ms | 3.9 ms | 1.8 ms | 1.8 ms |
+| Place | Frame avg | p95 | Worst | Sim step | GPU |
+| --- | --- | --- | --- | --- | --- |
+| Stones | 3.1 to 3.6 ms | 8.9 to 9.5 ms | 13.9 ms | 5.0 to 5.5 ms | 0.9 ms |
+| Fen | 3.1 to 3.8 ms | 8.1 to 9.5 ms | 15.2 ms | 4.4 to 5.1 ms | 1.0 ms |
+| Bridge | 2.9 to 3.6 ms | 7.7 to 9.1 ms | 13.2 ms | 4.1 to 4.8 ms | 0.9 ms |
+| Mill | 2.4 to 3.0 ms | 6.5 to 8.0 ms | 12.5 ms | 3.5 to 4.2 ms | 0.8 ms |
+| Ice | 2.4 to 3.0 ms | 6.5 to 8.3 ms | 11.9 ms | 3.5 to 4.1 ms | 0.9 ms |
 
-The worst single frame was 8 to 11 ms, the picture takes 6 draw calls. On a quieter machine
-the stones ran at 1.7 ms, p95 3.3 ms.
+The picture takes 6 to 8 draw calls. About 1 ms of a step is the bot that plays the bench, and
+about 1.2 ms the grid for embers that burn.
+
+This bench is harder than the one in the next table, which had five posts, the first five
+nightmares and no strong nodes. With the same content in both builds, the step of the five
+places costs the same as that of the three places after the fix (4.3 against 4.3 ms, processor
+82 percent busy).
 
 The step had doubled between the first place and the journey: every nightmare asked about
 stones, pools, planks and the burning cone in every tick, and every post, ember and stone was
@@ -183,7 +192,7 @@ its own draw call. Same machine, same load (34 to 62 percent), one after the oth
 | --- | --- | --- | --- | --- | --- |
 | One place (589dbc9) | 3.3 ms | 2.3 ms | 6.5 ms | 9.7 ms | 60 |
 | Three places (792fbcd) | 6.6 to 7.1 ms | 4.7 to 5.4 ms | 11.3 to 12.9 ms | 13.8 to 16.3 ms | 101 to 107 |
-| Now | 1.7 ms | 1.7 ms | 3.3 ms | 4.7 to 5.7 ms | 7 |
+| Three places after the fix (886e912) | 1.7 ms | 1.7 ms | 3.3 ms | 4.7 to 5.7 ms | 7 |
 
 What changed: a nightmare looks around every fourth tick (`NightHorde`), the shader reads the
 horde from one texture instead of one call per nightmare (`SwarmTexture`), and everything that

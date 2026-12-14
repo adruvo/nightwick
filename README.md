@@ -12,11 +12,13 @@ landscape touch later. English and Slovak.
 
 ![The Ember Tree](docs/screenshots/tree.png)
 
-![The Broken Bridge](docs/screenshots/bridge.png)
+![The Turning Mill](docs/screenshots/mill.png)
+
+![The Hollow Stag on the thin ice](docs/screenshots/stag.png)
 
 ![The road](docs/screenshots/map.png)
 
-Status: three of eight planned places are playable. See [docs/gdd.md](docs/gdd.md) for the design and
+Status: five of eight planned places are playable. See [docs/gdd.md](docs/gdd.md) for the design and
 [docs/plan.md](docs/plan.md) for what is done and what comes next.
 
 ## The loop
@@ -26,18 +28,21 @@ Status: three of eight planned places are playable. See [docs/gdd.md](docs/gdd.m
    light and light-eaters bite wedges out of it. Point and hold the flare to throw the light
    where you need it, tap the backdraft to throw the horde back, sweep the embers that fall.
 2. The night ends when the flame dies or the morning comes. Embers are kept either way.
-3. Spend embers in the Ember Tree: 50 nodes, three oaths that change how you play, and every
+3. Spend embers in the Ember Tree: 65 nodes, three oaths that change how you play, and every
    node can be put out again for a full refund.
 4. A night you have tried before comes back changed: choose one of two twists for more embers.
 5. Survive the last night of a place and its sun rises. The road leads on: standing stones that
-   throw shadows, a fen whose water carries the light, a broken bridge with two ends.
+   throw shadows, a fen whose water carries the light, a broken bridge with two ends, a mill
+   whose sails turn the dark around, a lake whose ice sinks every post that stands still.
+6. A place that has seen its dawn offers a deep night without a morning. The longest ones are
+   kept in a list.
 
 ## Controls
 
 | | Keyboard and mouse | Gamepad | Touch |
 | --- | --- | --- | --- |
 | Raise or move a post | left click or drag, or `E` at the pointer | left stick + `A` | tap |
-| Choose post type | `1`-`4`, `Tab`, `Shift` | `RB` / `LB` | tap the tray |
+| Choose post type | `1`-`6`, `Tab`, `Shift` | `RB` / `LB` | tap the tray |
 | Flare | point and hold `Space` or right mouse | hold `RT` or `Y` | hold the flame button |
 | Backdraft | `Q` | `X` | tap the ring button |
 | March all posts | hold `R`, point, let go | hold `LT`, point, let go | tap the arrows, then a side |

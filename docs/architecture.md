@@ -46,12 +46,20 @@ tests run thousands of ticks in milliseconds.
   the player sees is what the rules use. Its helpers take the sim as an argument:
   `NightHorde` (how nightmares walk and, a quarter of them per tick, what they notice),
   `SpawnDirector` (rate, the front and its turns, surges, the last wave), `NightTowers`
-  (posts, shells, warmth, the march), `NightEmbers`, `Terrain` (shadows, kindled stones, water,
-  the bridge), `NightBoss` (the Shroudmoth) and `EnemyGrid` (neighbours without a full search). After every `step()` the
+  (where posts stand, warmth, the march, snuffed and sunk posts) on top of `NightShots` (what
+  each kind aims at and what its shot does), `NightFires` (burning tracks and cinders),
+  `NightEmbers`, `Terrain` (shadows, kindled stones, water, the bridge, the sails, the ice),
+  `NightBoss` (the Shroudmoth, and the base of `StagBoss`) and `EnemyGrid` (neighbours without
+  a full search). After every `step()` the
   `ev_*` fields say what happened in that tick; the view reads them and never decides.
 - `Progress` keeps depth, tries, dawn and post layout per place, `travel` changes the place,
   `unlight` refunds a node. `NightModifiers` are the twists: `Progress.choices` offers two,
   `build_params` puts the chosen one into `NightParams`.
+- A **deep night** is a night with `NightParams.endless`: it has no morning and gets one depth
+  deeper every 22 s. `Progress.place_deep` keeps the longest one per place and `DeepBoard` (in
+  `src/platform/`, held by `Platform.deep`) the list of all of them. The list lives in a
+  `NullBackend` on the device; the platform gets the score only when
+  `GameConfig.may_write_to_platform()` allows it.
 - `BotPlayer` plays a night through the same `NightInput` a person gives, with posts moved one
   by one (`MOVING`), together (`MARCHING`) or never (`STATIC`). `JourneyRun` plays a whole
   journey with one oath, `StyleDuel` the same nights with all three kinds of hands. It
@@ -62,6 +70,8 @@ tests run thousands of ticks in milliseconds.
   cards -> night, or the end screen and the journey map after the last night. `NightView` draws the world (ground shader, one
   MultiMesh for nightmares, one for embers, one for effects), `NightHud`, `TreeScreen`,
   `JourneyScreen`, `TwistPanel`, `SummaryPanel` and `EndScreen` are plain Controls built in code.
+- `NightTraces` draws what the night leaves on the ground (cracks, smoke, fires), `MillSails`
+  is one node that only turns.
 - What moves is drawn by shaders, not by loops: `SwarmTexture` copies whole arrays of the sim
   into a float texture and `enemies.gdshader` and `embers.gdshader` read it by instance id.
   Capacities of those arrays are multiples of `SwarmTexture.WIDTH`.
@@ -80,7 +90,7 @@ tests run thousands of ticks in milliseconds.
   lets the new one in only as fast as the limit allows. `FlashMeter` measures captured frames.
   Code that opens a full screen calls `FlashGuard.screen_changes()` (`UiOverlay` does it).
 - Data tables: `src/data/places.gd`, `night_modifiers.gd`, `enemy_types.gd`, `tower_types.gd`,
-  `skill_tree.gd`.
+  `skill_tree.gd` and `skill_far_nodes.gd` (the second half of the tree, read through `SkillTree`).
 
 ## Autoloads
 
