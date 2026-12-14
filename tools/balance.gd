@@ -2,7 +2,7 @@ extends SceneTree
 ## Balance table for one build: plays the whole journey on a few seeds without a window.
 ##
 ## Run: tools\balance.cmd flame 4 1 log      (oath, seeds, first seed, every night)
-## With all instead of an oath every oath plays, each journey in its own thread.
+## With all instead of an oath every oath plays, a few journeys at once.
 ## With duel instead of an oath the same nights are played with three kinds of hands, for
 ## every oath named after it or for all of them.
 ## With all add phone for the packs that phones get instead of single nightmares.
@@ -40,49 +40,55 @@ func _init() -> void:
 ## The journey of every oath on every seed, with the average minutes per place.
 func _journeys(seeds: int, from: int, pack_from: int) -> void:
 	SkillTree.has(SkillTree.ROOT)
-	var threads: Array[Thread] = []
-	for id: String in SkillTree.OATHS:
-		for run_seed: int in range(from, from + seeds):
-			var thread: Thread = Thread.new()
-			var style: BotPlayer.Style = BotPlayer.Style.MARCHING
-			thread.start(
-				JourneyRun.play.bind(run_seed, id, MAX_NIGHTS, Places.COUNT, style, pack_from)
-			)
-			threads.append(thread)
+	var runs: Array[JourneyRun] = []
+	runs.resize(SkillTree.OATHS.size() * seeds)
+	var play: Callable = func(index: int) -> void:
+		runs[index] = JourneyRun.play(
+			from + index % seeds,
+			SkillTree.OATHS[index / seeds],
+			MAX_NIGHTS,
+			Places.COUNT,
+			BotPlayer.Style.MARCHING,
+			pack_from
+		)
+	_in_lanes(play, runs.size())
 	for at: int in SkillTree.OATHS.size():
 		var minutes: PackedFloat32Array = PackedFloat32Array()
 		minutes.resize(Places.COUNT)
 		for index: int in seeds:
-			var journey: JourneyRun = threads[at * seeds + index].wait_to_finish()
+			var journey: JourneyRun = runs[at * seeds + index]
 			print(journey.report())
 			for place: int in Places.COUNT:
 				minutes[place] += journey.minutes[place] / float(seeds)
 		print("average %s: %s" % [SkillTree.OATHS[at], minutes])
 
 
-## Every oath on every seed in its own thread.
+## Every oath on every seed.
 func _duels(arguments: PackedStringArray, seeds: int, from: int) -> void:
 	# Fills the lookup table before the threads need it.
 	SkillTree.has(SkillTree.ROOT)
-	var threads: Array[Thread] = []
 	var oaths: PackedStringArray = PackedStringArray()
 	for id: String in SkillTree.OATHS:
 		if arguments.has(id):
 			oaths.append(id)
 	if oaths.is_empty():
 		oaths = SkillTree.OATHS
-	for id: String in oaths:
-		for run_seed: int in range(from, from + seeds):
-			var thread: Thread = Thread.new()
-			thread.start(_duel.bind(id, run_seed))
-			threads.append(thread)
+	var duels: Array[StyleDuel] = []
+	duels.resize(oaths.size() * seeds)
+	var play: Callable = func(index: int) -> void:
+		duels[index] = _duel(oaths[index / seeds], from + index % seeds)
+	_in_lanes(play, duels.size())
 	for at: int in oaths.size():
 		var total: StyleDuel = StyleDuel.new()
 		total.oath = oaths[at]
 		for index: int in seeds:
-			var duel: StyleDuel = threads[at * seeds + index].wait_to_finish()
-			total.take(duel)
+			total.take(duels[at * seeds + index])
 		print(total.report())
+
+
+func _in_lanes(play: Callable, count: int) -> void:
+	var group: int = WorkerThreadPool.add_group_task(play, count, JourneyRun.LANES, true)
+	WorkerThreadPool.wait_for_group_task_completion(group)
 
 
 func _duel(oath: String, run_seed: int) -> StyleDuel:

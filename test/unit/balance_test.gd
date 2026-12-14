@@ -15,28 +15,25 @@ const SPREAD: float = 1.5
 static var _runs: Array[JourneyRun] = []
 
 
-## Every build on every seed. The sim is plain data, so each journey gets its own thread.
+## Every build on every seed. The sim is plain data, so a few journeys play at
+## once.
 func before() -> void:
 	SkillTree.has(SkillTree.ROOT)
 	_runs.clear()
 	_runs.resize(SEEDS.size() * SkillTree.OATHS.size())
-	var threads: Array[Thread] = []
-	for index: int in _runs.size():
-		var thread: Thread = Thread.new()
-		thread.start(_play.bind(index))
-		threads.append(thread)
-	for index: int in threads.size():
-		_runs[index] = threads[index].wait_to_finish()
-		print(_runs[index].report())
+	var group: int = WorkerThreadPool.add_group_task(_play, _runs.size(), JourneyRun.LANES, true)
+	WorkerThreadPool.wait_for_group_task_completion(group)
+	for run: JourneyRun in _runs:
+		print(run.report())
 
 
 func after() -> void:
 	_runs.clear()
 
 
-static func _play(index: int) -> JourneyRun:
+static func _play(index: int) -> void:
 	var run_seed: int = SEEDS[index % SEEDS.size()]
-	return JourneyRun.play(run_seed, SkillTree.OATHS[index / SEEDS.size()], MAX_NIGHTS)
+	_runs[index] = JourneyRun.play(run_seed, SkillTree.OATHS[index / SEEDS.size()], MAX_NIGHTS)
 
 
 func test_every_build_sees_every_dawn_in_time() -> void:

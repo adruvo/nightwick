@@ -3,6 +3,10 @@ extends RefCounted
 ## A bot that plays the journey from the first night to the last dawn. The balance test and
 ## tools/balance.gd compare builds with it.
 
+## How many journeys are worth playing at once. They share the script data, so more threads only
+## wait for each other: 4 finish as many per second as 8, and 16 only half of that.
+const LANES: int = 4
+
 var run_seed: int = 1
 var oath: String = ""
 var progress: Progress = Progress.new()
