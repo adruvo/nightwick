@@ -1,12 +1,12 @@
 extends Node
 ## Eyes and hands of the scripted playtest: keys, mouse, waiting and screenshots. The
-## walks themselves are in autoplay.gd, autoplay_places.gd and autoplay_flash.gd.
+## walks themselves are in autoplay.gd and the autoplay_*.gd files next to it.
 
 const OUT_DIR: String = "res://out/autoplay"
 const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
 const SAVE_PATH: String = "user://autoplay_save.json"
 
-## Scenario name from --autoplay=NAME: smoke, places or flash.
+## Scenario name from --autoplay=NAME: smoke, places, first, crowd or flash.
 var argument: String = "smoke"
 
 var _shot_index: int = 0
@@ -14,7 +14,7 @@ var _failed: bool = false
 var _errors: ErrorWatch = ErrorWatch.new()
 
 
-## Counts script errors: a walk that reaches its end over broken code has not passed.
+## Counts script and shader errors: a walk that reaches its end over broken code has not passed.
 class ErrorWatch:
 	extends Logger
 	var count: int = 0
@@ -29,7 +29,7 @@ class ErrorWatch:
 		error_type: int,
 		_backtraces: Array[ScriptBacktrace]
 	) -> void:
-		if error_type == ERROR_TYPE_SCRIPT:
+		if error_type in [ERROR_TYPE_SCRIPT, ERROR_TYPE_SHADER]:
 			count += 1
 
 
@@ -44,7 +44,8 @@ func _ready() -> void:
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(path)
 	Settings.use_path(SETTINGS_PATH)
-	Settings.set_language("en")
+	var language: String = DevTools.argument(DevTools.user_arguments(), "--lang")
+	Settings.set_language("en" if language.is_empty() else language)
 	Save.use_path(SAVE_PATH)
 	await _play(argument)
 	if has_failed():
@@ -58,7 +59,7 @@ func _play(_scenario: String) -> void:
 
 func has_failed() -> bool:
 	if _errors.count > 0:
-		fail("%d script errors, see the log" % _errors.count)
+		fail("%d script or shader errors, see the log" % _errors.count)
 		_errors.count = 0
 	return _failed
 
@@ -142,6 +143,18 @@ func hold(action: StringName, seconds: float) -> void:
 	Input.action_press(action)
 	await wait(seconds)
 	Input.action_release(action)
+
+
+## Lights everything that fits one oath.
+func grow(progress: Progress, oath: String) -> void:
+	progress.unlight_all()
+	var purse: int = progress.embers
+	progress.embers = 10000000
+	for node: String in SkillTree.ids():
+		var of: String = SkillTree.oath(node)
+		if (of.is_empty() or of == oath) and SkillTree.dawns(node) <= progress.dawn_count():
+			progress.buy(node, true)
+	progress.embers = maxi(purse, 5200)
 
 
 func shot(label: String) -> void:

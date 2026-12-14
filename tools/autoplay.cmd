@@ -3,22 +3,21 @@ rem Scripted visual playtest with screenshots in out\autoplay\. Opens a real win
 rem   tools\autoplay.cmd               1920x1080
 rem   tools\autoplay.cmd 1280x800      Steam Deck size (any WxH works)
 rem   tools\autoplay.cmd places [WxH]  every place, its last night, its dawn, the map
+rem   tools\autoplay.cmd first [WxH]   a new player from an empty save to the second place
+rem   tools\autoplay.cmd places 1280x800 sk   the last argument is the language
+rem   tools\autoplay.cmd crowd [WxH]   the thickest moment of every place, always the same
 rem   tools\autoplay.cmd flash         measures flashes with the no flash setting off and on
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
 set "WALK=smoke"
 set "PACE="
-if /i "%~1"=="places" (
-    set "WALK=places"
-    shift
-)
-if /i "%~1"=="flash" (
-    set "WALK=flash"
-    set "PACE=--fixed-fps 60"
-    shift
-)
+for %%W in (places first crowd flash) do if /i "%~1"=="%%W" set "WALK=%%W"
+if "%WALK%"=="flash" set "PACE=--fixed-fps 60"
+if not "%WALK%"=="smoke" shift
 set "SIZE=%~1"
 if "%SIZE%"=="" set "SIZE=1920x1080"
-"%GODOT_BIN%" --path . %PACE% --resolution %SIZE% -- --autoplay=%WALK%
+set "SPEECH=%~2"
+if "%SPEECH%"=="" set "SPEECH=en"
+"%GODOT_BIN%" --path . %PACE% --resolution %SIZE% -- --autoplay=%WALK% --lang=%SPEECH%
 exit /b %ERRORLEVEL%

@@ -6,10 +6,14 @@ extends "res://tools/autoplay_hands.gd"
 ##
 ## Run: tools\autoplay.cmd            (or: godot --path . -- --autoplay=smoke)
 ##      tools\autoplay.cmd places     every place, its trick, its last night and dawn
+##      tools\autoplay.cmd first      a new player from an empty save to the second place
+##      tools\autoplay.cmd crowd      the thickest moment of every place, always the same one
 ##      tools\autoplay.cmd flash      measures flashes with the no flash setting off and on
 ## Exit code 0 means every step saw the screen it expected.
 
 const PlacesWalk: GDScript = preload("res://tools/autoplay_places.gd")
+const FirstWalk: GDScript = preload("res://tools/autoplay_first.gd")
+const CrowdWalk: GDScript = preload("res://tools/autoplay_crowd.gd")
 const FlashWalk: GDScript = preload("res://tools/autoplay_flash.gd")
 
 
@@ -18,6 +22,12 @@ func _play(scenario: String) -> void:
 		"places":
 			var places: PlacesWalk = PlacesWalk.new(self)
 			await places.play()
+		"first":
+			var first: FirstWalk = FirstWalk.new(self)
+			await first.play()
+		"crowd":
+			var crowd: CrowdWalk = CrowdWalk.new(self)
+			await crowd.play()
 		"flash":
 			var flash: FlashWalk = FlashWalk.new(self)
 			await flash.play()

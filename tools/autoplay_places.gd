@@ -37,7 +37,7 @@ func _place(game: Game, place: int) -> void:
 	var id: String = Places.IDS[place]
 	var progress: Progress = game.progress
 	var oath: String = SkillTree.OATHS[place % SkillTree.OATHS.size()]
-	_grow(progress, oath)
+	_hands.grow(progress, oath)
 	progress.place = place
 	progress.depth = Places.NIGHTS_TO_DAWN[place] - 1
 	progress.tries = 0
@@ -85,18 +85,6 @@ func _place(game: Game, place: int) -> void:
 	game.open_map()
 	await _hands.wait(0.8)
 	await _hands.shot(id + "_map")
-
-
-## Lights everything that fits one oath.
-func _grow(progress: Progress, oath: String) -> void:
-	progress.unlight_all()
-	var purse: int = progress.embers
-	progress.embers = 10000000
-	for node: String in SkillTree.ids():
-		var of: String = SkillTree.oath(node)
-		if (of.is_empty() or of == oath) and SkillTree.dawns(node) <= progress.dawn_count():
-			progress.buy(node, true)
-	progress.embers = maxi(purse, 5200)
 
 
 func _until_time(game: Game, seconds: float) -> void:
