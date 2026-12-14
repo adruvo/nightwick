@@ -30,11 +30,15 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 2. **Length.** Five places are about 80 minutes of night time for the bot, so two to four
    hours for a person. 8 to 10 hours need the other three places and what people make of the
    deep nights.
-3. **Phones.** The Android emulator held 60 frames per second in the menu night and 50 with
-   2000 nightmares before the mill and the ice. With the new content it was only seen on a
-   fully loaded computer, at 13 to 24. No real phone was measured.
+3. **Phones.** The 13 to 24 frames per second on the emulator were a busy computer, not a
+   regression: three builds gave the same numbers side by side, 59 to 60 with 2000 nightmares
+   on a quieter one (`docs/mobile.md`). Phones also get packs now. No real phone was measured.
 4. Sound was measured, not heard, and there is no music yet.
-5. The last wave of the bridge is so dense that single nightmares cannot be told apart.
+5. **The first dawn of a slow player.** A scripted player who places badly and buys blindly
+   survives the first night on night 4, but needs more than 30 nights for the first dawn. Only
+   people can say whether that is tiring.
+6. The card with the hint sits in the left lane, far from what it talks about. It pops when it
+   changes, the line at the post itself does not exist yet.
 
 ## Road to 1.0
 

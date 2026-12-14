@@ -30,7 +30,8 @@ Status: five of eight planned places are playable. See [docs/gdd.md](docs/gdd.md
 2. The night ends when the flame dies or the morning comes. Embers are kept either way.
 3. Spend embers in the Ember Tree: 65 nodes, three oaths that change how you play, and every
    node can be put out again for a full refund.
-4. A night you have tried before comes back changed: choose one of two twists for more embers.
+4. A night you have tried before comes back changed: choose one of two twists for more embers,
+   or after two losses the same night again.
 5. Survive the last night of a place and its sun rises. The road leads on: standing stones that
    throw shadows, a fen whose water carries the light, a broken bridge with two ends, a mill
    whose sails turn the dark around, a lake whose ice sinks every post that stands still.

@@ -75,6 +75,14 @@ tests run thousands of ticks in milliseconds.
 - What moves is drawn by shaders, not by loops: `SwarmTexture` copies whole arrays of the sim
   into a float texture and `enemies.gdshader` and `embers.gdshader` read it by instance id.
   Capacities of those arrays are multiples of `SwarmTexture.WIDTH`.
+- Nightmares are one MultiMesh drawn three times with the uniform `layer`: the crowd, the single
+  dangers over it, the bosses on top. `crowd` (from the number alive) thins the small ones and
+  dims deaths and hits, so a great horde does not turn into one mass.
+- `NightEffects` turns the `ev_*` fields of a step into sparks, bolts and marks. `NightControls`
+  holds what the hands do, `Game` turns it into orders. `HudPainter` and `UiText` are the shared
+  small pictures and labels of the screens.
+- Phones get packs: above `NightParams.pack_from` nightmares the stream sends one body for two or
+  three of a kind (`NightSim.pack`). See `docs/mobile.md`.
 - `Pen` draws like a `CanvasItem` but collects a layer into one triangle list, one draw call
   for all posts, rings and lines. Every painter takes a `Pen`. Stones, reeds and planks are
   only drawn again when the light on them changed (`NightView._scenery_changed`), the reeds

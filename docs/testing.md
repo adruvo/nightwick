@@ -80,12 +80,12 @@ test/fixtures/       saves/v1.json ... one file per save version, broken files, 
 
 ### Balance and sound
 
-- `balance_test.gd` plays the whole journey with each of the three oaths on three seeds: every
+- `balance_test.gd` plays the whole journey with each of the three oaths on six seeds: every
   dawn inside its time, no build more than 1.5 times slower than another in any place. Then it
   plays the same nights with three kinds of hands: posts that move must win at least twice as
   many nights as a static ring, with every oath and in every place. Every run
-  has its own thread; the suite takes two to three minutes. The numbers in `docs/gdd.md` come
-  from three seeds: `tools\balance.cmd all 3`, `tools\balance.cmd duel 3`.
+  has its own thread; the suite takes about four minutes. The numbers in `docs/gdd.md` come
+  from `tools\balance.cmd all 6` and `tools\balance.cmd duel 3`.
 - `night_sound_test.gd` measures the generated samples: peak (no clipping), loudness, silent
   start and end, the seam of the loops, and that frequent sounds are quieter than rare ones.
 
@@ -123,16 +123,21 @@ a floor, not a proof: it shows that a test exists, not that the test is good.
 tools\autoplay.cmd                 1920x1080, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800        Steam Deck size
 tools\autoplay.cmd places [WxH]    every place: night, march, twist, last night, dawn, map
+tools\autoplay.cmd first [WxH]     a new player on an empty save, to the second place
+tools\autoplay.cmd crowd [WxH]     the same thick moment of every last night, to compare looks
 tools\autoplay.cmd flash           flashes measured with the no-flash mode off and on
 tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
+
+Every walk takes a language as its last argument: `tools\autoplay.cmd first 1280x800 sk`. Look
+at new texts in both.
 
 `tools/autoplay.gd` is attached when the game starts with `-- --autoplay=smoke`. It sends
 real key and gamepad events, checks the expected screen after each step and saves a PNG
 with `get_viewport().get_texture().get_image()` after `RenderingServer.frame_post_draw`.
 It needs a real window (not `--headless`). It uses its own settings and save files. Exit
-code 0 and the line `AUTOPLAY OK` mean every step saw the screen it expected and no script
-error was printed on the way.
+code 0 and the line `AUTOPLAY OK` mean every step saw the screen it expected and no script or
+shader error was printed on the way.
 
 The screenshots are for looking at. After any visible change open them and check: nothing
 clipped or overlapping at 1280x800, focus ring visible, text readable, hints match the
@@ -148,8 +153,8 @@ flares, backdrafts, hits and a dawn, and measures every captured frame on a grid
 pair of opposite changes of at least 10 percent of the full luminance with the darker side
 below 0.8 (the definition of WCAG 2.3.1). It plays the
 last night on the ice, the brightest ground, with the whole tree lit. Measured 2026-12-14 over
-682 frames: with the mode off 20.8 percent of the picture flashes more than three times a
-second; with it on 0.0 percent, and no cell changes faster than 0.79 per second during flares,
+682 frames: with the mode off 14.1 percent of the picture flashes more than three times a
+second; with it on 0.0 percent, and no cell changes faster than 0.65 per second during flares,
 the second wind and the dawn. Opening a screen is the one quick change that is allowed (5 per
 second, once).
 
@@ -161,8 +166,10 @@ tools\bench.cmd 3000
 
 `tools/bench.gd` runs the real hot path: one late night with N nightmares kept alive, all six posts
 with their strongest nodes firing, embers flying, everything drawn, vsync off. It prints the average, p95 and worst frame
-time, the time of one sim step, the processor and GPU time of drawing and the draw calls. A
-second and third argument choose the place and the ground: `tools\bench.cmd 3000 fen lite`.
+time, the time of one sim step, the processor and GPU time of drawing and the draw calls. The
+words after the number choose the place and the ground: `tools\bench.cmd 3000 fen lite`. With
+`easy` it is the scene of the first measurements (five posts, no strong nodes, the first five
+kinds), with `packs` the horde is thinned like on a phone.
 
 Measured 2026-12-14 at 1920x1080 with 3000 nightmares (the largest horde of a bot journey is
 about 1900) on a Ryzen 5800X and an RTX 3070 Ti, processor 34 to 79 percent busy with other
@@ -176,7 +183,9 @@ work, two runs each:
 | Mill | 2.4 to 3.0 ms | 6.5 to 8.0 ms | 12.5 ms | 3.5 to 4.2 ms | 0.8 ms |
 | Ice | 2.4 to 3.0 ms | 6.5 to 8.3 ms | 11.9 ms | 3.5 to 4.1 ms | 0.9 ms |
 
-The picture takes 6 to 8 draw calls. About 1 ms of a step is the bot that plays the bench, and
+The picture took 6 to 8 draw calls; since the horde is drawn in three layers it takes 8 to 10. On a
+fully busy processor (100 percent) the same bench gave 4.8 to 6.0 ms per frame, 10.9 to 12.8 ms
+p95 and 0.7 to 1.1 ms GPU, so the layers cost nothing that can be seen. About 1 ms of a step is the bot that plays the bench, and
 about 1.2 ms the grid for embers that burn.
 
 This bench is harder than the one in the next table, which had five posts, the first five

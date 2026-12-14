@@ -46,19 +46,21 @@ in the player's hands.
   and must be swept with the pointer outside of it.
 - The night ends when the flame takes its last bite or when the morning comes. A survived
   night pays a quarter more embers and makes the next night one step deeper. A lost night
-  pays up to 17 embers for the share of it that was held, so even a first night without a
+  pays up to 22 embers for the share of it that was held, so even a first night without a
   single kill buys a node.
 - **Ember Tree**. Embers buy nodes that change the next night in a visible way.
-- **Twist**. A night that was tried before is never repeated as it was: the player chooses
-  one of two changes, each with a higher reward.
+- **Twist**. Before a night that was tried before the player chooses one of two changes, each
+  with a higher reward. Nobody is asked before the first survived night, and after two losses
+  in a row a third card offers the night as it was: twists make a night harder, and a weak
+  player was caught in a row of them.
 - **Dawn**. After 5 or 6 survived nights in a place its last night opens: longer, with one
   great wave at 80 percent or a boss. Surviving it brings the sunrise of that place and opens
   the road to the next one. The tree and the embers come along.
 
 Every night either unlocks something or visibly moves the purse toward the next node. The
 summary after each night shows how far the flame was held on a line from moon to sun, time,
-nightmares banished, embers gathered, which of them are records, and how many embers are
-missing for the next node.
+nightmares banished, embers gathered, which of them are records (not after the first night,
+where everything is one), and how many embers are missing for the next node.
 
 ## The journey
 
@@ -102,8 +104,9 @@ the question is when, not how long:
    edge stand in the dark.
 
 With both bosses the dawn waits until they are dead. Wounds from a lost last night stay (12 percent each, 48 at
-most), and in every place a lost last night makes the next horde 9 percent thinner, five times
-at most, so nobody is stuck at the end.
+most), and in every place a lost last night makes the next horde 15 percent thinner, five times
+at most, so nobody is stuck at the end. Every other lost night makes it 5.5 percent thinner, the
+ones before the first morning 15 percent.
 
 ### Deep night
 
@@ -154,24 +157,25 @@ journey and in every place over the oaths:
 
 | Oath | Place | Nights | Static ring | One by one | March |
 | --- | --- | --- | --- | --- | --- |
-| Flame | Stones | 67 | 7 | 30 | 23 |
-| Flame | Fen | 36 | 6 | 17 | 18 |
-| Flame | Bridge | 21 | 0 | 10 | 19 |
-| Flame | Mill | 33 | 5 | 15 | 21 |
-| Flame | Ice | 45 | 0 | 13 | 22 |
-| March | Stones | 51 | 2 | 32 | 22 |
-| March | Fen | 27 | 1 | 13 | 18 |
-| March | Bridge | 25 | 0 | 4 | 18 |
-| March | Mill | 26 | 0 | 20 | 18 |
-| March | Ice | 36 | 0 | 25 | 18 |
-| Ash | Stones | 64 | 4 | 32 | 22 |
-| Ash | Fen | 31 | 2 | 8 | 19 |
-| Ash | Bridge | 21 | 2 | 19 | 18 |
-| Ash | Mill | 36 | 0 | 28 | 19 |
-| Ash | Ice | 37 | 0 | 27 | 22 |
+| Flame | Stones | 68 | 7 | 30 | 23 |
+| Flame | Fen | 35 | 7 | 13 | 18 |
+| Flame | Bridge | 25 | 0 | 12 | 20 |
+| Flame | Mill | 26 | 6 | 15 | 19 |
+| Flame | Ice | 32 | 0 | 16 | 20 |
+| March | Stones | 51 | 0 | 26 | 22 |
+| March | Fen | 27 | 1 | 11 | 18 |
+| March | Bridge | 27 | 0 | 7 | 19 |
+| March | Mill | 39 | 0 | 33 | 26 |
+| March | Ice | 27 | 0 | 20 | 18 |
+| Ash | Stones | 62 | 3 | 26 | 22 |
+| Ash | Fen | 30 | 1 | 6 | 18 |
+| Ash | Bridge | 20 | 2 | 13 | 18 |
+| Ash | Mill | 41 | 0 | 20 | 20 |
+| Ash | Ice | 37 | 0 | 27 | 21 |
 
-One by one costs 10 to 79 orders a night, marching 11 to 34. The closest calls are the flame in
-the fen and at the mill, one by one, with 2.8 and 3 to 1.
+One by one costs 12 to 79 orders a night, marching 9 to 34. Over the journey
+the closest call is the flame, one by one, with 4.3 to 1, over the oaths it is the fen with 3.3
+to 1. A single cell of the table can be closer: the flame in the fen is 1.9 and at the mill 2.5.
 
 ## Light and placement: the four pressures
 
@@ -255,6 +259,10 @@ second. The table lives in `src/data/skill_tree.gd` and `src/data/skill_far_node
     the ground burn whoever steps on them, every one that arrives heals the flame a little,
     and every 120 throw a small backdraft.
 
+Until the first dawn the tree shows what is lit, what can be lit and one step further: 16
+nodes on the first visit instead of 65. The road and "Put all out" appear when there is
+something to do with them.
+
 Any lit node can be put out for a full refund, and so can the whole tree, as often as the
 player likes. Trying another oath costs nothing.
 
@@ -262,26 +270,29 @@ player likes. Trying another oath costs nothing.
 
 The bot plays whole journeys on fixed seeds with each oath. It is a plain player: posts
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
-first and then the cheapest node. Minutes of night time per place, 3 seeds (2026-12-14):
+first and then the cheapest node. Minutes of night time per place, 6 seeds (2026-12-14):
 
 | Build | Stones | Fen | Bridge | Mill | Ice |
 | --- | --- | --- | --- | --- | --- |
-| Flame | 23.0 | 16.1 | 11.1 | 16.6 | 21.0 |
-| March | 16.7 | 12.1 | 12.4 | 13.2 | 16.5 |
-| Ash | 20.6 | 14.2 | 10.9 | 16.6 | 17.9 |
-| Slowest against fastest (limit 1.5) | 1.38 | 1.33 | 1.14 | 1.26 | 1.27 |
+| Flame | 22.1 | 16.6 | 11.9 | 14.0 | 18.3 |
+| March | 17.0 | 12.7 | 12.3 | 18.1 | 14.6 |
+| Ash | 20.7 | 14.1 | 10.0 | 16.8 | 17.8 |
+| Slowest against fastest (limit 1.5) | 1.30 | 1.31 | 1.24 | 1.29 | 1.26 |
 
-A journey is 49 to 69 nights and about 80 minutes of night time, without the time spent in
-the tree and on the map. Night 1 is lost after about 30 seconds with 24 to 27 embers (the
-first node costs 8), the first survived night is night 3 or 4 after 109 to 150 seconds of
-play, the largest horde on screen is about 1500 to 2000 nightmares.
+A journey is 53 to 69 nights and 69 to 89 minutes of night time, without the time spent in
+the tree and on the map. Night 1 is lost after about 30 seconds with 28 to 36 embers (the
+first node costs 8), the first survived night is night 3 or 4 after 108 to 149 seconds of
+play, the largest horde on screen is about 1500 to 1800 nightmares.
 
 Moving posts must win at least twice as many nights as a static ring, with every oath and in
 every place.
 
 ## Onboarding
 
-No tutorial screen. Play starts the first night directly from the main menu button. One
+No tutorial screen. Play starts the first night directly from the main menu button. The first
+post is offered on the side the horde comes from until the player points elsewhere. The hint
+to move a post stays, night after night, until one was moved: that is the rule the game
+stands on. One
 line of contextual text at a time, only while it matters: raise a post, the light rule, no
 post on the side of the horde, the eyes of the next side, the aimed flare when the first
 crowd arrives, the wind, the light-eater, sweep embers, backdraft when it is bought, a free
@@ -294,7 +305,11 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   Outfit.
 - The darkness is a shader on the ground: cracked stone lit by the lantern with a
   flickering soft edge. Nightmares are one MultiMesh, drawn by a shader as silhouettes with
-  glowing eyes that stay visible in the dark. Shots, beams, blasts, embers and the flame
+  glowing eyes that stay visible in the dark. A great horde is drawn in three layers: the small
+  kinds shrink by up to 30 percent and fade behind the front, so the first rows and the single
+  dangers (Hulk, Gloom, Snuffer, Gleaner, Shade) stand out with a lit edge, bosses on top. Who came
+  first is drawn over who came later. The rules see none of this. Deaths and hits also shine less in a great horde, or the middle of the
+  fight would be one white blot. Shots, beams, blasts, embers and the flame
   are drawn in code and additive glow.
 - **No-flash mode** (settings): the finished picture is compared with the last one and no part
   of it may change its brightness by more than 20 percent per second, flare, dawn, hits, beams

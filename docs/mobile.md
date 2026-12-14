@@ -49,21 +49,43 @@ place is painted into a texture once, and the noise comes from a texture too. Th
 edge and the shadows are the same code as on the desktop. The setting "Light quality" overrides
 it. On a desktop GPU it saves 20 to 47 percent of the GPU time, see `docs/testing.md`.
 
-On the Android emulator (API 36, 2400x1080, 2026-12-14) the menu night runs at 59 to 60 frames
-per second, which is the limit of its screen. Before the picture was batched it ran at 22 to 26:
-110 to 170 draw calls kept one core busy, now there are 8. With `--bench` on the same emulator:
+On the Android emulator (API 36, 2400x1080) the menu night runs at 59 to 60 frames per second,
+which is the limit of its screen.
 
-| Nightmares | Frames per second | p95 | Sim step |
+### 2000 nightmares: no regression, a busy computer
+
+An earlier run gave 13 to 24 frames per second with 2000 nightmares where 50 had been seen
+before. On 2026-12-14 three builds ran the same scenes on the same emulator, one after the
+other: 886e912 (three places, the run with 50), 2b69c44 (five places) and the version after it.
+
+| Scene, computer | 886e912 | 2b69c44 | Now |
 | --- | --- | --- | --- |
-| 600 | 57 | 23 ms | 1.0 ms |
-| 2000 | 50 | 31 ms | 3.0 ms |
+| `2000,stones,lite,easy`, quiet | 57 to 59 | 52 to 60 | 57 |
+| `2000,stones,lite`, 88 to 100 percent busy | 30 | 30 | 30 |
+| `2000,stones,lite`, 50 percent busy, fresh boot | - | - | 59 to 60 |
+| `2000,stones,lite`, sim step | 3.5 to 4.8 ms | 3.8 to 4.9 ms | 3.2 to 5.0 ms |
 
-Wait a minute after a boot before measuring. The table was measured with three places, five
-posts and no strong nodes. The bench has become harder since (six posts with their strongest
-nodes, a late night). Its only runs on the emulator so far, on a computer that was 100 percent
-busy,
-gave 13 to 24 frames per second with 2000 nightmares and a step of 9 to 12 ms. Measure again
-on a quiet machine. A real phone is still to be measured.
+All builds get the same frames at the same moment. The same build went from 60 to 16 within an
+hour only because other programs used the processor and the graphics card, and the emulator
+itself slows down some minutes after a boot. The old number came from such a moment, and the
+bench had become harder at the same time. So: compare builds only one after the other in the
+same minutes, after a fresh boot, and read the step time, which hardly moves.
+
+### Packs
+
+A phone is still slower than this computer, so it gets a cheaper horde. From 700 nightmares on
+the field the stream sends one body for two of a kind, from 1050 for three
+(`NightParams.PHONE_PACK_FROM`, `SpawnDirector.pack_size`). A pack is drawn larger, bites, pays
+and counts for all its members, and has 70 percent of the health of each further one because a
+blast hits it only once. Light-eaters, shades, snuffers and gleaners never come in packs. 2000
+nightmares are 1250 bodies, and the step falls from 3.3 to 2.0 ms on the emulator.
+
+It is as hard as before: the bot needs 76 to 84 minutes for the journey with packs and 75 to 83
+without (6 seeds, averages of the three oaths, `tools\balance.cmd all 6 1 phone`). The first two
+places never reach 700 and are the same to the second. The oaths lie a little further apart at
+the mill (1.55 times instead of 1.29).
+
+A real phone is still to be measured.
 
 ## Android signing
 
