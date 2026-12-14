@@ -153,7 +153,7 @@ func decide(sim: NightSim) -> NightInput:
 		_flaring = crowd >= 2 and sim.oil > 0.0
 	else:
 		_flaring = crowd >= enough and oil_share >= FLARE_KEEP_OIL
-	if _boss_angle(sim) != INF:
+	if _boss_angle(sim) != INF and sim.boss.saves_flare():
 		var ready: bool = oil_share >= (0.0 if _flaring or sim.boss.is_diving_soon() else 0.5)
 		_flaring = sim.boss.wants_flare() and ready
 	input.flare = _flaring

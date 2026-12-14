@@ -31,6 +31,10 @@ func wants_flare() -> bool:
 	return false
 
 
+func saves_flare() -> bool:
+	return false
+
+
 func _feel_flare(_sim: NightSim) -> void:
 	pass
 

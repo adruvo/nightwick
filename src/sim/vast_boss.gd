@@ -37,6 +37,10 @@ func wants_flare() -> bool:
 	return false
 
 
+func saves_flare() -> bool:
+	return false
+
+
 func wants_pulse() -> bool:
 	return mood == Mood.DIVE and breath >= FULL_AT
 

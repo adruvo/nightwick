@@ -40,6 +40,10 @@ func wants_flare() -> bool:
 	return mood == Mood.DIVE or is_diving_soon()
 
 
+func saves_flare() -> bool:
+	return mood != Mood.BARE
+
+
 func _feel_flare(sim: NightSim) -> void:
 	if not wants_flare():
 		shroud = minf(shroud + sim.dt * 0.5, 1.0)

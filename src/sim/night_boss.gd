@@ -71,6 +71,11 @@ func wants_flare() -> bool:
 	return mood != Mood.BARE
 
 
+## The oil is better kept for the boss than spent on the horde.
+func saves_flare() -> bool:
+	return true
+
+
 ## True while a backdraft now is the answer to what it does.
 func wants_pulse() -> bool:
 	return false

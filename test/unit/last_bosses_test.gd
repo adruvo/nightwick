@@ -162,3 +162,11 @@ func _expect(hints: NightHints, sim: NightSim, progress: Progress, key: StringNa
 	assert_str(String(hints.shown)).is_equal(String(key))
 	assert_str(text).is_not_empty()
 	assert_bool(text.begins_with("TUTORIAL")).is_false()
+
+
+func test_the_last_two_bosses_leave_the_flare_to_the_horde() -> void:
+	# The moth and the stag are fought with the flare, so a player saves oil for them.
+	assert_bool(NightBoss.new().saves_flare()).is_true()
+	assert_bool(StagBoss.new().saves_flare()).is_true()
+	assert_bool(WeaverBoss.new().saves_flare()).is_false()
+	assert_bool(VastBoss.new().saves_flare()).is_false()
