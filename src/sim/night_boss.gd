@@ -25,6 +25,12 @@ const FARTHEST: float = 330.0
 const ROUND_SHARE: float = 0.36
 const CALL_EVERY: float = 8.0
 const CALL_COUNT: int = 5
+## A wounded boss bleeds the light it swallowed: one ember for this share of its health, worth
+## this share of what it pays at the end. The horde is thin on its night, so with the oath
+## of ash this light burns the boss as well: this much more of every wound.
+const BLEED: float = 0.01
+const ASH_BURNS: float = 0.3
+const BLEED_PAYS: float = 0.005
 
 var mood: Mood = Mood.ASLEEP
 var hp: float = 0.0
@@ -49,6 +55,7 @@ var _call_in: float = CALL_EVERY
 var _turn: float = 1.0
 var _distance: float = 0.0
 var _floor: float = 0.0
+var _bled_at: float = 0.0
 
 
 static func make(of_kind: int) -> NightBoss:
@@ -129,6 +136,7 @@ func step(sim: NightSim) -> void:
 		Mood.DIVE:
 			_dive(sim)
 		Mood.BARE:
+			_bleed(sim)
 			_lie_bare(sim)
 	if mood != Mood.DEAD:
 		_write(sim)
@@ -138,6 +146,7 @@ func _wake(sim: NightSim) -> void:
 	if mood == Mood.ASLEEP:
 		hp_max = EnemyTypes.HP[kind()] * sim.params.hp_scale()
 		hp = hp_max * (1.0 - sim.params.boss_wounds)
+		_bled_at = hp
 		# From above or from below, the sides of the screen belong to the HUD.
 		angle = PI * 0.5 if sim.director.front_angle < PI else PI * 1.5
 		_distance = sim.spawn_radius * 0.8
@@ -215,6 +224,18 @@ func _bite(sim: NightSim) -> void:
 	bites += 1
 	sim.flame -= EnemyTypes.BITE[kind()]
 	sim.ev_bite += EnemyTypes.BITE[kind()]
+
+
+func _bleed(sim: NightSim) -> void:
+	var drop: float = hp_max * BLEED
+	while _bled_at - hp >= drop:
+		_bled_at -= drop
+		if sim.params.ember_burn > 0.0:
+			hurt(drop * ASH_BURNS)
+		var spot: Vector2 = Vector2.RIGHT.rotated(sim.rng.range_float(0.0, TAU))
+		spot = position() + spot * EnemyTypes.RADIUS[kind()] * sim.rng.range_float(0.1, 0.5)
+		var worth: float = EnemyTypes.EMBERS[kind()] * BLEED_PAYS * sim.params.ember_scale()
+		sim.embers.drop(spot.x, spot.y, worth)
 
 
 func _lie_bare(sim: NightSim) -> void:

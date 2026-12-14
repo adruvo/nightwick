@@ -170,3 +170,25 @@ func test_the_last_two_bosses_leave_the_flare_to_the_horde() -> void:
 	assert_bool(StagBoss.new().saves_flare()).is_true()
 	assert_bool(WeaverBoss.new().saves_flare()).is_false()
 	assert_bool(VastBoss.new().saves_flare()).is_false()
+
+
+func test_a_wounded_boss_bleeds_embers_and_they_burn_it_with_the_oath_of_ash() -> void:
+	var left: PackedFloat32Array = PackedFloat32Array()
+	for ash: float in [0.0, 0.44]:
+		var sim: NightSim = _sim(Places.HILL, EnemyTypes.NIGHT)
+		sim.params.ember_burn = ash
+		while not sim.boss.wants_pulse():
+			sim.step(_idle)
+		_pulse(sim)
+		assert_int(sim.boss.mood).is_equal(NightBoss.Mood.BARE)
+		var before: int = sim.embers.count
+		sim.boss.hurt(sim.boss.hp_max * 0.1)
+		sim.step(_idle)
+		assert_int(sim.embers.count).is_greater_equal(before + 8)
+		left.append(sim.boss.hp / sim.boss.hp_max)
+	assert_float(left[1]).is_less(left[0] - 0.02)
+
+
+func test_embers_burn_hotter_in_the_deepest_nights() -> void:
+	assert_float(NightEmbers.hot(NightEmbers.HOT_DEPTH)).is_equal(1.0)
+	assert_float(NightEmbers.hot(NightEmbers.HOT_DEPTH + 5)).is_greater(2.0)

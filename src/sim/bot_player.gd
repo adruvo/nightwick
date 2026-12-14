@@ -51,6 +51,7 @@ const MOVE_WORTH: float = 1.0
 const THREAT_REACH: float = 2.2
 ## A march is an order for everybody: only when the threat is clearly on another side.
 const MARCH_EVERY: float = 0.8
+const BEAM_LOOK: int = 60
 const MARCH_OFF: float = 1.0
 const MARCH_WORTH: float = 1.6
 ## Seconds between two single posts the marching bot corrects by hand.
@@ -170,9 +171,8 @@ func decide(sim: NightSim) -> NightInput:
 		var oldest: int = 0
 		input.cursor = Vector2(sim.embers.x[oldest], sim.embers.y[oldest])
 	if sim.terrain.has_beam and not _flaring:
-		# The beam follows the pointer, so it stays on the horde and not on the embers.
 		input.cursor_active = true
-		input.cursor = Vector2.RIGHT.rotated(threat_angle(sim)) * sim.light
+		input.cursor = _beam_point(sim)
 	input.march = false
 	if style == Style.MARCHING:
 		_order_march(sim)
@@ -216,6 +216,16 @@ func _boss_angle(sim: NightSim) -> float:
 	if sim.boss == null or not sim.boss.is_awake():
 		return INF
 	return sim.boss.angle
+
+
+## The beam follows the pointer, so it only sweeps embers that lie on the side of the horde.
+func _beam_point(sim: NightSim) -> Vector2:
+	var side: float = threat_angle(sim)
+	for index: int in mini(sim.embers.count, BEAM_LOOK):
+		var at: Vector2 = Vector2(sim.embers.x[index], sim.embers.y[index])
+		if absf(angle_difference(at.angle(), side)) < Places.BEAM_HALF * 0.6:
+			return at
+	return Vector2.RIGHT.rotated(side) * sim.light
 
 
 func _flare_angle(sim: NightSim) -> float:

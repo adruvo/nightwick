@@ -11,6 +11,9 @@ const COLLECT_DISTANCE: float = 20.0
 const BURN_REACH: float = 22.0
 ## One flying ember burns so many nightmares at once, else a packed lane melts by itself.
 const BURN_LIMIT: int = 1
+## Past this depth nightmares get tough faster than embers do, so embers burn hotter there.
+const HOT_DEPTH: int = 15
+const HOT_STEP: float = 0.3
 const TRAP_REACH: float = 26.0
 ## A lying ember burns only every so many ticks and loses life by it.
 const TRAP_TICKS: int = 10
@@ -72,7 +75,8 @@ func step(sim: NightSim, input: NightInput) -> void:
 	var dt: float = sim.dt
 	# Grows slower than the posts, or the late ash build would not need any.
 	var burn: float = sim.params.ember_burn * sqrt(sim.params.damage_mult) * dt * 60.0
-	var trap: float = sim.params.ember_trap * sim.params.damage_mult
+	burn *= hot(sim.params.depth)
+	var trap: float = sim.params.ember_trap * sim.params.damage_mult * hot(sim.params.depth)
 	var came: int = arrived
 	if burn > 0.0 or trap > 0.0:
 		sim.grid.build(sim)
@@ -123,6 +127,10 @@ func step(sim: NightSim, input: NightInput) -> void:
 	_feed(sim, arrived - came)
 	if sim.alive[EnemyTypes.GLEANER] > 0 and sim.ticks % GLEAN_TICKS == 0:
 		_glean(sim)
+
+
+static func hot(depth: int) -> float:
+	return 1.0 + HOT_STEP * float(maxi(depth - HOT_DEPTH, 0))
 
 
 ## What embers do on arrival besides being counted.
