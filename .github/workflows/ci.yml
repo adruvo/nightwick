@@ -61,7 +61,8 @@ jobs:
       - name: Tests
         run: >
           godot --headless --path . -s -d --remote-debug tcp://127.0.0.1:0
-          $GDUNIT -a res://test -c --ignoreHeadlessMode
+          $GDUNIT -a res://test/unit -a res://test/integration
+          -a res://test/balance/novice_test.gd -c --ignoreHeadlessMode
 
       - name: Coverage report (every non-view class has a test)
         run: godot --headless --path . -s res://tools/coverage_report.gd
@@ -111,6 +112,39 @@ jobs:
           name: builds
           path: build/
           retention-days: 14
+
+  # Bots play the whole road. The parts run side by side, together they ask the same as one
+  # long run did.
+  balance:
+    name: Balance (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [journey, duel_near, duel_middle, duel_far, duel_last]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: ${{ env.GODOT_VERSION }}
+          use-dotnet: false
+          include-templates: false
+
+      - name: Fetch GodotSteam binaries
+        run: sh tools/fetch_godotsteam.sh
+
+      - name: Import project
+        run: |
+          godot --headless --path . --import || true
+          godot --headless --path . --import
+
+      - name: Bots play
+        run: >
+          godot --headless --path . -s -d --remote-debug tcp://127.0.0.1:0
+          $GDUNIT -a res://test/balance/${{ matrix.part }}_test.gd -c --ignoreHeadlessMode
 
   visual:
     name: Visual smoke playtest (screenshots)

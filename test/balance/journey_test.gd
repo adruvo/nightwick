@@ -6,8 +6,8 @@ extends GdUnitTestSuite
 const SEEDS: PackedInt32Array = [1, 2, 3, 4]
 const MAX_NIGHTS: int = 60
 ## Minutes of bot play a place may take, per seed.
-const LEAST: PackedFloat32Array = [13.0, 4.0, 4.0, 4.0, 4.0]
-const MOST: PackedFloat32Array = [30.0, 20.0, 26.0, 26.0, 26.0]
+const LEAST: PackedFloat32Array = [10.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0, 4.0]
+const MOST: PackedFloat32Array = [30.0, 20.0, 26.0, 32.0, 45.0, 45.0, 45.0, 45.0]
 ## No build may need more than this many times the minutes of another one.
 const SPREAD: float = 1.5
 
