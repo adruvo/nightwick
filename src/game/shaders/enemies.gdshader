@@ -5,6 +5,7 @@ shader_type canvas_item;
 
 uniform sampler2D swarm : filter_nearest, repeat_disable;
 uniform int rows = 1;
+uniform int count = 1;
 // How much of the shroud of the moth is left.
 uniform float shroud = 1.0;
 uniform float light = 165.0;
@@ -18,6 +19,11 @@ uniform float hit_light = 0.85;
 uniform float time = 0.0;
 uniform float dawn = 0.0;
 uniform float far_fade = 780.0;
+// The mesh is drawn three times: the crowd, the dangers over it, the bosses on top. Each pass
+// folds the quads of the others away.
+uniform int layer = 0;
+// 0 with few nightmares around, 1 in a great horde. The small ones then take less room.
+uniform float crowd = 0.0;
 uniform vec3 rim_color : source_color = vec3(1.0, 0.6, 0.28);
 
 varying float v_type;
@@ -27,7 +33,12 @@ varying float v_slow;
 varying float v_lit;
 varying float v_far;
 varying float v_veil;
+// 1 at the front of the horde and in the light, less far behind it.
+varying float v_front;
 
+const int LAYERS[10] = int[10](0, 0, 0, 1, 1, 2, 0, 1, 1, 2);
+// What is left of a nightmare far behind the front, per layer.
+const float BEHIND[3] = float[3](0.4, 0.55, 1.0);
 const float SIZES[10] = float[10](46.0, 64.0, 78.0, 128.0, 96.0, 250.0, 72.0, 66.0, 104.0, 250.0);
 
 float light_towards(vec2 world) {
@@ -41,85 +52,100 @@ float read(int channel, int id) {
 }
 
 void vertex() {
-	vec2 world = vec2(read(0, INSTANCE_ID), read(1, INSTANCE_ID));
-	float look = read(2, INSTANCE_ID);
+	// Backwards: who came first is drawn last, so the front of the horde covers its tail.
+	int id = count - 1 - INSTANCE_ID;
+	float look = read(2, id);
 	v_type = floor(look);
-	v_seed = fract(look);
-	v_hit = read(3, INSTANCE_ID);
-	// Below zero: a shade that nobody can see.
-	v_veil = step(v_hit, -0.5);
-	v_hit = max(v_hit, 0.0);
-	v_slow = step(0.0001, read(4, INSTANCE_ID));
-	if (int(v_type + 0.5) == 5 || int(v_type + 0.5) == 9) {
-		v_slow = shroud;
-	}
-	float dist = max(length(world), 0.001);
-	vec2 forward = -world / dist;
-	float turn = read(5, INSTANCE_ID);
-	forward = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * forward;
-	vec2 side = vec2(-forward.y, forward.x);
-	float size = SIZES[int(v_type + 0.5)];
 	int type = int(v_type + 0.5);
-	float beat = time * (1.0 - 0.5 * v_slow) + v_seed * 40.0;
-	vec2 local = VERTEX * size;
-	if (type == 0) {
-		// Mite: small quick hops.
-		float hop = abs(sin(beat * 7.0));
-		local *= 0.92 + 0.14 * hop;
-		local.x += hop * 3.0;
-	} else if (type == 1) {
-		// Skitter: darts from side to side and stretches into every dart.
-		float dart = sin(beat * 6.5);
-		float lean = cos(beat * 6.5) * 0.45;
-		local = mat2(vec2(cos(lean), sin(lean)), vec2(-sin(lean), cos(lean))) * local;
-		local.y += dart * 11.0;
-	} else if (type == 2) {
-		// Brood: a heavy sack that swells and sags.
-		float swell = 0.08 * sin(beat * 3.2);
-		local *= vec2(1.0 - swell, 1.0 + swell);
-	} else if (type == 3) {
-		// Hulk: rocks from one arm to the other, a step at a time.
-		float rock = 0.16 * sin(beat * 1.9);
-		local = mat2(vec2(cos(rock), sin(rock)), vec2(-sin(rock), cos(rock))) * local;
-		local.x += 3.0 * abs(cos(beat * 1.9));
-	} else if (type == 5) {
-		// Moth: beats its wings, heavy while wrapped, frantic when bare.
-		float wing = sin(beat * mix(9.0, 3.0, v_slow));
-		local.y *= 0.86 + 0.14 * wing;
-	} else if (type == 6) {
-		// Shade: slides without a step, its cloak billows.
-		local.y *= 1.0 + 0.1 * sin(beat * 2.7);
-		local.y += 5.0 * sin(beat * 1.7);
-	} else if (type == 7) {
-		// Snuffer: hurried steps, nodding its long cap.
-		float nod = 0.14 * sin(beat * 9.0);
-		local = mat2(vec2(cos(nod), sin(nod)), vec2(-sin(nod), cos(nod))) * local;
-		local.x += 3.0 * abs(sin(beat * 9.0));
-	} else if (type == 8) {
-		// Gleaner: waddles under its full belly.
-		float sway = 0.12 * sin(beat * 2.6);
-		local = mat2(vec2(cos(sway), sin(sway)), vec2(-sin(sway), cos(sway))) * local;
-		local *= 1.0 + 0.04 * sin(beat * 5.2);
-	} else if (type == 9) {
-		// Stag: a slow heavy gait, nervous once there is light in it.
-		float gait = sin(beat * mix(7.0, 2.2, v_slow));
-		local.x += 4.0 * gait;
-		local.y *= 1.0 + 0.02 * gait;
+	if (LAYERS[type] != layer) {
+		VERTEX = vec2(0.0);
 	} else {
-		// Gloom: hovers, opening and closing like a jellyfish.
-		local *= 1.0 + 0.1 * sin(beat * 2.1);
+		vec2 world = vec2(read(0, id), read(1, id));
+		v_seed = fract(look);
+		v_hit = read(3, id);
+		// Below zero: a shade that nobody can see.
+		v_veil = step(v_hit, -0.5);
+		v_hit = max(v_hit, 0.0);
+		v_slow = step(0.0001, read(4, id));
+		if (type == 5 || type == 9) {
+			v_slow = shroud;
+		}
+		float dist = max(length(world), 0.001);
+		vec2 forward = -world / dist;
+		float turn = read(5, id);
+		forward = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * forward;
+		vec2 side = vec2(-forward.y, forward.x);
+		float size = SIZES[type];
+		if (layer == 0) {
+			size *= 1.0 - 0.3 * crowd;
+		} else if (layer == 1) {
+			size *= 1.0 - 0.42 * crowd;
+		}
+		// A pack on a phone, see NightSim.PACK_LOOK: one body for two or three.
+		size *= v_seed > 0.9 ? 1.3 : 1.0;
+		float beat = time * (1.0 - 0.5 * v_slow) + v_seed * 40.0;
+		vec2 local = VERTEX * size;
+		if (type == 0) {
+			// Mite: small quick hops.
+			float hop = abs(sin(beat * 7.0));
+			local *= 0.92 + 0.14 * hop;
+			local.x += hop * 3.0;
+		} else if (type == 1) {
+			// Skitter: darts from side to side and stretches into every dart.
+			float dart = sin(beat * 6.5);
+			float lean = cos(beat * 6.5) * 0.45;
+			local = mat2(vec2(cos(lean), sin(lean)), vec2(-sin(lean), cos(lean))) * local;
+			local.y += dart * 11.0;
+		} else if (type == 2) {
+			// Brood: a heavy sack that swells and sags.
+			float swell = 0.08 * sin(beat * 3.2);
+			local *= vec2(1.0 - swell, 1.0 + swell);
+		} else if (type == 3) {
+			// Hulk: rocks from one arm to the other, a step at a time.
+			float rock = 0.16 * sin(beat * 1.9);
+			local = mat2(vec2(cos(rock), sin(rock)), vec2(-sin(rock), cos(rock))) * local;
+			local.x += 3.0 * abs(cos(beat * 1.9));
+		} else if (type == 5) {
+			// Moth: beats its wings, heavy while wrapped, frantic when bare.
+			float wing = sin(beat * mix(9.0, 3.0, v_slow));
+			local.y *= 0.86 + 0.14 * wing;
+		} else if (type == 6) {
+			// Shade: slides without a step, its cloak billows.
+			local.y *= 1.0 + 0.1 * sin(beat * 2.7);
+			local.y += 5.0 * sin(beat * 1.7);
+		} else if (type == 7) {
+			// Snuffer: hurried steps, nodding its long cap.
+			float nod = 0.14 * sin(beat * 9.0);
+			local = mat2(vec2(cos(nod), sin(nod)), vec2(-sin(nod), cos(nod))) * local;
+			local.x += 3.0 * abs(sin(beat * 9.0));
+		} else if (type == 8) {
+			// Gleaner: waddles under its full belly.
+			float sway = 0.12 * sin(beat * 2.6);
+			local = mat2(vec2(cos(sway), sin(sway)), vec2(-sin(sway), cos(sway))) * local;
+			local *= 1.0 + 0.04 * sin(beat * 5.2);
+		} else if (type == 9) {
+			// Stag: a slow heavy gait, nervous once there is light in it.
+			float gait = sin(beat * mix(7.0, 2.2, v_slow));
+			local.x += 4.0 * gait;
+			local.y *= 1.0 + 0.02 * gait;
+		} else {
+			// Gloom: hovers, opening and closing like a jellyfish.
+			local *= 1.0 + 0.1 * sin(beat * 2.1);
+		}
+		VERTEX = world + forward * local.x + side * local.y;
+		float reach = light_towards(world);
+		v_lit = 1.0 - smoothstep(reach - 30.0, reach + 26.0, dist);
+		for (int i = 0; i < lamp_count; i++) {
+			float away = length(world - lamps[i].xy);
+			v_lit = max(v_lit, (1.0 - smoothstep(lamps[i].z - 20.0, lamps[i].z, away)) * lamps[i].w);
+		}
+		if (type == 5 || type == 9) {
+			v_lit = 1.0 - v_slow;
+		}
+		v_far = 1.0 - smoothstep(far_fade - 140.0, far_fade, dist);
+		float behind = smoothstep(50.0, 230.0, dist - reach) * crowd * (1.0 - v_lit);
+		v_front = mix(1.0, BEHIND[layer], behind);
 	}
-	VERTEX = world + forward * local.x + side * local.y;
-	float reach = light_towards(world);
-	v_lit = 1.0 - smoothstep(reach - 30.0, reach + 26.0, dist);
-	for (int i = 0; i < lamp_count; i++) {
-		float away = length(world - lamps[i].xy);
-		v_lit = max(v_lit, (1.0 - smoothstep(lamps[i].z - 20.0, lamps[i].z, away)) * lamps[i].w);
-	}
-	if (type == 5 || type == 9) {
-		v_lit = 1.0 - v_slow;
-	}
-	v_far = 1.0 - smoothstep(far_fade - 140.0, far_fade, dist);
 }
 
 float circle(vec2 p, vec2 c, float r) {
@@ -326,10 +352,18 @@ void fragment() {
 	vec3 moonlit = mix(vec3(0.07, 0.06, 0.15), vec3(0.2, 0.19, 0.4), volume * volume);
 	vec3 flesh = mix(moonlit, vec3(0.09, 0.07, 0.19), v_lit * 0.8);
 	flesh = mix(flesh, vec3(0.3, 0.45, 0.75), (type == 5 || type == 9) ? 0.0 : v_slow * 0.22);
+	if (layer == 1) {
+		// In a crowd the edges of their bodies catch more of the night, the middle stays dark.
+		flesh += vec3(0.12, 0.12, 0.2) * volume * crowd * (1.0 - v_lit * 0.6);
+	}
 	vec3 color = flesh;
 	color = mix(color, rim_color, (1.0 - smoothstep(-0.1, 0.0, body)) * facing * v_lit * 0.85);
-	color += eye_color * outline * mix(0.3, 0.2, v_lit);
-	color = mix(color, vec3(1.0, 0.95, 0.85), clamp(v_hit, 0.0, 1.0) * hit_light * ((type == 5 || type == 9) ? 0.35 : 1.0));
+	// A hit lights the inside up and leaves the edge, so a struck crowd is not one white blot.
+	float struck = clamp(v_hit, 0.0, 1.0) * hit_light * (1.0 - 0.75 * outline * float(layer > 0));
+	struck *= 1.0 - 0.65 * crowd;
+	vec3 heat = mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.95, 0.85), clamp(v_hit * 1.4, 0.0, 1.0));
+	color = mix(color, heat, struck * ((type == 5 || type == 9) ? 0.35 : 1.0));
+	color += eye_color * outline * mix(0.3, 0.2, v_lit) * v_front * (layer == 1 ? 1.0 + crowd : 1.0);
 	if (type == 5) {
 		// Veins and dust on the wings, so the great shape is not flat.
 		float vein = smoothstep(0.82, 1.0, abs(sin(atan(half_p.y - 0.05, half_p.x - 0.1) * 11.0)));
@@ -337,10 +371,19 @@ void fragment() {
 		color = mix(color, vec3(0.5, 0.26, 0.12), (1.0 - v_slow) * solid * 0.4);
 	}
 	float glow = clamp(eyes * blink * 1.6, 0.0, 1.0);
+	glow *= mix(0.55, 1.0, v_front);
 	color = mix(color, eye_color * 1.35, glow);
 	// Bodies are solid in the light and let a little mist through in the dark.
 	float body_alpha = solid * mix(0.88, 1.0, v_lit);
-	float alpha = max(body_alpha, glow) * v_far;
+	float alpha = max(body_alpha, glow) * v_far * (layer == 0 ? v_front : 1.0);
+	if (layer == 1) {
+		// A dark seam around every danger cuts it out of the crowd under it.
+		float seam = (1.0 - smoothstep(0.03, 0.1, body)) * (1.0 - solid);
+		color = mix(color, vec3(0.03, 0.025, 0.07), seam * (1.0 - glow));
+		alpha = max(alpha, seam * 0.8 * crowd * v_far);
+		// Far behind the front they sink into the dark instead of shining through each other.
+		color = mix(color * vec3(0.5, 0.5, 0.62), color, v_front);
+	}
 	if (type == 9) {
 		// Old bone, pale in the dark, so the great shape reads against the snow.
 		color = mix(color, mix(vec3(0.95, 0.72, 0.42), vec3(0.5, 0.6, 0.74), v_slow), solid * (1.0 - glow) * 0.6);

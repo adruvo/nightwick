@@ -5,6 +5,8 @@ render_mode blend_add;
 // Kinds: 0 violet puff, 1 warm spark, 2 blast ring, 3 bite flash, 4 collect glint.
 
 uniform float time = 0.0;
+// 1 in a great horde: deaths add up there, so each of them shines less.
+uniform float crowd = 0.0;
 
 varying float v_age;
 varying float v_kind;
@@ -50,12 +52,13 @@ void fragment() {
 		float wisp = 0.6 + 0.4 * sin(atan(p.y, p.x) * 5.0 + v_seed * 20.0);
 		color = vec3(0.46, 0.36, 1.0) * ring * wisp * fade * 0.8;
 		color += vec3(0.75, 0.8, 1.0) * (1.0 - smoothstep(0.0, 0.35, d)) * fade * fade * 0.6;
+		color *= 1.0 - 0.7 * crowd;
 	} else if (kind == 1) {
-		color = vec3(1.0, 0.7, 0.3) * pow(max(1.0 - d, 0.0), 2.0) * fade * 1.4;
+		color = vec3(1.0, 0.7, 0.3) * pow(max(1.0 - d, 0.0), 2.0) * fade * (1.4 - 0.6 * crowd);
 	} else if (kind == 2) {
 		float ring = exp(-pow((d - 0.8) / 0.09, 2.0));
 		float fill = (1.0 - smoothstep(0.0, 0.85, d)) * fade * fade;
-		color = vec3(1.0, 0.66, 0.3) * (ring * fade + fill * 0.7);
+		color = vec3(1.0, 0.66, 0.3) * (ring * fade + fill * (0.7 - 0.45 * crowd));
 	} else if (kind == 3) {
 		color = vec3(1.0, 0.22, 0.16) * pow(max(1.0 - d, 0.0), 1.5) * fade;
 	} else {

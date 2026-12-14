@@ -43,10 +43,6 @@ func flush() -> void:
 	_indices = PackedInt32Array()
 
 
-func triangle_count() -> int:
-	return _indices.size() / 3
-
-
 func draw_set_transform(at: Vector2, turn: float = 0.0, scale: Vector2 = Vector2.ONE) -> void:
 	_move = Transform2D(turn, scale, 0.0, at)
 	_moved = _move != Transform2D.IDENTITY
