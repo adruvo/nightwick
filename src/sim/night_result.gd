@@ -19,3 +19,28 @@ var modifier: String = ""
 ## A deep night: no morning, the seconds are the score.
 var endless: bool = false
 var boss_rounds: int = 0
+
+
+## The result of a night as it stands now.
+static func of(sim: NightSim) -> NightResult:
+	var params: NightParams = sim.params
+	var outcome: NightResult = NightResult.new()
+	outcome.survived = sim.survived
+	outcome.final_night = params.final_night
+	outcome.depth = params.depth
+	outcome.seconds = sim.time if params.endless else minf(sim.time, params.duration)
+	outcome.endless = params.endless
+	outcome.kills = sim.kills
+	outcome.held = sim.progress()
+	var bonus: float = NightSim.SURVIVE_BONUS if sim.survived else 1.0
+	outcome.embers = floori(sim.embers.bank * bonus + 0.5)
+	if not sim.survived:
+		# A lost night still pays for every second the flame was held.
+		outcome.hold_embers = floori(NightParams.HOLD_EMBERS * outcome.held * params.ember_scale())
+		outcome.embers += outcome.hold_embers
+	outcome.peak_enemies = sim.peak_enemies
+	outcome.place = params.place
+	outcome.modifier = params.modifier
+	outcome.boss_rounds = sim.boss.rounds if sim.boss != null else 0
+	outcome.kills_by_type = sim.kills_by_type.duplicate()
+	return outcome

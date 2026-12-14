@@ -34,6 +34,11 @@ const FRONT_SHARE: float = 0.97
 const FLANK_SHARE: float = 0.12
 const FLANK_DEPTH: int = 5
 const FLANK_TURN: float = 2.2
+## Kinds that come in packs on devices that cannot draw and move a horde of thousands, see
+## NightParams.pack_from: one nightmare for two or three of them.
+const PACKS: PackedInt32Array = [
+	EnemyTypes.MITE, EnemyTypes.SKITTER, EnemyTypes.BROOD, EnemyTypes.HULK
+]
 
 var surges: int = 0
 ## Side the horde comes from now, radians.
@@ -56,10 +61,13 @@ var _front_set: bool = false
 var _two_ends: bool = false
 var _far_arm: bool = false
 var _weights: PackedFloat32Array = PackedFloat32Array()
+## Nightmares of each kind that wait for their pack to fill up.
+var _waiting: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
 	_weights.resize(EnemyTypes.COUNT)
+	_waiting.resize(EnemyTypes.COUNT)
 
 
 ## Stream rate in enemies per second at a moment of the night.
@@ -93,15 +101,30 @@ func step(sim: NightSim) -> void:
 		var type: int = pick_type(sim)
 		# Light-eaters sneak in from any side: they go for the light, not for the flame.
 		var lone: bool = type == EnemyTypes.GLOOM
-		sim.spawn_at_angle(type, sim.rng.range_float(0.0, TAU) if lone else _stream_angle(sim))
+		_send(sim, type, sim.rng.range_float(0.0, TAU) if lone else _stream_angle(sim))
 	_step_surge(sim, rate)
 	if params.final_night and not last_wave_done and sim.progress() >= LAST_WAVE_AT:
 		_last_wave(sim, rate)
 
 
-## True when a second, smaller group comes from another side.
-func has_flank(sim: NightSim) -> bool:
-	return flank_share(sim) > 0.0
+## How many nightmares of a kind walk as one now.
+static func pack_size(params: NightParams, type: int, alive: int) -> int:
+	if params.pack_from <= 0 or alive < params.pack_from or not PACKS.has(type):
+		return 1
+	return 2 if alive < params.pack_from * 3 / 2 else 3
+
+
+## Sends one nightmare from a side, or keeps it back until its pack is complete.
+func _send(sim: NightSim, type: int, angle: float) -> void:
+	var size: int = pack_size(sim.params, type, sim.e_count)
+	_waiting[type] += 1
+	if _waiting[type] < size:
+		return
+	var members: int = _waiting[type]
+	_waiting[type] = 0
+	var index: int = sim.spawn_at_angle(type, angle)
+	if index >= 0 and members > 1:
+		sim.pack(index, members)
 
 
 func flank_share(sim: NightSim) -> float:
@@ -202,7 +225,7 @@ func _step_surge(sim: NightSim, rate: float) -> void:
 		_surge_carry -= 1.0
 		_surge_left -= 1
 		var angle: float = _surge_angle + sim.rng.range_float(-SURGE_ARC, SURGE_ARC)
-		sim.spawn_at_angle(pick_type(sim), angle)
+		_send(sim, pick_type(sim), angle)
 
 
 ## The last push before the dawn: something from every side, most of it and all the hulks
@@ -215,10 +238,10 @@ func _last_wave(sim: NightSim, rate: float) -> void:
 		var angle: float = offset + TAU * float(index) / float(ring)
 		if index % 3 != 0:
 			angle = front_angle + sim.rng.range_float(-LAST_WAVE_ARC, LAST_WAVE_ARC)
-		sim.spawn_at_angle(pick_type(sim), angle)
+		_send(sim, pick_type(sim), angle)
 	var hulks: int = 2 + sim.params.depth / 3
 	for index: int in hulks:
 		var spread: float = (float(index) + 0.5) / float(hulks) * 2.0 - 1.0
-		sim.spawn_at_angle(EnemyTypes.HULK, front_angle + spread * LAST_WAVE_ARC)
+		_send(sim, EnemyTypes.HULK, front_angle + spread * LAST_WAVE_ARC)
 	sim.ev_surge = true
 	sim.ev_surge_angle = front_angle

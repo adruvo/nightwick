@@ -83,9 +83,9 @@ func test_the_horde_masses_on_one_side_and_announces_the_next() -> void:
 
 
 func test_only_deep_nights_have_a_flank() -> void:
-	assert_bool(_sim(0).director.has_flank(_sim(0))).is_false()
+	assert_float(_sim(0).director.flank_share(_sim(0))).is_equal(0.0)
 	var deep: NightSim = _sim(SpawnDirector.FLANK_DEPTH)
-	assert_bool(deep.director.has_flank(deep)).is_true()
+	assert_float(deep.director.flank_share(deep)).is_greater(0.0)
 	var turn: float = absf(angle_difference(deep.director.front_angle, deep.director.flank_angle()))
 	assert_float(turn).is_greater(1.2)
 

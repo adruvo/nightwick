@@ -14,8 +14,9 @@ const WIND_DEPTH: int = 1
 const WIND_FIRST: float = 0.16
 const WIND_STEP: float = 0.04
 const WIND_MAX: float = 0.32
+const PHONE_PACK_FROM: int = 700
 ## Embers for holding on: what a lost night pays when it was held to the very end.
-const HOLD_EMBERS: float = 17.0
+const HOLD_EMBERS: float = 22.0
 
 var seed_value: int = 1
 ## Difficulty level: grows by one for every night survived.
@@ -39,6 +40,9 @@ var pulse_cooldown: float = 11.0
 var pulse_damage: float = 2.0
 var pulse_push: float = 130.0
 var tower_slots: int = 1
+## Nightmares on the field from which the stream comes in packs, 0 for never. Phones use
+## PHONE_PACK_FROM: fewer bodies, the same horde.
+var pack_from: int = 0
 var tower_unlocked: Array[bool] = [true, false, false, false, false, false]
 var damage_mult: float = 1.0
 var rate_mult: float = 1.0

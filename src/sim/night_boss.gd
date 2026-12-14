@@ -68,11 +68,6 @@ func is_awake() -> bool:
 	return mood != Mood.ASLEEP and mood != Mood.DEAD
 
 
-## Seconds until the dive, below DIVE_WARN the moth shows it.
-func dive_in() -> float:
-	return _dive_in if mood == Mood.CIRCLE else INF
-
-
 func is_diving_soon() -> bool:
 	return mood == Mood.CIRCLE and _dive_in <= DIVE_WARN
 

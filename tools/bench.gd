@@ -1,5 +1,5 @@
 extends Node
-## Performance bench of the real hot path: one night with N nightmares kept alive, five
+## Performance bench of the real hot path: one night with N nightmares kept alive, six
 ## posts firing, embers flying, the whole view drawn. Prints frame times and monitors.
 ##
 ## Run: tools\bench.cmd 3000          (or: godot --path . -- --bench=3000)
@@ -9,10 +9,24 @@ const WARMUP_FRAMES: int = 90
 ## Long enough for the night to settle: ten seconds of it.
 const MEASURED_STEPS: int = 600
 
-## From --bench=N or --bench=N,place,lite: nightmares, place id, the cheap light.
+## The strong nodes of the far branches. Set by name, so the bench also runs on old versions
+## and the same scene can be compared.
+const STRONG: Dictionary[String, Variant] = {
+	"lens_line": true, "wake": 4.0, "cinder": 5.0, "ember_burn": 0.44
+}
+const EASY_DEPTH: int = 4
+const EASY_TOWERS: int = 5
+## The first five kinds and the first four posts: the scene of the first measurements.
+const EASY_KINDS: int = 5
+const EASY_TYPES: int = 4
+
+## From --bench=N or --bench=N,place,lite,easy: nightmares, place id, the cheap light and the
+## early night without strong nodes. With packs N is thinned like on a phone.
 var argument: String = "3000"
 
 var _count: int = 3000
+var _easy: bool = false
+var _packs: bool = false
 var _place: int = Places.STONES
 var _sim: NightSim
 var _view: NightView
@@ -35,8 +49,10 @@ var _draw_ms: float = 0.0
 func _ready() -> void:
 	var words: PackedStringArray = argument.split(",")
 	_place = Places.IDS.find(words[1]) if words.size() > 1 else Places.STONES
-	if words.size() > 2 and words[2] == "lite":
+	if words.has("lite"):
 		Settings.data.light_quality = SettingsData.LightQuality.LOW
+	_easy = words.has("easy")
+	_packs = words.has("packs")
 	_count = clampi(words[0].to_int(), 1, NightSim.MAX_ENEMIES - 100)
 	var scene: Node = get_tree().current_scene
 	if scene is CanvasItem:
@@ -48,19 +64,22 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	var params: NightParams = NightParams.new()
 	params.seed_value = 42
-	params.depth = 18
+	params.depth = EASY_DEPTH if _easy else 18
 	params.place = _place
 	params.duration = 100000.0
 	params.flame_max = 1000000000.0
 	params.light_radius = 300.0
 	params.horde_mult = 0.0
-	params.tower_slots = 6
-	params.tower_unlocked.fill(true)
-	params.lens_line = true
-	params.wake = 4.0
-	params.cinder = 5.0
-	params.ember_burn = 0.44
+	params.tower_slots = EASY_TOWERS if _easy else EASY_TOWERS + 1
+	for type: int in params.tower_unlocked.size():
+		params.tower_unlocked[type] = type < EASY_TYPES or not _easy
+	if not _easy:
+		for key: String in STRONG:
+			params.set(key, STRONG[key])
 	params.pulse_unlocked = true
+	if _packs:
+		params.pack_from = NightParams.PHONE_PACK_FROM
+		_count = _bodies(params, _count)
 	_sim = NightSim.new(params)
 	_bot.place_towers(_sim)
 	_view = NightView.new()
@@ -101,13 +120,28 @@ func _process(delta: float) -> void:
 		get_tree().quit(0)
 
 
+## Bodies a phone shows for so many nightmares of the stream.
+static func _bodies(params: NightParams, nightmares: int) -> int:
+	var bodies: int = 0
+	var members: int = 0
+	while members < nightmares:
+		members += SpawnDirector.pack_size(params, EnemyTypes.MITE, bodies)
+		bodies += 1
+	return bodies
+
+
 ## Keeps the horde at full size: every killed nightmare is replaced.
 func _refill() -> void:
 	while _sim.e_count < _count:
-		var type: int = _sim.director.pick_type(_sim)
+		var type: int = _rng.range_int(0, EASY_KINDS - 1)
+		if not _easy:
+			type = _sim.director.pick_type(_sim)
 		var angle: float = _rng.range_float(0.0, TAU)
 		var far: float = _rng.range_float(200.0, NightSim.SPAWN_RADIUS)
-		_sim.spawn_enemy(type, cos(angle) * far, sin(angle) * far)
+		var size: int = SpawnDirector.pack_size(_sim.params, type, _sim.e_count)
+		var index: int = _sim.spawn_enemy(type, cos(angle) * far, sin(angle) * far)
+		if index >= 0 and size > 1:
+			_sim.pack(index, size)
 
 
 func _report() -> void:
@@ -121,9 +155,10 @@ func _report() -> void:
 	var worst: int = sorted[sorted.size() - 1]
 	print(
 		(
-			"BENCH place=%s light=%s nightmares=%d embers=%d towers=%d frames=%d"
+			"BENCH place=%s night=%s light=%s nightmares=%d embers=%d towers=%d frames=%d"
 			% [
 				Places.IDS[_place],
+				"easy" if _easy else "late",
 				"lite" if Settings.wants_cheap_light() else "full",
 				_sim.e_count,
 				_sim.embers.count,

@@ -23,12 +23,14 @@ static func play(
 	with_oath: String,
 	max_nights: int,
 	places: int = Places.COUNT,
-	style: BotPlayer.Style = BotPlayer.Style.MARCHING
+	style: BotPlayer.Style = BotPlayer.Style.MARCHING,
+	pack_from: int = 0
 ) -> JourneyRun:
 	var run: JourneyRun = JourneyRun.new()
 	run.run_seed = seed_value
 	run.oath = with_oath
 	run.progress.run_seed = seed_value
+	run.progress.pack_from = pack_from
 	var bot: BotPlayer = BotPlayer.new()
 	bot.oath = with_oath
 	bot.style = style

@@ -169,7 +169,7 @@ func _feed_beam(sim: NightSim) -> void:
 func _bite(sim: NightSim, index: int) -> void:
 	if sim.e_hp[index] <= 0.0:
 		return
-	var bite: float = EnemyTypes.BITE[sim.e_type[index]]
+	var bite: float = EnemyTypes.BITE[sim.e_type[index]] * float(sim.e_pack[index])
 	sim.flame -= bite
 	sim.ev_bite += bite
 	sim.e_hp[index] = NightSim.BITTEN

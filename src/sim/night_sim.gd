@@ -37,6 +37,11 @@ const PULSE_LIGHT: float = 1.28
 const DEEPER_SECONDS: float = 22.0
 const SURVIVE_BONUS: float = 1.25
 const BITTEN: float = -1000000.0
+## Health of every further member of a pack. Less than one: a blast hits a pack only once.
+const PACK_HP: float = 0.7
+## Fraction of e_look of a pack, above the ones that single nightmares get.
+const PACK_LOOK: float = 0.95
+const LONE_LOOK: float = 0.89
 
 var params: NightParams
 var rng: SimRng
@@ -103,6 +108,8 @@ var e_lit: PackedByteArray = PackedByteArray()
 var e_hit: PackedFloat32Array = PackedFloat32Array()
 ## 1 while the nightmare wades through water. For a gloom: 1 while it sits at the edge.
 var e_wet: PackedByteArray = PackedByteArray()
+## How many of its kind a nightmare stands for, see pack().
+var e_pack: PackedByteArray = PackedByteArray()
 ## The kind plus a fixed random share below one, for the shader: type and animation phase.
 var e_look: PackedFloat32Array = PackedFloat32Array()
 ## Angle between where the nightmare faces and the way to the lantern.
@@ -235,7 +242,8 @@ func spawn_enemy(type: int, x: float, y: float) -> int:
 	e_hit[index] = 0.0
 	e_bag[index] = 0.0
 	e_lit[index] = 1 if is_point_lit(x, y, EnemyTypes.RADIUS[type] * 0.5) else 0
-	e_look[index] = float(type) + rng.next_float() * 0.99
+	e_look[index] = float(type) + rng.next_float() * LONE_LOOK
+	e_pack[index] = 1
 	e_turn[index] = 0.0
 	e_wet[index] = 1 if type != EnemyTypes.GLOOM and terrain.is_water(x, y) else 0
 	if type == EnemyTypes.SHADE:
@@ -257,6 +265,14 @@ func spawn_at_angle(type: int, angle: float) -> int:
 	var roll: float = rng.next_float() if terrain.is_bridge else 0.0
 	var at: Vector2 = terrain.spawn_point(angle, radius, roll, flies)
 	return spawn_enemy(type, at.x, at.y)
+
+
+## Lets a nightmare stand for size of its kind: it is as tough, bites as hard and pays as much
+## as all of them, see SpawnDirector.PACKS.
+func pack(index: int, size: int) -> void:
+	e_pack[index] = size
+	e_hp[index] *= 1.0 + float(size - 1) * PACK_HP
+	e_look[index] = float(e_type[index]) + PACK_LOOK
 
 
 func damage(index: int, amount: float) -> void:
@@ -342,26 +358,7 @@ func progress() -> float:
 
 
 func result() -> NightResult:
-	var outcome: NightResult = NightResult.new()
-	outcome.survived = survived
-	outcome.final_night = params.final_night
-	outcome.depth = params.depth
-	outcome.seconds = time if params.endless else minf(time, params.duration)
-	outcome.endless = params.endless
-	outcome.kills = kills
-	var bonus: float = SURVIVE_BONUS if survived else 1.0
-	outcome.embers = floori(embers.bank * bonus + 0.5)
-	if not survived:
-		# A lost night still pays for every second the flame was held.
-		outcome.hold_embers = floori(NightParams.HOLD_EMBERS * progress() * params.ember_scale())
-		outcome.embers += outcome.hold_embers
-	outcome.held = progress()
-	outcome.peak_enemies = peak_enemies
-	outcome.place = params.place
-	outcome.modifier = params.modifier
-	outcome.boss_rounds = boss.rounds if boss != null else 0
-	outcome.kills_by_type = kills_by_type.duplicate()
-	return outcome
+	return NightResult.of(self)
 
 
 func _finish(did_survive: bool) -> void:
@@ -527,30 +524,34 @@ func _reap() -> void:
 			var x: float = e_x[index]
 			var y: float = e_y[index]
 			var bag: float = e_bag[index]
+			var members: int = e_pack[index]
 			var was_killed: bool = e_hp[index] > BITTEN * 0.5
 			_remove(index)
 			if was_killed:
-				kills += 1
-				kills_by_type[type] += 1
+				kills += members
+				kills_by_type[type] += members
 				ev_kills.append(x)
 				ev_kills.append(y)
 				ev_kills.append(float(type))
-				embers.drop(x, y, EnemyTypes.EMBERS[type] * params.ember_scale())
+				for member: int in members:
+					embers.drop(x, y, EnemyTypes.EMBERS[type] * params.ember_scale())
 				if params.cone_oil > 0.0 and flaring and flare_at(atan2(y, x)) > 0.3:
-					oil = minf(oil + params.cone_oil, params.oil_max)
+					oil = minf(oil + params.cone_oil * float(members), params.oil_max)
 				if type == EnemyTypes.BROOD:
-					_split(x, y)
+					_split(x, y, members)
 				elif bag > 0.0:
 					embers.spill(x, y, bag * EnemyTypes.GLEAN_PAYS)
 		index -= 1
 
 
-func _split(x: float, y: float) -> void:
+func _split(x: float, y: float, members: int) -> void:
 	for piece: int in EnemyTypes.BROOD_SPLIT:
 		var angle: float = rng.range_float(0.0, TAU)
 		var child: int = spawn_enemy(EnemyTypes.MITE, x + cos(angle) * 14.0, y + sin(angle) * 14.0)
 		if child >= 0:
 			e_stun[child] = 0.12
+			if members > 1:
+				pack(child, members)
 
 
 func _remove(index: int) -> void:
@@ -571,6 +572,7 @@ func _remove(index: int) -> void:
 		e_turn[index] = e_turn[last]
 		e_bag[index] = e_bag[last]
 		e_wet[index] = e_wet[last]
+		e_pack[index] = e_pack[last]
 	e_count = last
 
 
@@ -590,3 +592,4 @@ func _grow(capacity: int) -> void:
 	e_turn.resize(_capacity)
 	e_bag.resize(_capacity)
 	e_wet.resize(_capacity)
+	e_pack.resize(_capacity)
