@@ -97,7 +97,7 @@ TUTORIAL_GLOOM,A light-eater puts posts to sleep. Point at it and hold {key} to 
 TUTORIAL_GLOOM_TOUCH,"A light-eater puts posts to sleep. Tap it, then hold the flame button",Požierač svetla uspáva stĺpy. Ťukni naň a drž tlačidlo plameňa
 TUTORIAL_LAST_NIGHT,Hold the flame until the sun comes,"Udrž plameň, kým nevyjde slnko"
 TOAST_NEW_ENEMY,A new nightmare: {name},Nová nočná mora: {name}
-TOAST_NO_SLOT,No free post. Click a post to move it.,Žiadny voľný stĺp. Klikni na stĺp a presuň ho.
+TOAST_NO_SLOT,No free post. Pick one up to move it.,Žiadny voľný stĺp. Zober iný a presuň ho.
 ENEMY_MITE,Mite,Roztoč
 ENEMY_SKITTER,Skitter,Bežec
 ENEMY_BROOD,Brood,Hniezdo
