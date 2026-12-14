@@ -17,7 +17,7 @@ func test_fresh_progress_owns_only_the_wick() -> void:
 	assert_int(progress.owned_count()).is_equal(1)
 	assert_bool(progress.has_node(SkillTree.ROOT)).is_true()
 	assert_int(progress.night_number()).is_equal(1)
-	assert_bool(progress.can_buy_anything(true)).is_false()
+	assert_int(progress.embers_to_next(true)).is_greater(0)
 	assert_bool(progress.is_last_night()).is_false()
 
 
@@ -29,7 +29,7 @@ func test_buy_checks_every_reason() -> void:
 	assert_int(progress.check_buy("ember_1", true)).is_equal(Progress.BuyCheck.POOR)
 	assert_bool(progress.buy("ember_1", true)).is_false()
 	progress.embers = SkillTree.cost("ember_1") + 1
-	assert_bool(progress.can_buy_anything(true)).is_true()
+	assert_int(progress.embers_to_next(true)).is_equal(0)
 	assert_bool(progress.buy("ember_1", true)).is_true()
 	assert_int(progress.embers).is_equal(1)
 	assert_bool(progress.is_fresh()).is_false()
@@ -45,7 +45,7 @@ func test_full_game_nodes_wait_in_the_demo() -> void:
 	progress.dawn_reached = true
 	var full_node: String = "deep_flame"
 	assert_int(progress.check_buy(full_node, false)).is_equal(Progress.BuyCheck.FULL_GAME_ONLY)
-	assert_bool(progress.can_buy_anything(false)).is_false()
+	assert_int(progress.embers_to_next(false)).is_equal(-1)
 	assert_bool(progress.buy(full_node, true)).is_true()
 
 
@@ -272,6 +272,9 @@ func test_a_repeated_night_asks_for_a_twist() -> void:
 	assert_bool(progress.needs_choice()).is_false()
 	assert_int(progress.choices().size()).is_equal(0)
 	progress.tries = 1
+	# Nothing is asked before the first survived night.
+	assert_bool(progress.needs_choice()).is_false()
+	progress.depth = 1
 	var offer: PackedStringArray = progress.choices()
 	assert_int(offer.size()).is_equal(2)
 	assert_bool(offer == progress.choices()).is_true()
@@ -281,10 +284,30 @@ func test_a_repeated_night_asks_for_a_twist() -> void:
 	result.modifier = offer[0]
 	progress.apply_result(result)
 	assert_bool(progress.choices().has(offer[0])).is_false()
+	# After a second loss the night may be had without a twist.
+	assert_int(progress.tries).is_equal(Progress.REST_TRIES)
+	assert_bool(progress.may_rest()).is_true()
+	assert_str(progress.build_params(Progress.PLAIN_NIGHT).modifier).is_empty()
 	# With the last night open the twists stay a choice next to it.
 	progress.depth = Places.NIGHTS_TO_DAWN[0]
+	assert_bool(progress.may_rest()).is_false()
 	assert_bool(progress.build_params(Progress.LAST_NIGHT).final_night).is_true()
 	assert_bool(progress.build_params(progress.choices()[0]).final_night).is_false()
+
+
+func test_the_tree_shows_one_step_further_until_the_first_dawn() -> void:
+	var progress: Progress = Progress.new()
+	var seen: int = 0
+	for id: String in SkillTree.ids():
+		seen += 1 if progress.is_in_sight(id) else 0
+		if progress.is_reachable(id):
+			assert_bool(progress.is_in_sight(id)).is_true()
+	assert_int(seen).is_between(6, 20)
+	assert_bool(progress.is_in_sight("deep_flame")).is_false()
+	assert_bool(progress.is_in_sight("no_such_node")).is_false()
+	progress.place_dawn[Places.STONES] = 1
+	for id: String in SkillTree.ids():
+		assert_bool(progress.is_in_sight(id)).is_true()
 
 
 func test_a_lost_last_night_thins_the_next_horde() -> void:

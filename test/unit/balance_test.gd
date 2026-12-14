@@ -3,11 +3,12 @@ extends GdUnitTestSuite
 ## stay inside sane bounds and close to each other. Bounds are wide on purpose: they catch a
 ## broken economy, not taste. More seeds: tools\balance.cmd.
 
-const SEEDS: PackedInt32Array = [1, 2, 3]
+## Three were too few for averages: one long place moved the spread by a fifth.
+const SEEDS: PackedInt32Array = [1, 2, 3, 4, 5, 6]
 const MAX_NIGHTS: int = 60
 ## Minutes of bot play a place may take, per seed.
 const LEAST: PackedFloat32Array = [13.0, 4.0, 4.0, 4.0, 4.0]
-const MOST: PackedFloat32Array = [32.0, 20.0, 26.0, 26.0, 32.0]
+const MOST: PackedFloat32Array = [30.0, 20.0, 26.0, 26.0, 26.0]
 ## No build may need more than this many times the minutes of another one.
 const SPREAD: float = 1.5
 

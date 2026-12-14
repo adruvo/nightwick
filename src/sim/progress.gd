@@ -14,15 +14,19 @@ const DEEP_NIGHT: String = "deep"
 ## No night is lost for nothing, what burned does not come back. After a lost last night the
 ## next one meets a horde thinner by THINNED, after any other by CALMED, up to so many times,
 ## and the moth keeps this share of its wounds.
-const THINNED: float = 0.91
+const THINNED: float = 0.85
 const THINNED_MAX: int = 5
-const CALMED: float = 0.965
+## Twists make a night harder. After so many losses in a row it is offered without one.
+const REST_TRIES: int = 2
+const CALMED: float = 0.945
 const CALMED_MAX: int = 8
 ## Seconds over which the stream of a deep night grows to its full strength.
 const DEEP_RAMP: float = 90.0
 const WOUNDS: float = 0.12
 const WOUNDS_MAX: float = 0.48
 
+## Set by the device, not saved: see NightParams.pack_from.
+var pack_from: int = 0
 var embers: int = 0
 var total_embers: int = 0
 var owned: Dictionary[String, bool] = {SkillTree.ROOT: true}
@@ -278,6 +282,17 @@ func is_reachable(id: String) -> bool:
 	return SkillTree.has(id)
 
 
+## True when the tree shows the node. Before the first dawn that is what is lit, what can be
+## lit next and one step further, so a new player is not met by the whole tree at once.
+func is_in_sight(id: String) -> bool:
+	if owned.has(id) or is_reachable(id) or dawn_count() > 0:
+		return SkillTree.has(id)
+	for needed: String in SkillTree.requires(id):
+		if not (owned.has(needed) or is_reachable(needed)):
+			return false
+	return SkillTree.has(id)
+
+
 func check_buy(id: String, full_game: bool) -> BuyCheck:
 	if not SkillTree.has(id):
 		return BuyCheck.UNKNOWN
@@ -303,14 +318,6 @@ func buy(id: String, full_game: bool) -> bool:
 	embers -= SkillTree.cost(id)
 	owned[id] = true
 	return true
-
-
-## True when something can be bought right now.
-func can_buy_anything(full_game: bool) -> bool:
-	for id: String in SkillTree.ids():
-		if check_buy(id, full_game) == BuyCheck.OK:
-			return true
-	return false
 
 
 ## Embers missing for the cheapest node that can be lit next: 0 when one is affordable now,
@@ -341,11 +348,17 @@ func night_number() -> int:
 	return nights + 1
 
 
-## True when the next night was tried before: then the player picks a twist for it.
+## True when the next night was tried before: then the player picks a twist for it. Nobody is
+## asked before the first night was survived, there is enough to learn until then.
 func needs_choice() -> bool:
-	if nights < 2:
+	if nights < 2 or (depth == 0 and dawn_count() == 0):
 		return false
 	return dawn_reached or tries > 0
+
+
+## True when the night may be repeated as it was, see REST_TRIES.
+func may_rest() -> bool:
+	return tries >= REST_TRIES and not dawn_reached and not is_last_night()
 
 
 ## The two twists offered for the next night, always the same two for the same night.
@@ -367,6 +380,7 @@ func build_params(choice: String = "") -> NightParams:
 			var value: float = effects[key]
 			params.apply(key, value)
 	params.place = place
+	params.pack_from = pack_from
 	params.depth = Places.BASE_DEPTH[place] + depth
 	params.seed_value = ("%d:%d" % [run_seed, nights]).hash()
 	params.duration = NightParams.seconds_at(params.depth)
@@ -384,7 +398,9 @@ func build_params(choice: String = "") -> NightParams:
 			params.boss_wounds = minf(float(place_lost[place]) * WOUNDS, WOUNDS_MAX)
 		params.horde_mult *= pow(THINNED, float(mini(place_lost[place], THINNED_MAX)))
 	else:
-		params.horde_mult *= pow(CALMED, float(mini(tries, CALMED_MAX)))
+		# The first morning should not keep a new player waiting.
+		var calm: float = CALMED if needs_choice() or tries == 0 else THINNED
+		params.horde_mult *= pow(calm, float(mini(tries, CALMED_MAX)))
 	params.horde_mult *= Places.HORDE[place]
 	params.flank_share = Places.FLANK[place]
 	params.wind_power = NightParams.wind_at(params.depth)

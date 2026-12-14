@@ -25,7 +25,7 @@ const NIGHTS_TO_DAWN: PackedInt32Array = [6, 5, 5, 5, 5]
 ## Difficulty of the last night of a place.
 const LAST_DEPTH: PackedInt32Array = [5, 9, 12, 15, 18]
 ## Size of the horde and share of it from a second side, against the open ground.
-const HORDE: PackedFloat32Array = [1.0, 1.0, 1.6, 0.82, 0.8]
+const HORDE: PackedFloat32Array = [1.0, 1.0, 1.6, 0.68, 0.74]
 const FLANK: PackedFloat32Array = [-1.0, -1.0, 0.05, 0.05, -1.0]
 ## How far posts see, against the open ground. The mist of the fen hides what is not close.
 const SIGHT: PackedFloat32Array = [1.0, 0.77, 1.0, 1.0, 1.0]
