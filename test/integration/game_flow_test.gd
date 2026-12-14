@@ -542,3 +542,13 @@ func test_the_end_of_the_road_waits_for_the_player_to_put_the_flame_out() -> voi
 	closing.continued.connect(func() -> void: went_on[0] = true)
 	closing.button().pressed.emit()
 	assert_bool(went_on[0]).is_true()
+
+
+func test_the_picture_does_not_slide_without_flashes() -> void:
+	var view: NightView = auto_free(NightView.new())
+	add_child(view)
+	var before: bool = Juice.no_flash
+	Juice.no_flash = true
+	view.slide_to(Vector2(0.3, 0.5), 5.0)
+	assert_vector(view.anchor).is_equal(Vector2(0.3, 0.5))
+	Juice.no_flash = before

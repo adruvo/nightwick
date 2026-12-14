@@ -165,7 +165,7 @@ func _show_end() -> void:
 	_enter(Step.END, "CLOSING_TITLE")
 	if view != null:
 		# The lantern stays in the picture above the words.
-		create_tween().tween_property(view, "anchor:y", 0.38, 1.2).set_trans(Tween.TRANS_SINE)
+		view.slide_to(Vector2(view.anchor.x, 0.38), 1.2)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(980.0, 0.0)
 	_low.add_child(panel)

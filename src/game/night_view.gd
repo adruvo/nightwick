@@ -214,6 +214,15 @@ func to_screen(world: Vector2) -> Vector2:
 	return size * anchor + world * zoom
 
 
+## Moves the whole picture. A bright ground that slides by flickers, so with the no flash
+## setting it is simply there and FlashGuard blends it in.
+func slide_to(place: Vector2, seconds: float) -> void:
+	if Juice.no_flash or Juice.reduced_motion:
+		anchor = place
+		return
+	create_tween().tween_property(self, "anchor", place, seconds).set_trans(Tween.TRANS_CUBIC)
+
+
 ## Zoom that keeps a light of this radius well framed, and the whole way of a boss on screen.
 func frame_light(radius: float, with_boss: bool = false) -> void:
 	var grown: float = clampf((radius - NightParams.BASE_RADIUS) / 160.0, 0.0, 1.0)

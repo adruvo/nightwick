@@ -1,5 +1,5 @@
 extends Node
-## Performance bench of the real hot path: one night with N nightmares kept alive, six
+## Performance bench of the real hot path: one night with N nightmares kept alive, eight
 ## posts firing, embers flying, the whole view drawn. Prints frame times and monitors.
 ##
 ## Run: tools\bench.cmd 3000          (or: godot --path . -- --bench=3000)
@@ -12,8 +12,17 @@ const MEASURED_STEPS: int = 600
 ## The strong nodes of the far branches. Set by name, so the bench also runs on old versions
 ## and the same scene can be compared.
 const STRONG: Dictionary[String, Variant] = {
-	"lens_line": true, "wake": 4.0, "cinder": 5.0, "ember_burn": 0.44
+	"lens_line": true,
+	"wake": 4.0,
+	"cinder": 5.0,
+	"ember_burn": 0.44,
+	"torch_burn": 2.0,
+	"wire_ends": 2,
+	"wire_hold": true,
+	"mortar_twin": true,
 }
+const LATE_DEPTH: int = 24
+const LATE_TOWERS: int = 8
 const EASY_DEPTH: int = 4
 const EASY_TOWERS: int = 5
 ## The first five kinds and the first four posts: the scene of the first measurements.
@@ -64,13 +73,13 @@ func _ready() -> void:
 	Engine.max_fps = 0
 	var params: NightParams = NightParams.new()
 	params.seed_value = 42
-	params.depth = EASY_DEPTH if _easy else 18
+	params.depth = EASY_DEPTH if _easy else LATE_DEPTH
 	params.place = _place
 	params.duration = 100000.0
 	params.flame_max = 1000000000.0
 	params.light_radius = 300.0
 	params.horde_mult = 0.0
-	params.tower_slots = EASY_TOWERS if _easy else EASY_TOWERS + 1
+	params.tower_slots = EASY_TOWERS if _easy else LATE_TOWERS
 	for type: int in params.tower_unlocked.size():
 		params.tower_unlocked[type] = type < EASY_TYPES or not _easy
 	if not _easy:

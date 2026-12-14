@@ -510,9 +510,7 @@ func _show_outcome() -> void:
 			return
 		var screen: EndScreen = EndScreen.new()
 		screen.progress = progress
-		create_tween().tween_property(_view, "anchor:x", EndScreen.VIEW_X, 0.9).set_trans(
-			Tween.TRANS_CUBIC
-		)
+		_view.slide_to(Vector2(EndScreen.VIEW_X, _view.anchor.y), 0.9)
 		screen.demo = Platform.entitlements.is_demo()
 		screen.full_game = Platform.entitlements.is_full_game()
 		screen.continued.connect(open_map)
