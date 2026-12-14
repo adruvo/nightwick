@@ -80,10 +80,9 @@ and counts for all its members, and has 70 percent of the health of each further
 blast hits it only once. Light-eaters, shades, snuffers and gleaners never come in packs. 2000
 nightmares are 1250 bodies, and the step falls from 3.3 to 2.0 ms on the emulator.
 
-It is as hard as before: the bot needs 76 to 84 minutes for the journey with packs and 75 to 83
+It is as hard as before: the bot needs 77 to 82 minutes for the journey with packs and 73 to 82
 without (6 seeds, averages of the three oaths, `tools\balance.cmd all 6 1 phone`). The first two
-places never reach 700 and are the same to the second. The oaths lie a little further apart at
-the mill (1.55 times instead of 1.29).
+places never reach 700 and are the same to the second.
 
 A real phone is still to be measured.
 

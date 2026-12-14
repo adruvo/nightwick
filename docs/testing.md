@@ -80,12 +80,14 @@ test/fixtures/       saves/v1.json ... one file per save version, broken files, 
 
 ### Balance and sound
 
-- `balance_test.gd` plays the whole journey with each of the three oaths on six seeds: every
+- `balance_test.gd` plays the whole journey with each of the three oaths on four seeds: every
   dawn inside its time, no build more than 1.5 times slower than another in any place. Then it
-  plays the same nights with three kinds of hands: posts that move must win at least twice as
-  many nights as a static ring, with every oath and in every place. Four
-  journeys play at once (`JourneyRun.LANES`), more threads only wait for each other. The numbers in `docs/gdd.md` come
-  from `tools\balance.cmd all 6` and `tools\balance.cmd duel 3`.
+  plays the same nights (three seeds) with three kinds of hands: posts that move must win at
+  least twice as many nights as a static ring, with every oath and in every place. Four
+  journeys play at once (`JourneyRun.LANES`), more threads only wait for each other. It takes
+  ten to twenty minutes; Linux rounds a little differently than Windows, so the build machine
+  plays slightly other nights. The numbers in `docs/gdd.md` come from `tools\balance.cmd all 6`
+  and `tools\balance.cmd duel 3`.
 - `night_sound_test.gd` measures the generated samples: peak (no clipping), loudness, silent
   start and end, the seam of the loops, and that frequent sounds are quieter than rare ones.
 

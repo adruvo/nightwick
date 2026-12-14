@@ -37,7 +37,8 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 5. **The first dawn of a slow player.** A scripted player who places badly and buys blindly
    survives the first night on night 4, but needs more than 30 nights for the first dawn. Only
    people can say whether that is tiring.
-6. The card with the hint sits in the left lane, far from what it talks about. It pops when it
+6. **The fen.** Moving the posts pays least there (2.5 to 1 over the oaths, the rule is 2).
+7. The card with the hint sits in the left lane, far from what it talks about. It pops when it
    changes, the line at the post itself does not exist yet.
 
 ## Road to 1.0

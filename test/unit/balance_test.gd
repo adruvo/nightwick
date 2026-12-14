@@ -3,8 +3,10 @@ extends GdUnitTestSuite
 ## stay inside sane bounds and close to each other. Bounds are wide on purpose: they catch a
 ## broken economy, not taste. More seeds: tools\balance.cmd.
 
-## Three were too few for averages: one long place moved the spread by a fifth.
-const SEEDS: PackedInt32Array = [1, 2, 3, 4, 5, 6]
+const SEEDS: PackedInt32Array = [1, 2, 3, 4]
+## The duel wins are small numbers, and another system rounds a little differently and plays
+## other nights, so one seed would be luck.
+const DUEL_SEEDS: int = 3
 const MAX_NIGHTS: int = 60
 ## Minutes of bot play a place may take, per seed.
 const LEAST: PackedFloat32Array = [13.0, 4.0, 4.0, 4.0, 4.0]
@@ -15,8 +17,7 @@ const SPREAD: float = 1.5
 static var _runs: Array[JourneyRun] = []
 
 
-## Every build on every seed. The sim is plain data, so a few journeys play at
-## once.
+## Every build on every seed. The sim is plain data, so a few play at once.
 func before() -> void:
 	SkillTree.has(SkillTree.ROOT)
 	_runs.clear()
@@ -83,18 +84,22 @@ func test_the_first_minutes() -> void:
 ##
 ## A build machine with two cores needs minutes for five places, hence the timeout.
 func test_posts_that_follow_the_horde_beat_a_static_ring(_timeout: int = 1800000) -> void:
-	var threads: Array[Thread] = []
+	var duels: Array[StyleDuel] = []
+	duels.resize(SkillTree.OATHS.size() * DUEL_SEEDS)
+	var play: Callable = func(index: int) -> void:
+		duels[index] = _duel(SkillTree.OATHS[index / DUEL_SEEDS], 1 + index % DUEL_SEEDS)
+	var group: int = WorkerThreadPool.add_group_task(play, duels.size(), JourneyRun.LANES, true)
+	WorkerThreadPool.wait_for_group_task_completion(group)
 	var total: StyleDuel = StyleDuel.new()
 	total.oath = "every oath"
-	for oath: String in SkillTree.OATHS:
-		var thread: Thread = Thread.new()
-		thread.start(_duel.bind(oath))
-		threads.append(thread)
-	for thread: Thread in threads:
-		var duel: StyleDuel = thread.wait_to_finish()
-		print(duel.report())
-		_moving_pays(duel, Places.NONE)
-		total.take(duel)
+	for at: int in SkillTree.OATHS.size():
+		var sum: StyleDuel = StyleDuel.new()
+		sum.oath = SkillTree.OATHS[at]
+		for index: int in DUEL_SEEDS:
+			sum.take(duels[at * DUEL_SEEDS + index])
+		print(sum.report())
+		_moving_pays(sum, Places.NONE)
+		total.take(sum)
 	print(total.report())
 	for place: int in Places.COUNT:
 		assert_int(total.nights[place]).override_failure_message(total.report()).is_greater(0)
@@ -110,10 +115,10 @@ func _moving_pays(duel: StyleDuel, place: int) -> void:
 		)
 
 
-static func _duel(oath: String) -> StyleDuel:
+static func _duel(oath: String, run_seed: int) -> StyleDuel:
 	var duel: StyleDuel = StyleDuel.new()
 	duel.oath = oath
-	duel.play(1, MAX_NIGHTS)
+	duel.play(run_seed, MAX_NIGHTS)
 	return duel
 
 

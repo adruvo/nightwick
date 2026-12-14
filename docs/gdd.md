@@ -104,9 +104,9 @@ the question is when, not how long:
    edge stand in the dark.
 
 With both bosses the dawn waits until they are dead. Wounds from a lost last night stay (12 percent each, 48 at
-most), and in every place a lost last night makes the next horde 15 percent thinner, five times
+most), and in every place a lost last night makes the next horde 12 percent thinner, five times
 at most, so nobody is stuck at the end. Every other lost night makes it 5.5 percent thinner, the
-ones before the first morning 15 percent.
+ones before the first morning 12 percent.
 
 ### Deep night
 
@@ -157,25 +157,26 @@ journey and in every place over the oaths:
 
 | Oath | Place | Nights | Static ring | One by one | March |
 | --- | --- | --- | --- | --- | --- |
-| Flame | Stones | 68 | 7 | 30 | 23 |
-| Flame | Fen | 35 | 7 | 13 | 18 |
-| Flame | Bridge | 25 | 0 | 12 | 20 |
-| Flame | Mill | 26 | 6 | 15 | 19 |
-| Flame | Ice | 32 | 0 | 16 | 20 |
-| March | Stones | 51 | 0 | 26 | 22 |
-| March | Fen | 27 | 1 | 11 | 18 |
-| March | Bridge | 27 | 0 | 7 | 19 |
-| March | Mill | 39 | 0 | 33 | 26 |
-| March | Ice | 27 | 0 | 20 | 18 |
-| Ash | Stones | 62 | 3 | 26 | 22 |
-| Ash | Fen | 30 | 1 | 6 | 18 |
-| Ash | Bridge | 20 | 2 | 13 | 18 |
-| Ash | Mill | 41 | 0 | 20 | 20 |
-| Ash | Ice | 37 | 0 | 27 | 21 |
+| Flame | Stones | 62 | 5 | 26 | 22 |
+| Flame | Fen | 35 | 9 | 16 | 18 |
+| Flame | Bridge | 21 | 0 | 9 | 19 |
+| Flame | Mill | 26 | 3 | 16 | 19 |
+| Flame | Ice | 39 | 0 | 17 | 26 |
+| March | Stones | 53 | 4 | 30 | 23 |
+| March | Fen | 34 | 0 | 12 | 18 |
+| March | Bridge | 24 | 0 | 5 | 19 |
+| March | Mill | 28 | 0 | 23 | 21 |
+| March | Ice | 27 | 0 | 18 | 18 |
+| Ash | Stones | 60 | 6 | 26 | 22 |
+| Ash | Fen | 33 | 5 | 7 | 19 |
+| Ash | Bridge | 20 | 2 | 17 | 19 |
+| Ash | Mill | 42 | 0 | 28 | 21 |
+| Ash | Ice | 35 | 0 | 29 | 21 |
 
-One by one costs 12 to 79 orders a night, marching 9 to 34. Over the journey
-the closest call is the flame, one by one, with 4.3 to 1, over the oaths it is the fen with 3.3
-to 1. A single cell of the table can be closer: the flame in the fen is 1.9 and at the mill 2.5.
+One by one costs 11 to 77 orders a night, marching 11 to 33. Over the journey
+the closest call is the flame, one by one, with 4.9 to 1, over the oaths it is the fen with 2.5
+to 1. A single cell of the table can be closer: in the fen ash has 1.4 and the flame 1.8, one by
+one. A thicker mist would widen that, but makes the fen last up to 24 minutes.
 
 ## Light and placement: the four pressures
 
@@ -274,14 +275,14 @@ first and then the cheapest node. Minutes of night time per place, 6 seeds (2026
 
 | Build | Stones | Fen | Bridge | Mill | Ice |
 | --- | --- | --- | --- | --- | --- |
-| Flame | 22.1 | 16.6 | 11.9 | 14.0 | 18.3 |
-| March | 17.0 | 12.7 | 12.3 | 18.1 | 14.6 |
-| Ash | 20.7 | 14.1 | 10.0 | 16.8 | 17.8 |
-| Slowest against fastest (limit 1.5) | 1.30 | 1.31 | 1.24 | 1.29 | 1.26 |
+| Flame | 21.6 | 15.8 | 10.3 | 17.2 | 16.8 |
+| March | 18.8 | 15.0 | 12.0 | 13.6 | 13.9 |
+| Ash | 20.5 | 15.0 | 10.0 | 17.9 | 15.8 |
+| Slowest against fastest (limit 1.5) | 1.15 | 1.05 | 1.20 | 1.31 | 1.21 |
 
-A journey is 53 to 69 nights and 69 to 89 minutes of night time, without the time spent in
+A journey is 51 to 68 nights and 67 to 87 minutes of night time, without the time spent in
 the tree and on the map. Night 1 is lost after about 30 seconds with 28 to 36 embers (the
-first node costs 8), the first survived night is night 3 or 4 after 108 to 149 seconds of
+first node costs 8), the first survived night is night 3 or 4 after 110 to 148 seconds of
 play, the largest horde on screen is about 1500 to 1800 nightmares.
 
 Moving posts must win at least twice as many nights as a static ring, with every oath and in

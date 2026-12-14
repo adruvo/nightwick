@@ -14,7 +14,7 @@ const DEEP_NIGHT: String = "deep"
 ## No night is lost for nothing, what burned does not come back. After a lost last night the
 ## next one meets a horde thinner by THINNED, after any other by CALMED, up to so many times,
 ## and the moth keeps this share of its wounds.
-const THINNED: float = 0.85
+const THINNED: float = 0.88
 const THINNED_MAX: int = 5
 ## Twists make a night harder. After so many losses in a row it is offered without one.
 const REST_TRIES: int = 2
