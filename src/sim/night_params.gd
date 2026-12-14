@@ -19,6 +19,8 @@ const PHONE_PACK_FROM: int = 700
 const HOLD_EMBERS: float = 22.0
 
 var seed_value: int = 1
+## What holding on to the very end of a lost night pays at least, see Progress.
+var hold_least: float = 0.0
 ## Difficulty level: grows by one for every night survived.
 var depth: int = 0
 var duration: float = NIGHT_SECONDS
@@ -86,13 +88,15 @@ var ember_burst: int = 0
 
 ## Deep nodes for every build. Shots of the burning glass go through everything in line, the
 ## horn slows what it throws back, walking posts leave fire in their tracks and strike harder
-## for a moment, the backdraft leaves light behind, the flame comes back once a night, embers
+## for a moment, the backdraft leaves light behind, the dead flame comes back, embers
 ## bring oil, mortar shells leave cinders, the flare holds nightmares back.
 var lens_line: bool = false
 var horn_slow: float = 0.0
 var wake: float = 0.0
 var strike: float = 0.0
 var pulse_glow: float = 0.0
+## How often the dead flame comes back tonight, and with which share of its strength.
+var relights: int = 0
 var second_wind: float = 0.0
 var ember_oil: float = 0.0
 var cinder: float = 0.0
@@ -216,7 +220,8 @@ func _apply_deep(key: String, value: float) -> bool:
 		"pulse_glow":
 			pulse_glow = value
 		"second_wind":
-			second_wind = value
+			relights += 1
+			second_wind = maxf(second_wind, value)
 		"ember_oil":
 			ember_oil = value
 		"cinder":

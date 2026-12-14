@@ -119,6 +119,10 @@ func test_the_hint_to_move_posts_stays_until_one_was_moved() -> void:
 	sim.director.front_warning = true
 	var turn: String = TranslationServer.translate(&"TUTORIAL_TURN")
 	assert_str(hints.pick(sim, progress, false, false)).is_equal(turn)
+	# It points at the eyes, the side the horde comes from next.
+	sim.director.next_front_angle = 2.0
+	var eyes: Vector3 = hints.target(sim)
+	assert_float(Vector2(eyes.x, eyes.y).angle()).is_equal_approx(2.0, 0.01)
 	hints.has_moved = true
 	assert_str(hints.pick(sim, progress, false, false)).is_not_equal(turn)
 

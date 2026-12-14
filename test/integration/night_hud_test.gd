@@ -81,7 +81,6 @@ func _look_at(sim: NightSim) -> void:
 			hud.size = canvas - Vector2(hole, 0.0)
 			hud.setup(sim.params, 12)
 			hud.refresh(sim, TowerTypes.SPARK)
-			hud.set_hint(_longest("TUTORIAL_"))
 			hud.note(_longest("TOAST_"))
 			hud.note(_longest("NIGHT_"), true)
 			for wait: int in 3:
@@ -92,7 +91,7 @@ func _look_at(sim: NightSim) -> void:
 
 func _check(hud: NightHud, canvas: Vector2, note: String) -> void:
 	var areas: Array[Rect2] = hud.areas()
-	assert_int(areas.size()).override_failure_message(note).is_greater_equal(7)
+	assert_int(areas.size()).override_failure_message(note).is_greater_equal(6)
 	# The boss with its wings, at the zoom of a boss night.
 	var wings: float = EnemyTypes.RADIUS[EnemyTypes.MOTH]
 	var room: float = (NightBoss.FARTHEST + wings) * NightView.ZOOM_BOSS
@@ -107,6 +106,47 @@ func _check(hud: NightHud, canvas: Vector2, note: String) -> void:
 		for other: int in range(index + 1, areas.size()):
 			var against: String = "%s over %s" % [told, areas[other]]
 			assert_bool(area.intersects(areas[other])).override_failure_message(against).is_false()
+
+
+## The hint leaves the lanes and stands beside what it talks about, on every side of the
+## light, but never on the lantern, on the thing itself or on the HUD.
+func test_a_hint_stands_beside_its_thing_and_covers_nothing_that_matters() -> void:
+	var sim: NightSim = _full_night()
+	for id: String in CANVASES:
+		var canvas: Vector2 = CANVASES[id]
+		var frame: Control = auto_free(Control.new())
+		frame.size = canvas
+		add_child(frame)
+		var view: NightView = NightView.new()
+		frame.add_child(view)
+		view.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		view.size = canvas
+		view.frame_light(sim.params.light_radius, true)
+		var card: HintCard = HintCard.new()
+		frame.add_child(card)
+		card.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+		card.size = canvas
+		var walls: Array[Rect2] = [Rect2(32.0, 32.0, 372.0, 200.0)]
+		for way: int in 8:
+			var at: Vector2 = Vector2.RIGHT.rotated(float(way) * TAU / 8.0) * sim.light
+			card.say("%s %d" % [_longest("TUTORIAL_"), way])
+			await get_tree().process_frame
+			for frames: int in 3:
+				card.follow(1.0, sim, view, at, 20.0, walls)
+			var area: Rect2 = card.area()
+			var told: String = "%s, way %d: %s" % [id, way, area]
+			var thing: Vector2 = view.to_screen(at)
+			(
+				assert_bool(Rect2(Vector2.ZERO, canvas).encloses(area))
+				. override_failure_message(told)
+				. is_true()
+			)
+			assert_bool(area.has_point(thing)).override_failure_message(told).is_false()
+			assert_bool(area.has_point(view.to_screen(Vector2.ZERO))).is_false()
+			assert_bool(area.intersects(walls[0])).override_failure_message(told).is_false()
+			var gap: float = thing.clamp(area.position, area.end).distance_to(thing)
+			assert_float(gap).override_failure_message(told).is_less(260.0)
+		remove_child(frame)
 
 
 func test_messages_go_to_the_lane_and_the_oldest_leaves() -> void:

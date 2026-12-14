@@ -358,6 +358,7 @@ TUTORIAL_STAG_FULL_TOUCH,There is light in it: now it can be hit. March the post
 NIGHT_STAG_FULL,Filled with light!,Naplnený svetlom!
 NIGHT_STAG_STOLE,It stole your light!,Ukradol ti svetlo!
 NIGHT_REKINDLED,The flame came back!,Plameň sa vrátil!
+NIGHT_RELIGHTS,The wick remembers. Tonight a dead flame comes back: {n}x,Knôt si pamätá. Dnes sa zhasnutý plameň vráti: {n}x
 NIGHT_DEEP,Deep night,Hlboká noc
 NIGHT_DEEP_TIME,"Held {time}, depth {n}","Vydržané {time}, hĺbka {n}"
 TWIST_DEEP_DESC,A night without a morning. It gets deeper until the flame dies. How long can you hold?,"Noc bez rána. Prehlbuje sa, kým plameň nezhasne. Ako dlho vydržíš?"

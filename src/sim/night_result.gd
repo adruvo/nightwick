@@ -36,7 +36,8 @@ static func of(sim: NightSim) -> NightResult:
 	outcome.embers = floori(sim.embers.bank * bonus + 0.5)
 	if not sim.survived:
 		# A lost night still pays for every second the flame was held.
-		outcome.hold_embers = floori(NightParams.HOLD_EMBERS * outcome.held * params.ember_scale())
+		var whole: float = maxf(NightParams.HOLD_EMBERS * params.ember_scale(), params.hold_least)
+		outcome.hold_embers = floori(whole * outcome.held)
 		outcome.embers += outcome.hold_embers
 	outcome.peak_enemies = sim.peak_enemies
 	outcome.place = params.place

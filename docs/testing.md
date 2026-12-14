@@ -80,7 +80,8 @@ test/fixtures/       saves/v1.json ... one file per save version, broken files, 
 
 ### Balance and sound
 
-- `balance_test.gd` plays the whole journey with each of the three oaths on four seeds: every
+- `test/balance/novice_test.gd` plays a clumsy newcomer (`NovicePlayer`) to the first dawn.
+- `test/balance/journey_test.gd` plays the whole journey with each of the three oaths on four seeds: every
   dawn inside its time, no build more than 1.5 times slower than another in any place. Then it
   plays the same nights (three seeds) with three kinds of hands: posts that move must win at
   least twice as many nights as a static ring, with every oath and in every place. Four

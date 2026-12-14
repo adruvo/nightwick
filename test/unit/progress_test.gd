@@ -312,7 +312,9 @@ func test_the_tree_shows_one_step_further_until_the_first_dawn() -> void:
 
 func test_a_lost_last_night_thins_the_next_horde() -> void:
 	var progress: Progress = Progress.new()
-	progress.depth = Places.NIGHTS_TO_DAWN[0]
+	progress.place_dawn[Places.STONES] = 1
+	progress.place = Places.FEN
+	progress.depth = Places.NIGHTS_TO_DAWN[Places.FEN]
 	var before: float = progress.build_params(Progress.LAST_NIGHT).horde_mult
 	var result: NightResult = _result(false, 5)
 	result.final_night = true
@@ -321,6 +323,43 @@ func test_a_lost_last_night_thins_the_next_horde() -> void:
 	var after: float = progress.build_params(Progress.LAST_NIGHT).horde_mult
 	var least: float = before * pow(Progress.THINNED, float(Progress.THINNED_MAX))
 	assert_float(after).is_equal_approx(least, 0.001)
+
+
+## The wick remembers, but only until the first dawn.
+func test_before_the_first_dawn_lost_nights_bring_the_flame_back() -> void:
+	var progress: Progress = Progress.new()
+	assert_int(progress.build_params().relights).is_equal(0)
+	assert_float(progress.build_params().hold_least).is_greater_equal(8.0)
+	progress.apply_result(_result(false, 5))
+	assert_int(progress.build_params().relights).is_equal(2)
+	for lost: int in 6:
+		progress.apply_result(_result(false, 0))
+	assert_int(progress.build_params().relights).is_equal(Progress.RELIGHTS)
+	var tries: int = progress.tries
+	progress.apply_result(_result(true, 5))
+	assert_int(progress.tries).is_equal(tries - 1)
+	progress.dawn_reached = true
+	assert_int(progress.build_params().relights).is_equal(0)
+	assert_float(progress.build_params().hold_least).is_equal(0.0)
+	progress.apply_result(_result(true, 5))
+	assert_int(progress.tries).is_equal(0)
+
+
+## Every time the flame comes back it throws the horde off, and then the count is spent.
+func test_a_dead_flame_comes_back_as_often_as_it_may() -> void:
+	var params: NightParams = NightParams.new()
+	params.relights = 2
+	params.second_wind = 0.5
+	var sim: NightSim = NightSim.new(params, 1.0 / 30.0)
+	for back: int in 2:
+		sim.flame = 0.0
+		sim.step(NightInput.new())
+		assert_bool(sim.ev_rekindled).is_true()
+		assert_float(sim.flame).is_equal_approx(params.flame_max * 0.5, 0.01)
+	sim.flame = 0.0
+	sim.step(NightInput.new())
+	assert_bool(sim.over).is_true()
+	assert_bool(sim.survived).is_false()
 
 
 func test_a_deep_night_counts_only_against_deep_nights() -> void:

@@ -1,8 +1,8 @@
 class_name NightHud
 extends Control
-## Everything on top of a night. It lives in two lanes at the sides, LANE wide, and nothing of
-## it ever stands between them, so the light, the horde and a boss are never covered:
-##   left   night, time, wind and twist at the top, the hint under them, the posts at the bottom
+## Everything on top of a night. It lives in two lanes at the sides, LANE wide, so the light,
+## the horde and a boss are never covered. Only the hint leaves them, see HintCard:
+##   left   night, time, wind and twist at the top, the posts at the bottom
 ##   right  purse, speed and pause at the top, then the boss, then announcements, then powers
 ## Reads the sim, sends what the player pressed as signals.
 
@@ -47,12 +47,9 @@ var _slots_label: Label
 var _tower_buttons: Array[HudButton] = []
 var _pulse: HudButton
 var _flare: HudButton
-var _hint: Label
-var _hint_card: PanelContainer
-var _hint_tween: Tween
+var _hint_card: HintCard
 var _notes: NightNotes
 var _pause: Button
-var _hint_key: String = ""
 var _progress: float = 0.0
 var _last_night: bool = false
 var _shown_embers: int = -1
@@ -80,7 +77,6 @@ func _ready() -> void:
 	lanes.add_child(gap)
 	var right: VBoxContainer = _lane(lanes)
 	left.add_child(_build_night())
-	left.add_child(_build_hint())
 	left.add_child(_space())
 	right.add_child(_build_purse())
 	right.add_child(_build_boss())
@@ -89,6 +85,9 @@ func _ready() -> void:
 	right.add_child(_space())
 	left.add_child(_build_posts())
 	right.add_child(_build_powers())
+	_hint_card = HintCard.new()
+	add_child(_hint_card)
+	_hint_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Events.input_device_changed.connect(_on_device_changed)
 
 
@@ -240,21 +239,13 @@ static func _is_over_horde(corner: Control, sim: NightSim, view: NightView) -> b
 	return false
 
 
-## Shows a hint line (already translated text), or hides it with "".
+## Shows a hint (already translated text), or hides it with "".
 func set_hint(text: String) -> void:
-	if text == _hint_key:
-		return
-	_hint_key = text
-	if _hint_tween != null and _hint_tween.is_valid():
-		_hint_tween.kill()
-	_hint_tween = create_tween()
-	if text.is_empty():
-		_hint_tween.tween_property(_hint_card, "modulate:a", 0.0, 0.25)
-		return
-	_hint.text = text
-	_hint_card.pivot_offset = Vector2(0.0, _hint_card.size.y * 0.5)
-	Juice.punch(_hint_card, 0.06, 0.3)
-	_hint_tween.tween_property(_hint_card, "modulate:a", 1.0, 0.25)
+	_hint_card.say(text)
+
+
+func hint_card() -> HintCard:
+	return _hint_card
 
 
 ## An announcement in its own lane on the right. text is already translated.
@@ -269,7 +260,7 @@ func notes() -> NightNotes:
 ## Everything of the HUD that can be read, for the test that nothing overlaps.
 func areas() -> Array[Rect2]:
 	var found: Array[Rect2] = []
-	for part: Control in [_corners[0], _hint_card, _corners[2], _corners[1], _boss, _notes]:
+	for part: Control in [_corners[0], _corners[2], _corners[1], _boss, _notes]:
 		if part.is_visible_in_tree():
 			found.append(part.get_global_rect())
 	found.append(_corners[3].get_global_rect())
@@ -277,7 +268,7 @@ func areas() -> Array[Rect2]:
 
 
 func hint_text() -> String:
-	return _hint_key
+	return _hint_card.text()
 
 
 func tower_button_count() -> int:
@@ -334,18 +325,6 @@ func _build_night() -> Control:
 	wind_row.add_child(_wind_label)
 	_add_corner(panel)
 	return panel
-
-
-## One line of advice at a time, on a card under the night.
-func _build_hint() -> Control:
-	_hint_card = PanelContainer.new()
-	_hint_card.theme_type_variation = &"CoachPanel"
-	_hint_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_card.modulate.a = 0.0
-	_hint = _label(&"CoachLabel")
-	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_hint_card.add_child(_hint)
-	return _hint_card
 
 
 func _build_purse() -> Control:

@@ -60,6 +60,8 @@ var ticks: int = 0
 var over: bool = false
 var survived: bool = false
 var flame: float = 0.0
+## How often the dead flame can still come back tonight.
+var relights: int = 0
 var oil: float = 0.0
 var flaring: bool = false
 ## Plain light radius, before the flare and the glooms bend it.
@@ -125,7 +127,7 @@ var ev_pulse: bool = false
 var ev_flashover: bool = false
 ## Nightmares the backdraft threw off the bridge.
 var ev_fallen: int = 0
-## The flame died and came back, once a night with the node Second Wind.
+## The flame died and came back, see NightParams.relights.
 var ev_rekindled: bool = false
 var ev_surge: bool = false
 var ev_surge_angle: float = 0.0
@@ -142,7 +144,6 @@ var _base: PackedFloat32Array = PackedFloat32Array()
 ## What is left of the flare where it pointed, per direction.
 var _after: PackedFloat32Array = PackedFloat32Array()
 var _glow_left: float = 0.0
-var _came_back: bool = false
 var _deeper_in: float = DEEPER_SECONDS
 var _held_flare: float = 0.0
 var _burst_angle: float = 0.0
@@ -153,6 +154,7 @@ func _init(night_params: NightParams, tick_seconds: float = 1.0 / 60.0) -> void:
 	rng = SimRng.new(night_params.seed_value)
 	dt = tick_seconds
 	flame = params.flame_max
+	relights = params.relights
 	oil = params.oil_max
 	light = params.light_radius
 	spawn_radius = (
@@ -207,7 +209,7 @@ func step(input: NightInput) -> void:
 	_reap()
 	embers.step(self, input)
 	peak_enemies = maxi(peak_enemies, e_count)
-	if flame <= 0.0 and params.second_wind > 0.0 and not _came_back:
+	if flame <= 0.0 and relights > 0:
 		_come_back()
 	if params.endless:
 		_go_deeper()
@@ -405,9 +407,9 @@ func _wanted_light() -> float:
 	return wanted
 
 
-## The flame died, but not for good: it flares up once and throws everything back.
+## The flame died, but not for good: it flares up and throws everything back.
 func _come_back() -> void:
-	_came_back = true
+	relights -= 1
 	ev_rekindled = true
 	flame = params.flame_max * params.second_wind
 	throw_back(light * 1.3, params.pulse_damage)

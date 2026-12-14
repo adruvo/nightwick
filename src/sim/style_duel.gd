@@ -30,20 +30,27 @@ static func slot(place: int, style: BotPlayer.Style) -> int:
 	return place * STYLES.size() + style
 
 
-## Follows one campaign through the first places, every night is played by all three. The
-## campaign itself goes on with the posts that march.
-func play(run_seed: int, max_nights: int, places: int = Places.COUNT) -> void:
+## Follows one campaign, every night from a place on is played by all three. The campaign itself
+## goes on with the posts that march. max_nights counts per place.
+func play(run_seed: int, max_nights: int, from: int = 0, to: int = Places.COUNT) -> void:
 	var progress: Progress = Progress.new()
 	progress.run_seed = run_seed
 	var shopper: BotPlayer = BotPlayer.new()
 	shopper.oath = oath
-	while progress.nights < max_nights:
+	var here: int = 0
+	while here < max_nights:
 		if progress.dawn_reached:
-			if progress.place + 1 >= places:
+			if progress.place + 1 >= to:
 				break
 			progress.travel(progress.place + 1, true)
+			here = 0
+		here += 1
 		var before: Dictionary = progress.to_dict()
 		var place: int = progress.place
+		if place < from:
+			shopper.play_night(progress)
+			shopper.shop(progress, true)
+			continue
 		nights[place] += 1
 		for style: BotPlayer.Style in STYLES:
 			var copy: Progress = Progress.from_dict(before)

@@ -180,6 +180,8 @@ func start_night(choice: String = "") -> void:
 	_controls.reset()
 	_hud.show_marching(false)
 	_feedback.reset()
+	if params.relights > 0:
+		_hud.note(tr("NIGHT_RELIGHTS").format({"n": params.relights}))
 	state = State.NIGHT
 	if bot != null:
 		bot.place_towers(sim)
@@ -398,6 +400,8 @@ func _run_night(delta: float) -> void:
 	_hud.clear_view(delta, sim, _view)
 	_hud.show_marching(_controls.is_aiming())
 	_hud.set_hint(_hint())
+	var thing: Vector3 = _hints.target(sim)
+	_hud.hint_card().follow(delta, sim, _view, Vector2(thing.x, thing.y), thing.z, _hud.areas())
 	_update_ghost()
 
 

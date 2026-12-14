@@ -20,6 +20,14 @@ const THINNED_MAX: int = 5
 const REST_TRIES: int = 2
 const CALMED: float = 0.945
 const CALMED_MAX: int = 8
+## Until the first dawn a newcomer is helped more. The wick remembers: after every lost night
+## the dead flame comes back twice more in the next one, up to RELIGHTS times, a survived
+## night takes one loss off, a lost last night thins the next one more, and holding on to the
+## end pays at least this share of the next node. Who wins does not notice any of it.
+const FIRST_THINNED: float = 0.66
+const RELIGHTS: int = 6
+const RELIT: float = 0.6
+const NEXT_NODE_SHARE: float = 1.5
 ## Seconds over which the stream of a deep night grows to its full strength.
 const DEEP_RAMP: float = 90.0
 const WOUNDS: float = 0.12
@@ -334,6 +342,16 @@ func embers_to_next(full_game: bool) -> int:
 	return missing
 
 
+## Cost of the cheapest node that could be lit next, 0 when there is none.
+func _next_cost() -> int:
+	var least: int = 0
+	for id: String in SkillTree.ids():
+		if check_buy(id, true) == BuyCheck.POOR:
+			var cost: int = SkillTree.cost(id)
+			least = cost if least == 0 else mini(least, cost)
+	return least
+
+
 ## Enough nights were held here: the last one before the dawn can begin.
 func is_last_night() -> bool:
 	return not dawn_reached and depth >= Places.NIGHTS_TO_DAWN[place]
@@ -396,11 +414,14 @@ func build_params(choice: String = "") -> NightParams:
 		if params.boss != EnemyTypes.NONE:
 			params.horde_mult *= Places.BOSS_HORDE
 			params.boss_wounds = minf(float(place_lost[place]) * WOUNDS, WOUNDS_MAX)
-		params.horde_mult *= pow(THINNED, float(mini(place_lost[place], THINNED_MAX)))
+		var thin: float = FIRST_THINNED if dawn_count() == 0 else THINNED
+		params.horde_mult *= pow(thin, float(mini(place_lost[place], THINNED_MAX)))
 	else:
-		# The first morning should not keep a new player waiting.
-		var calm: float = CALMED if needs_choice() or tries == 0 else THINNED
-		params.horde_mult *= pow(calm, float(mini(tries, CALMED_MAX)))
+		params.horde_mult *= pow(CALMED, float(mini(tries, CALMED_MAX)))
+	if dawn_count() == 0:
+		params.relights += mini(tries * 2, RELIGHTS)
+		params.second_wind = maxf(params.second_wind, RELIT)
+		params.hold_least = NEXT_NODE_SHARE * float(_next_cost())
 	params.horde_mult *= Places.HORDE[place]
 	params.flank_share = Places.FLANK[place]
 	params.wind_power = NightParams.wind_at(params.depth)
@@ -440,7 +461,7 @@ func apply_result(result: NightResult) -> PackedStringArray:
 		# Before the dawn the nights stop growing once the last one is open.
 		if dawn_reached or not is_last_night():
 			depth += 1
-		tries = 0
+		tries = maxi(tries - 1, 0) if dawn_count() == 0 else 0
 	else:
 		tries += 1
 		if result.final_night:

@@ -105,8 +105,23 @@ the question is when, not how long:
 
 With both bosses the dawn waits until they are dead. Wounds from a lost last night stay (12 percent each, 48 at
 most), and in every place a lost last night makes the next horde 12 percent thinner, five times
-at most, so nobody is stuck at the end. Every other lost night makes it 5.5 percent thinner, the
-ones before the first morning 12 percent.
+at most, so nobody is stuck at the end. Every other lost night makes it 5.5 percent thinner.
+
+### The wick remembers: help until the first dawn
+
+A clumsy player does not die of a great horde but of the few that slip past on a side without
+posts: with a horde half as big the scripted novice died just as often. So until the first dawn
+a lost night does not thin the horde, it makes the flame stubborn: the next night a dead flame
+comes back twice per lost night (six times at most) at 60 percent and throws back what is close.
+A survived night takes one loss off. Holding a lost night to the end pays one and a half times
+the next node, so almost every night lights something, and a lost last night here thins the next
+one by a third. The message at the start of the night says how often the flame will come back.
+Who does not lose never sees it.
+
+| Nights to the first dawn | Before | Now |
+| --- | --- | --- |
+| Clumsy novice (24 seeds, `tools\balance.cmd novice 24`) | more than 60 | 16 to 18 |
+| Plain bot (18 journeys) | 13 to 17 | 12 to 17 |
 
 ### Deep night
 
@@ -267,7 +282,7 @@ something to do with them.
 Any lit node can be put out for a full refund, and so can the whole tree, as often as the
 player likes. Trying another oath costs nothing.
 
-## Pacing targets (checked by `test/unit/balance_test.gd`)
+## Pacing targets (checked by `test/balance/`)
 
 The bot plays whole journeys on fixed seeds with each oath. It is a plain player: posts
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
@@ -294,7 +309,9 @@ No tutorial screen. Play starts the first night directly from the main menu butt
 post is offered on the side the horde comes from until the player points elsewhere. The hint
 to move a post stays, night after night, until one was moved: that is the rule the game
 stands on. One
-line of contextual text at a time, only while it matters: raise a post, the light rule, no
+line of contextual text at a time, only while it matters, on a card beside the thing it talks
+about and tied to it by a thread: the spot for a post, the eyes, the light-eater, the pool. The
+card looks for the side that covers least and never stands on the lantern. The lines: raise a post, the light rule, no
 post on the side of the horde, the eyes of the next side, the aimed flare when the first
 crowd arrives, the wind, the light-eater, sweep embers, backdraft when it is bought, a free
 post slot, the march, the warmth of neighbours and the rule of each place. While a post is carried the ground shows where the glare is too strong for it. A toast names every new kind of nightmare when it is first met.

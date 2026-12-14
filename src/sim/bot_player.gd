@@ -83,6 +83,8 @@ var _move_wait: float = 0.0
 var _march_wait: float = 0.0
 var _threat: PackedFloat32Array = PackedFloat32Array()
 var _spots: PackedVector2Array = PackedVector2Array()
+## Posts of the night before, for players that leave them where they stood.
+var _layout: Array[Vector3] = []
 
 
 ## Fills every free slot: a ring, or an arc that faces the front.
@@ -377,6 +379,7 @@ func play_night(progress: Progress, tick_seconds: float = 1.0 / 30.0) -> NightRe
 	_move_wait = 0.0
 	_march_wait = 0.0
 	input = NightInput.new()
+	_layout = progress.towers
 	sim.step(input)
 	place_towers(sim)
 	while not sim.over:

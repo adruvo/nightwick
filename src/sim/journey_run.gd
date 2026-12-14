@@ -15,6 +15,8 @@ var nights: PackedInt32Array = PackedInt32Array()
 var minutes: PackedFloat32Array = PackedFloat32Array()
 var last_tries: PackedInt32Array = PackedInt32Array()
 var peak: int = 0
+## Most nights in a row that brought neither a morning nor a node.
+var drought: int = 0
 var first: NightResult
 var first_survived: int = -1
 ## One line per night, for tuning.
@@ -30,14 +32,20 @@ static func play(
 	style: BotPlayer.Style = BotPlayer.Style.MARCHING,
 	pack_from: int = 0
 ) -> JourneyRun:
-	var run: JourneyRun = JourneyRun.new()
-	run.run_seed = seed_value
-	run.oath = with_oath
-	run.progress.run_seed = seed_value
-	run.progress.pack_from = pack_from
 	var bot: BotPlayer = BotPlayer.new()
 	bot.oath = with_oath
 	bot.style = style
+	return play_with(bot, seed_value, max_nights, places, pack_from)
+
+
+static func play_with(
+	bot: BotPlayer, seed_value: int, max_nights: int, places: int, pack_from: int = 0
+) -> JourneyRun:
+	var run: JourneyRun = JourneyRun.new()
+	run.run_seed = seed_value
+	run.oath = bot.oath
+	run.progress.run_seed = seed_value
+	run.progress.pack_from = pack_from
 	for place: int in places:
 		if not run._play_place(bot, place, max_nights):
 			break
@@ -78,6 +86,7 @@ func _play_place(bot: BotPlayer, place: int, max_nights: int) -> bool:
 	var from_seconds: float = progress.play_seconds
 	var from_nights: int = progress.nights
 	last_tries.append(0)
+	var empty: int = 0
 	while not progress.dawn_reached and progress.nights - from_nights < max_nights:
 		var result: NightResult = bot.play_night(progress)
 		last_tries[place] += 1 if result.final_night else 0
@@ -88,6 +97,8 @@ func _play_place(bot: BotPlayer, place: int, max_nights: int) -> bool:
 			first_survived_seconds = progress.play_seconds
 		peak = maxi(peak, result.peak_enemies)
 		var bought: PackedStringArray = bot.shop(progress, true)
+		empty = 0 if result.survived or not bought.is_empty() else empty + 1
+		drought = maxi(drought, empty)
 		(
 			log
 			. append(

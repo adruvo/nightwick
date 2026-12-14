@@ -11,7 +11,7 @@ const SPREAD: PackedFloat32Array = [0.0, 0.9, -0.9, 1.8]
 const MOVE_EVERY: float = 5.0
 const MOST_NIGHTS: int = 40
 ## After so many nights a bot takes over until the first dawn: by then everything new was seen.
-const HELP_FROM: int = 9
+const HELP_FROM: int = 99
 ## Nights seen second by second; later ones get two pictures each.
 const CLOSE_LOOK: int = 2
 

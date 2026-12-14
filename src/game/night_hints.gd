@@ -1,7 +1,22 @@
 class_name NightHints
 extends RefCounted
-## Picks the one hint that matters most right now. Remembers what the player already did, so
-## nothing is explained twice in a session.
+## Picks the one hint that matters most right now and what in the night it talks about.
+## Remembers what the player already did, so nothing is explained twice in a session.
+
+const BOSS_HINTS: Array[StringName] = [
+	&"TUTORIAL_MOTH",
+	&"TUTORIAL_MOTH_BARE",
+	&"TUTORIAL_STAG",
+	&"TUTORIAL_STAG_NOW",
+	&"TUTORIAL_STAG_FULL",
+]
+const POST_HINTS: Array[StringName] = [
+	&"TUTORIAL_LIGHT",
+	&"TUTORIAL_WARM",
+	&"TUTORIAL_ICE",
+	&"TUTORIAL_SINKS",
+	&"TUTORIAL_SNUFFED",
+]
 
 var has_flared: bool = false
 var has_pulsed: bool = false
@@ -11,6 +26,8 @@ var has_kindled: bool = false
 var has_mirrored: bool = false
 ## The player has walked a post to another place, with a drag or a march.
 var has_moved: bool = false
+## Key of the hint that pick chose last.
+var shown: StringName = &""
 
 
 ## Takes note of what happened in the last step of the night.
@@ -28,19 +45,109 @@ func watch(sim: NightSim) -> void:
 ## The hint as translated text, "" for none. held: a post is being carried, aiming: the
 ## player points a march.
 func pick(sim: NightSim, progress: Progress, held: bool, aiming: bool) -> String:
+	shown = &""
 	if aiming:
+		shown = &"TUTORIAL_MARCH_AIM"
 		return TranslationServer.translate(&"TUTORIAL_MARCH_AIM")
 	var moth: Array[StringName] = _moth_hint(sim)
 	if not moth.is_empty():
 		return _with_key(moth)
 	var key: String = _post_hint(sim, held)
 	if not key.is_empty():
+		shown = key
 		return TranslationServer.translate(key)
 	var lantern: Array[StringName] = _lantern_hint(sim, progress)
 	if not lantern.is_empty():
 		return _with_key(lantern)
 	key = _calm_hint(sim, progress)
+	shown = key
 	return TranslationServer.translate(key) if not key.is_empty() else ""
+
+
+## Where in the night the last hint points, and how big that thing is (z).
+func target(sim: NightSim) -> Vector3:
+	var way: Vector2 = Vector2.RIGHT.rotated(sim.director.front_angle)
+	var edge: float = sim.light_towards(way.x, way.y)
+	if sim.director.front_warning and shown in [&"TUTORIAL_TURN", &"TUTORIAL_MARCH"]:
+		way = Vector2.RIGHT.rotated(sim.director.next_front_angle)
+		edge = sim.light_towards(way.x, way.y)
+	if shown in BOSS_HINTS:
+		return _on(sim.boss.position(), EnemyTypes.RADIUS[sim.boss.kind()] + 14.0)
+	if sim.towers.count > 0 and shown in POST_HINTS:
+		return _on(_post_in_trouble(sim), 24.0)
+	var at: Vector3 = _on(way * edge)
+	match shown:
+		&"TUTORIAL_PLACE", &"TUTORIAL_PLACE_TOUCH", &"TUTORIAL_SLOT", &"TUTORIAL_DROP":
+			at = _on(_free_spot(sim, way * edge * 0.75), 20.0)
+		&"TUTORIAL_GLOOM":
+			at = _nearest(sim, EnemyTypes.GLOOM, way * edge)
+		&"TUTORIAL_PULSE":
+			at = _on(way * edge * 0.45)
+		&"TUTORIAL_EMBERS":
+			if sim.embers.count > 0:
+				at = Vector3(sim.embers.x[0], sim.embers.y[0], 16.0)
+		&"TUTORIAL_WIND":
+			var lee: Vector2 = -Vector2.RIGHT.rotated(sim.wind_angle)
+			at = _on(lee * sim.light_towards(lee.x, lee.y))
+		_:
+			at = _ground_target(sim, way * edge)
+	return at
+
+
+## What the hint about a place means on its ground.
+func _ground_target(sim: NightSim, front: Vector2) -> Vector3:
+	match shown:
+		&"TUTORIAL_STONES":
+			return _closest(sim.terrain.stones, front)
+		&"TUTORIAL_FEN":
+			return _closest(sim.terrain.pools, front)
+		&"TUTORIAL_BRIDGE":
+			var planks: Vector2 = Places.PLANKS_EAST if front.x > 0.0 else Places.PLANKS_WEST
+			return Vector3((planks.x + planks.y) * 0.5, 0.0, 34.0)
+		&"TUTORIAL_MILL":
+			return _on(Vector2.RIGHT.rotated(sim.terrain.sail_angle) * sim.light * 0.8)
+	return _on(front)
+
+
+static func _on(at: Vector2, room: float = 10.0) -> Vector3:
+	return Vector3(at.x, at.y, room)
+
+
+static func _free_spot(sim: NightSim, wish: Vector2) -> Vector2:
+	var taken: PackedVector2Array = PackedVector2Array()
+	for index: int in sim.towers.count:
+		taken.append(sim.towers.position(index))
+	var spot: Vector2 = sim.towers.free_spot(sim, wish, taken)
+	return spot if spot != Vector2.ZERO else wish
+
+
+static func _closest(things: PackedVector3Array, to: Vector2) -> Vector3:
+	var best: Vector3 = Vector3(to.x, to.y, 10.0)
+	var least: float = INF
+	for thing: Vector3 in things:
+		var away: float = to.distance_squared_to(Vector2(thing.x, thing.y))
+		if away < least:
+			least = away
+			best = thing
+	return best
+
+
+static func _nearest(sim: NightSim, type: int, otherwise: Vector2) -> Vector3:
+	var best: int = -1
+	for index: int in sim.e_count:
+		if sim.e_type[index] == type and (best < 0 or sim.e_dist[index] < sim.e_dist[best]):
+			best = index
+	if best < 0:
+		return _on(otherwise)
+	return Vector3(sim.e_x[best], sim.e_y[best], EnemyTypes.RADIUS[type] + 8.0)
+
+
+## The post that is out or sinks, else the first one.
+static func _post_in_trouble(sim: NightSim) -> Vector2:
+	for index: int in sim.towers.count:
+		if sim.towers.snuffed[index] > 0.0 or sim.towers.sunk(sim, index) > 0.5:
+			return sim.towers.position(index)
+	return sim.towers.position(0)
 
 
 func _moth_hint(sim: NightSim) -> Array[StringName]:
@@ -150,6 +257,7 @@ func _place_hint(sim: NightSim, progress: Progress) -> String:
 
 
 func _with_key(hint: Array[StringName]) -> String:
+	shown = hint[0]
 	var glyph: String = InputHints.glyph(hint[1])
 	if glyph.is_empty():
 		return TranslationServer.translate(String(hint[0]) + "_TOUCH")

@@ -5,6 +5,7 @@ extends SceneTree
 ## With all instead of an oath every oath plays, a few journeys at once.
 ## With duel instead of an oath the same nights are played with three kinds of hands, for
 ## every oath named after it or for all of them.
+## With novice a clumsy newcomer walks to the first dawn.
 ## With all add phone for the packs that phones get instead of single nightmares.
 ## Add static or moving for the other two ways to handle the posts.
 
@@ -21,6 +22,10 @@ func _init() -> void:
 		style = BotPlayer.Style.STATIC
 	elif arguments.has("moving"):
 		style = BotPlayer.Style.MOVING
+	if oath == "novice":
+		_novices(seeds, from, arguments.has("log"))
+		quit()
+		return
 	if oath == "duel":
 		_duels(arguments, seeds, from)
 		quit()
@@ -35,6 +40,24 @@ func _init() -> void:
 			print("\n".join(journey.log))
 		print(journey.report())
 	quit()
+
+
+## Nights a clumsy newcomer needs for the first dawn.
+func _novices(seeds: int, from: int, with_log: bool) -> void:
+	SkillTree.has(SkillTree.ROOT)
+	var runs: Array[JourneyRun] = []
+	runs.resize(seeds)
+	var play: Callable = func(index: int) -> void:
+		runs[index] = JourneyRun.play_with(NovicePlayer.new(), from + index, MAX_NIGHTS, 1)
+	_in_lanes(play, seeds)
+	var nights: PackedInt32Array = PackedInt32Array()
+	for run: JourneyRun in runs:
+		if with_log:
+			print("\n".join(run.log))
+		print(run.report())
+		nights.append(run.nights[0] if run.reached(0) else 999)
+	nights.sort()
+	print("novice nights to the first dawn: %s" % nights)
 
 
 ## The journey of every oath on every seed, with the average minutes per place.
@@ -94,5 +117,5 @@ func _in_lanes(play: Callable, count: int) -> void:
 func _duel(oath: String, run_seed: int) -> StyleDuel:
 	var duel: StyleDuel = StyleDuel.new()
 	duel.oath = oath
-	duel.play(run_seed, MAX_NIGHTS * 2)
+	duel.play(run_seed, MAX_NIGHTS)
 	return duel
