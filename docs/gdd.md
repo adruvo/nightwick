@@ -76,7 +76,7 @@ own way, so the tree grows over the whole road and the habits of the last place 
 | The Thin Ice | The ice carries a post for a while. After 16 s on one spot it cracks, after 28 s the post sinks and sleeps until it walks at least 26 away. No ring stands here for a whole night | the Hollow Stag | 15 |
 | The Drowned Light | The old glass gathers the light into one beam of about 115 degrees that reaches 30 percent further and turns after the pointer at 54 degrees a second. Beside it only 68 percent of the light is left. Sweeping embers on the other side turns the beam away from the posts | great wave | 18 |
 | The Charcoal Wood | Whatever dies leaves smoke that takes up to 46 percent of the light in its direction. It clears in about 20 s, a backdraft blows half of it away. The better a side is held the darker it gets, so the posts step aside | the Weaver | 20 |
-| The Last Hill | The lantern walks up the road at 9 units a second and does not stop. Posts, embers and fires stay where they are on the ground: whatever stands ahead comes closer, whatever stands behind is lost in the dark | the Night Itself | 22 |
+| The Last Hill | The lantern walks up the road at 7.5 units a second and does not stop. Posts, embers and fires stay where they are on the ground: whatever stands ahead comes closer, whatever stands behind is lost in the dark | the Night Itself | 22 |
 
 The demo holds the first two places. The others wait behind a gate: wishlist in the demo, the
 single unlock on mobile.
@@ -220,7 +220,7 @@ journey and in every place over the oaths:
 | Flame | Ice | 40 | 0 | 12 | 19 |
 | Flame | Lighthouse | 44 | 0 | 9 | 18 |
 | Flame | Wood | 32 | 2 | 8 | 18 |
-| Flame | Hill | 33 | 0 | 1 | 22 |
+| Flame | Hill | 28 | 0 | 2 | 19 |
 | March | Stones | 42 | 10 | 26 | 24 |
 | March | Fen | 25 | 2 | 10 | 18 |
 | March | Bridge | 24 | 0 | 3 | 18 |
@@ -228,7 +228,7 @@ journey and in every place over the oaths:
 | March | Ice | 44 | 0 | 19 | 18 |
 | March | Lighthouse | 50 | 0 | 29 | 21 |
 | March | Wood | 27 | 0 | 14 | 18 |
-| March | Hill | 21 | 0 | 7 | 19 |
+| March | Hill | 22 | 0 | 8 | 19 |
 | Ash | Stones | 42 | 8 | 24 | 23 |
 | Ash | Fen | 26 | 4 | 9 | 18 |
 | Ash | Bridge | 20 | 1 | 15 | 18 |
@@ -236,7 +236,7 @@ journey and in every place over the oaths:
 | Ash | Ice | 40 | 0 | 30 | 20 |
 | Ash | Lighthouse | 50 | 1 | 27 | 21 |
 | Ash | Wood | 30 | 1 | 20 | 18 |
-| Ash | Hill | 30 | 0 | 16 | 21 |
+| Ash | Hill | 28 | 0 | 15 | 22 |
 | Every oath | Stones | 129 | 30 | 75 | 71 |
 | Every oath | Fen | 86 | 14 | 35 | 54 |
 | Every oath | Bridge | 67 | 1 | 30 | 55 |
@@ -244,7 +244,7 @@ journey and in every place over the oaths:
 | Every oath | Ice | 124 | 0 | 61 | 57 |
 | Every oath | Lighthouse | 144 | 1 | 65 | 60 |
 | Every oath | Wood | 89 | 3 | 42 | 54 |
-| Every oath | Hill | 84 | 0 | 24 | 62 |
+| Every oath | Hill | 78 | 0 | 25 | 60 |
 
 One by one costs 11 to 81 orders a night, marching 12 to 37. Over the journey the closest call
 is the flame, one by one, with 3.7 to 1. Over the oaths it is the stones (march 2.4 to 1) and
@@ -361,17 +361,18 @@ numbers of `journey_test.gd`):
 
 | Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Flame | 16.5 | 15.8 | 11.4 | 15.7 | 17.3 | 20.2 | 14.3 | 15.9 |
-| March | 16.1 | 11.8 | 12.3 | 14.9 | 19.2 | 23.0 | 12.2 | 11.0 |
-| Ash | 16.0 | 12.5 | 10.1 | 16.8 | 16.9 | 22.1 | 14.3 | 14.9 |
-| Slowest against fastest (limit 1.5) | 1.03 | 1.34 | 1.22 | 1.12 | 1.14 | 1.14 | 1.17 | 1.44 |
+| Flame | 16.5 | 15.8 | 11.4 | 15.7 | 17.3 | 20.2 | 14.3 | 13.2 |
+| March | 16.1 | 11.8 | 12.3 | 14.9 | 19.2 | 23.0 | 12.2 | 11.2 |
+| Ash | 16.0 | 12.5 | 10.1 | 16.8 | 16.9 | 22.1 | 14.3 | 13.1 |
+| Slowest against fastest (limit 1.5) | 1.03 | 1.34 | 1.22 | 1.12 | 1.14 | 1.14 | 1.17 | 1.19 |
 
-A journey is 84 to 98 nights and 119 to 132 minutes of night time, without the time spent in
+A journey is 83 to 99 nights and 116 to 131 minutes of night time, without the time spent in
 the tree and on the map. The first dawn comes on night 12 to 16. Night 1 is lost after about 30
 seconds with 28 to 36 embers (the first node costs 8), the first survived night is night 2 after
-about 77 seconds of play, the largest horde on screen is about 1500 to 2500 nightmares. 73 to 79
+about 77 seconds of play, the largest horde on screen is about 1600 to 2500 nightmares. 72 to 79
 of the 90 nodes are lit at the end. The march climbs the last hill fastest, it lives from posts
-that move and there all of them have to.
+that move and there all of them have to. The walk was 9 units a second at first: that left the
+other oaths 1.5 times slower, at 7.5 it is 1.19.
 
 Moving posts must win at least twice as many nights as a static ring, with every oath and in
 every place.

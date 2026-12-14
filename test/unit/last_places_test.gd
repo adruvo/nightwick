@@ -106,7 +106,8 @@ func test_a_post_on_the_road_slips_around_the_lantern() -> void:
 	var sim: NightSim = _sim(Places.HILL)
 	assert_int(sim.towers.place(sim, TowerTypes.SPARK, Vector2(150.0, 4.0))).is_equal(0)
 	var closest: float = INF
-	for tick: int in 60 * 26:
+	var ticks: int = ceili(234.0 / (Places.WALK * sim.dt))
+	for tick: int in ticks:
 		sim.step(_idle)
 		closest = minf(closest, sim.towers.position(0).length())
 	assert_float(closest).is_greater_equal(Places.WALK_ROOM - 1.0)

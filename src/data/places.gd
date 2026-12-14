@@ -125,7 +125,7 @@ const SMOKE_CLEARS: float = 0.05
 const SMOKE_BLOWN: float = 0.55
 ## The last hill: the lantern walks towards the morning, so everything that stands on the
 ## ground falls behind, in units per second. Posts pass the lantern at this distance.
-const WALK: float = 9.0
+const WALK: float = 7.5
 const WALK_ROOM: float = 54.0
 
 
