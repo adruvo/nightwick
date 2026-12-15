@@ -35,6 +35,8 @@ varying float v_far;
 varying float v_veil;
 // 1 at the front of the horde and in the light, less far behind it.
 varying float v_front;
+// Which way is down on the screen, in the frame of the body: its shadow falls there.
+varying vec2 v_down;
 
 const int LAYERS[16] = int[16](0, 0, 0, 1, 1, 2, 0, 1, 1, 2, 1, 0, 2, 2, 1, 1);
 // What is left of a nightmare far behind the front, per layer.
@@ -83,6 +85,8 @@ void vertex() {
 		forward = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * forward;
 		vec2 side = vec2(-forward.y, forward.x);
 		float size = SIZES[type];
+		// A struck body jumps a little, the bosses barely: the blow is felt in the shape.
+		size *= 1.0 + min(v_hit, 1.0) * (is_boss(type) ? 0.05 : 0.18);
 		if (layer == 0) {
 			size *= 1.0 - 0.3 * crowd;
 		} else if (layer == 1) {
@@ -111,6 +115,9 @@ void vertex() {
 			// Hulk: rocks from one arm to the other, a step at a time.
 			float rock = 0.16 * sin(beat * 1.9);
 			local = mat2(vec2(cos(rock), sin(rock)), vec2(-sin(rock), cos(rock))) * local;
+			// Every step lands: the body squats wide and pushes on.
+			float stomp = pow(abs(cos(beat * 1.9)), 6.0);
+			local *= vec2(1.0 - 0.07 * stomp, 1.0 + 0.09 * stomp);
 			local.x += 3.0 * abs(cos(beat * 1.9));
 		} else if (type == 5) {
 			// Moth: beats its wings, heavy while wrapped, frantic when bare.
@@ -166,6 +173,7 @@ void vertex() {
 			local *= 1.0 + 0.1 * sin(beat * 2.1);
 		}
 		VERTEX = world + forward * local.x + side * local.y;
+		v_down = vec2(forward.y, side.y);
 		float reach = light_towards(world);
 		v_lit = 1.0 - smoothstep(reach - 30.0, reach + 26.0, dist);
 		for (int i = 0; i < lamp_count; i++) {
@@ -210,7 +218,7 @@ void fragment() {
 	vec2 half_p = vec2(p.x, abs(p.y));
 	float body = 1.0;
 	float eyes = 0.0;
-	vec3 eye_color = vec3(0.55, 0.8, 1.0);
+	vec3 eye_color = vec3(0.36, 0.94, 1.0);
 	float blink = step(0.06, fract(time * 0.23 + v_seed * 7.0));
 	if (type == 0) {
 		// Mite: a round bug on six kicking legs, two round eyes.
@@ -309,7 +317,7 @@ void fragment() {
 		body = min(body, limb(p, vec2(-0.2, 0.3), vec2(0.66, 0.56), 0.055));
 		body = min(body, max(abs(p.y - 0.56) - 0.16 * (p.x - 0.45) * 2.2, max(p.x - 0.86, 0.5 - p.x)));
 		eyes = eye(half_p, vec2(-0.16, 0.1), 0.085);
-		eye_color = vec3(0.62, 1.0, 0.82);
+		eye_color = vec3(0.86, 1.0, 0.3);
 	} else if (type == 8) {
 		// Gleaner: a toad with a wide mouth, what it swallowed glows through its belly.
 		body = length(p * vec2(1.0, 0.86) - vec2(-0.16, 0.0)) - 0.56 - 0.03 * sin(beat * 5.2);
@@ -388,7 +396,7 @@ void fragment() {
 		float mouth = length(vec2((p.x - 0.4) * 1.5, p.y));
 		eyes = exp(-pow((mouth - 0.17) / 0.05, 2.0));
 		eyes = max(eyes, eye(half_p, vec2(0.12, 0.17), 0.09));
-		eye_color = vec3(1.0, 0.5, 0.55);
+		eye_color = vec3(1.0, 0.46, 0.78);
 		blink = 0.7 + 0.3 * sin(beat * 12.0);
 	} else if (type == 12) {
 		// Weaver: a small head, a swollen body with a woven mark and eight long bent legs.
@@ -471,7 +479,7 @@ void fragment() {
 		eyes = eye(half_p, vec2(0.36, 0.12), 0.07);
 		float throat = length(vec2((p.x - 0.62) * 1.0, p.y * 1.7));
 		eyes = max(eyes, (1.0 - smoothstep(0.0, 0.11, throat)) * (0.6 + 0.4 * sin(beat * 3.0)));
-		eye_color = vec3(0.68, 0.86, 1.0);
+		eye_color = vec3(1.0, 0.32, 0.26);
 	} else {
 		// Gloom: a hollow mouth in a crown of long arms that slowly turns.
 		float d = length(p);
@@ -485,28 +493,32 @@ void fragment() {
 		blink = 1.0;
 	}
 	float solid = 1.0 - smoothstep(-0.02, 0.03, body);
-	// A thin cold outline keeps the silhouette readable against the stone and the dark.
+	// A thin outline in the colour of the kind keeps the silhouette readable on every ground.
 	float outline = 1.0 - smoothstep(0.0, 0.05, abs(body + 0.02));
 	// Warm rim on the side that faces the flame, only inside the light.
 	float facing = clamp(p.x * 1.4 + 0.35, 0.0, 1.0);
-	// In the dark the bodies are a shade colder and lighter than the ground, darkest in the
-	// middle, so a shape reads as a body and not as a drawing.
+	// Ink dark bodies, a little lighter towards the edge so a shape reads as a body, and a
+	// glow of their own colour under the skin there: the kind is known by its colour too.
 	float volume = smoothstep(-0.34, 0.0, body);
-	vec3 moonlit = mix(vec3(0.07, 0.06, 0.15), vec3(0.2, 0.19, 0.4), volume * volume);
-	vec3 flesh = mix(moonlit, vec3(0.09, 0.07, 0.19), v_lit * 0.8);
+	vec3 moonlit = mix(vec3(0.025, 0.02, 0.05), vec3(0.11, 0.09, 0.21), volume * volume);
+	moonlit += eye_color * 0.1 * volume * volume * volume;
+	vec3 flesh = mix(moonlit, vec3(0.07, 0.055, 0.15), v_lit * 0.7);
 	flesh = mix(flesh, vec3(0.3, 0.45, 0.75), is_boss(type) ? 0.0 : v_slow * 0.22);
 	if (layer == 1) {
 		// In a crowd the edges of their bodies catch more of the night, the middle stays dark.
-		flesh += vec3(0.12, 0.12, 0.2) * volume * crowd * (1.0 - v_lit * 0.6);
+		flesh += vec3(0.08, 0.08, 0.15) * volume * crowd * (1.0 - v_lit * 0.6);
 	}
 	vec3 color = flesh;
+	// The moon catches the upper edge of every body in the dark, so it has a top and a bottom.
+	float moon = (1.0 - smoothstep(-0.13, 0.0, body)) * smoothstep(0.05, 0.85, dot(normalize(p + vec2(0.0001)), -v_down));
+	color += vec3(0.2, 0.22, 0.42) * moon * 0.75 * (1.0 - v_lit);
 	color = mix(color, rim_color, (1.0 - smoothstep(-0.1, 0.0, body)) * facing * v_lit * 0.85);
 	// A hit lights the inside up and leaves the edge, so a struck crowd is not one white blot.
 	float struck = clamp(v_hit, 0.0, 1.0) * hit_light * (1.0 - 0.75 * outline * float(layer > 0));
 	struck *= 1.0 - 0.65 * crowd;
 	vec3 heat = mix(vec3(1.0, 0.5, 0.2), vec3(1.0, 0.95, 0.85), clamp(v_hit * 1.4, 0.0, 1.0));
 	color = mix(color, heat, struck * (is_boss(type) ? 0.35 : 1.0));
-	color += eye_color * outline * mix(0.3, 0.2, v_lit) * v_front * (layer == 1 ? 1.0 + crowd : 1.0);
+	color += eye_color * outline * mix(0.5, 0.36, v_lit) * v_front * (layer == 1 ? 1.0 + 0.6 * crowd : 1.0);
 	if (type == 5) {
 		// Veins and dust on the wings, so the great shape is not flat.
 		float vein = smoothstep(0.82, 1.0, abs(sin(atan(half_p.y - 0.05, half_p.x - 0.1) * 11.0)));
@@ -516,9 +528,18 @@ void fragment() {
 	float glow = clamp(eyes * blink * 1.6, 0.0, 1.0);
 	glow *= mix(0.55, 1.0, v_front);
 	color = mix(color, eye_color * 1.35, glow);
-	// Bodies are solid in the light and let a little mist through in the dark.
-	float body_alpha = solid * mix(0.88, 1.0, v_lit);
+	// Bodies are solid in the light and let a breath of mist through in the dark.
+	float body_alpha = solid * mix(0.96, 1.0, v_lit);
 	float alpha = max(body_alpha, glow) * v_far * (layer == 0 ? v_front : 1.0);
+	// A shadow under every body cuts it out of the ground, bright ground or dark: a soft halo
+	// around the shape and a blob that falls down the screen. Thinner in a great crowd, so the
+	// horde does not turn into one stain.
+	float halo = (1.0 - smoothstep(0.0, 0.2, body)) * 0.5;
+	float blob = (1.0 - smoothstep(0.15, 0.8, length(p - v_down * 0.18))) * 0.45;
+	float shadow = max(halo, blob) * (1.0 - solid) * (1.0 - glow) * v_far;
+	shadow *= (layer == 0 ? v_front * (1.0 - 0.45 * crowd) : 1.0) * (is_boss(type) ? 0.7 : 1.0);
+	color = mix(color, vec3(0.01, 0.008, 0.02), shadow * (1.0 - alpha));
+	alpha = max(alpha, shadow);
 	if (layer == 1) {
 		// A dark seam around every danger cuts it out of the crowd under it.
 		float seam = (1.0 - smoothstep(0.03, 0.1, body)) * (1.0 - solid);
