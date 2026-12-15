@@ -9,6 +9,8 @@ const SCENERY_SHADER: Shader = preload("res://src/game/shaders/scenery.gdshader"
 const FX_SHADER: Shader = preload("res://src/game/shaders/fx.gdshader")
 ## Posts are drawn larger than their rules: they are the pieces of the player.
 const POST_SCALE: float = 1.3
+## The keeper stands inside the ring of the gauges.
+const KEEPER_SCALE: float = 0.85
 const ZOOM_NEAR: float = 1.5
 const ZOOM_FAR: float = 1.15
 const ZOOM_BOSS: float = 1.2
@@ -464,7 +466,9 @@ func _draw_actors() -> void:
 		if show_gauges:
 			NightPosts.gauges(pen, sim)
 	heat *= 1.0 - out_amount
+	NightPainter.keeper(pen, Vector2.ZERO, KEEPER_SCALE, _time, heat)
 	NightPainter.lantern(pen, Vector2.ZERO, 1.0, _time, heat + _flare * 0.3)
+	NightPainter.keeper_hand(pen, Vector2.ZERO, 1.0, heat)
 	pen.flush()
 
 

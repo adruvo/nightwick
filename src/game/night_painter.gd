@@ -7,6 +7,8 @@ const IRON: Color = Palette.IRON
 const IRON_LIGHT: Color = Palette.IRON_LIGHT
 const FLAME_OUTER: Color = Color("ff8a2a")
 const FLAME_INNER: Color = Color("fff1b8")
+## Where the keeper holds a lantern of scale 1.
+const RING_HAND: Vector2 = Vector2(-4.0, -26.0)
 
 static var _glow: GradientTexture2D
 
@@ -89,6 +91,77 @@ static func lantern(ci: Pen, at: Vector2, scale: float, time: float, heat: float
 	)
 	ci.draw_colored_polygon(cap, IRON)
 	ci.draw_arc(at + Vector2(0.0, -28.0) * s, 4.0 * s, 0.0, TAU, 16, IRON_LIGHT, 1.8 * s, true)
+
+
+## The keeper of the lantern: a hooded figure beside it, lit on the side of the flame. Draw it
+## before the lantern and keeper_hand after it. at is the lantern, heat how bright it burns.
+static func keeper(ci: Pen, at: Vector2, scale: float, time: float, heat: float) -> void:
+	var s: float = scale
+	var up: float = sin(time * 1.7) * 0.7
+	var sway: float = sin(time * 1.1) * 1.2
+	var warmth: float = clampf(heat, 0.0, 1.0)
+	var dark: Color = Color("120e22")
+	var mid: Color = Color("2c2446")
+	var lit: Color = Color(0.86, 0.5, 0.24).lerp(mid, 1.0 - warmth)
+	var near: Color = mid.lerp(lit, 0.55)
+	ci.draw_circle(at + Vector2(-20.0, 11.0) * s, 16.0 * s, Color(0.0, 0.0, 0.0, 0.4))
+	# A long cloak, dark away from the flame and warm on the side that faces it.
+	var cloak: PackedVector2Array = PackedVector2Array(
+		[
+			at + Vector2(-38.0 + sway, 12.0) * s,
+			at + Vector2(-24.0 + sway * 0.6, 13.5) * s,
+			at + Vector2(-7.0 + sway, 12.0) * s,
+			at + Vector2(-10.5, -6.0) * s,
+			at + Vector2(-13.0, -21.0 + up) * s,
+			at + Vector2(-22.0, -26.0 + up) * s,
+			at + Vector2(-31.0, -21.0 + up) * s,
+			at + Vector2(-33.0, -6.0) * s,
+		]
+	)
+	ci.draw_polygon(cloak, PackedColorArray([dark, mid, lit, lit, near, mid, dark, dark]))
+	# Folds that fall from the belt.
+	for fold: float in [-28.0, -18.0]:
+		var foot: Vector2 = at + Vector2(fold + sway * 0.8, 12.0) * s
+		ci.draw_line(at + Vector2(fold * 0.92, -4.0) * s, foot, Color(dark, 0.7), 1.6 * s)
+	ci.draw_line(
+		at + Vector2(-32.5, -6.0) * s, at + Vector2(-11.0, -6.0) * s, Color("7a5530"), 2.2 * s
+	)
+	# The mantle over the shoulders.
+	var mantle: PackedVector2Array = PackedVector2Array(
+		[
+			at + Vector2(-34.0, -19.0 + up) * s,
+			at + Vector2(-22.0, -27.0 + up) * s,
+			at + Vector2(-10.0, -19.0 + up) * s,
+			at + Vector2(-14.0, -10.0 + up) * s,
+			at + Vector2(-22.0, -7.0 + up) * s,
+			at + Vector2(-30.0, -10.0 + up) * s,
+		]
+	)
+	ci.draw_polygon(mantle, PackedColorArray([dark, mid, lit, near, mid, dark]))
+	# A pointed hood that hangs back, the face a hollow with two warm sparks in it.
+	var head: Vector2 = at + Vector2(-22.0, -32.0 + up) * s
+	var tip: PackedVector2Array = PackedVector2Array(
+		[
+			head + Vector2(-8.0, -3.0) * s,
+			head + Vector2(-12.0, -13.0) * s,
+			head + Vector2(0.0, -8.0) * s
+		]
+	)
+	ci.draw_polygon(tip, PackedColorArray([dark, dark, mid]))
+	ci.draw_circle(head, 9.0 * s, mid.lerp(dark, 0.4))
+	ci.draw_arc(head, 8.6 * s, -1.3, 1.4, 12, lit, 2.6 * s)
+	ci.draw_circle(head + Vector2(3.2, 1.2) * s, 5.2 * s, Color(0.02, 0.015, 0.035))
+	var eyes: Color = Color(1.0, 0.8, 0.48, 0.45 + 0.55 * warmth)
+	ci.draw_circle(head + Vector2(5.0, 0.8) * s, 1.15 * s, eyes)
+	ci.draw_circle(head + Vector2(2.0, 0.8) * s, 1.05 * s, eyes)
+	# The arm reaches the ring of a lantern of scale 1, whatever the size of the keeper.
+	ci.draw_line(at + Vector2(-14.0, -18.0 + up) * s, at + RING_HAND, near, 5.0 * s)
+
+
+## The hand of the keeper on the ring of the lantern.
+static func keeper_hand(ci: Pen, at: Vector2, scale: float, heat: float) -> void:
+	var skin: Color = Color(0.86, 0.6, 0.42).lerp(Color("2a2238"), 1.0 - clampf(heat, 0.0, 1.0))
+	ci.draw_circle(at + RING_HAND * scale, 3.0 * scale, skin)
 
 
 ## A tower body. aim is the direction it faces, kick 1 right after a shot, fading to 0.
