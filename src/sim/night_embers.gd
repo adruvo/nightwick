@@ -14,6 +14,8 @@ const BURN_LIMIT: int = 1
 ## Past this depth nightmares get tough faster than embers do, so embers burn hotter there.
 const HOT_DEPTH: int = 15
 const HOT_STEP: float = 0.3
+## It stops growing at the depth of the last night on the hill: a deep night must end.
+const HOT_MOST: int = 9
 const TRAP_REACH: float = 26.0
 ## A lying ember burns only every so many ticks and loses life by it.
 const TRAP_TICKS: int = 10
@@ -130,7 +132,7 @@ func step(sim: NightSim, input: NightInput) -> void:
 
 
 static func hot(depth: int) -> float:
-	return 1.0 + HOT_STEP * float(maxi(depth - HOT_DEPTH, 0))
+	return 1.0 + HOT_STEP * float(clampi(depth - HOT_DEPTH, 0, HOT_MOST))
 
 
 ## What embers do on arrival besides being counted.

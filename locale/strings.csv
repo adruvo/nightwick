@@ -308,7 +308,7 @@ NODE_DRILL_DESC,A march costs no oil and the posts are ready at once.,Pochod nes
 NODE_WATCH,Night Watch,Nočná hliadka
 NODE_WATCH_DESC,"The eyes open three seconds earlier, so you know sooner where the horde turns.","Oči sa otvoria o tri sekundy skôr, takže skôr vieš, kam sa horda obráti."
 NODE_OATH_FLAME,The Lantern Strikes,Lampáš udiera
-NODE_OATH_FLAME_DESC,The flare itself burns every nightmare in its cone. Every post that stands in the cone feeds it.,"Samotná žiara páli každú moru vo svojom kuželi. Posilní ju každý stĺp, ktorý v ňom stojí."
+NODE_OATH_FLAME_DESC,"The flare itself burns every nightmare in its cone. Every post that stands in the cone feeds it, most of all one that walked lately.","Samotná žiara páli každú moru vo svojom kuželi. Posilní ju každý stĺp, ktorý v ňom stojí, najviac ten, čo sa nedávno presunul."
 NODE_FLAME_OIL,Feeding Fire,Sýtiaci oheň
 NODE_FLAME_OIL_DESC,Every nightmare that falls in the cone gives oil back.,"Každá mora, ktorá padne v kuželi, vráti olej."
 NODE_FLAME_AFTER,Afterglow,Dohasínanie

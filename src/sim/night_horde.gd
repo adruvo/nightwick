@@ -21,6 +21,9 @@ const BOSS_CATCHES: float = 5.0
 const BEAM_ALONE: float = 0.1
 const BEAM_FED: float = 0.18
 const BEAM_MOST: float = 1.3
+## Seconds a post feeds the cone fully after it walked, and what it gives later.
+const BEAM_FRESH: float = 22.0
+const BEAM_STALE: float = 0.6
 const BEAM_HEART: float = 0.65
 
 ## Glooms that were seen at the edge per direction since the wedges were last built.
@@ -214,14 +217,17 @@ func burst(sim: NightSim, aim: float) -> void:
 		sim.damage(index, sim.params.flashover * sim.params.damage_mult)
 
 
-## Posts that stand in the cone feed it. Alone the beam only singes.
+## Posts that stand in the cone feed it, the more the shorter ago they walked. Alone the beam
+## only singes.
 func _feed_beam(sim: NightSim) -> void:
-	var inside: int = 0
+	var inside: float = 0.0
 	for index: int in sim.towers.count:
 		var off: float = angle_difference(sim.aim_angle, sim.towers.position(index).angle())
 		if absf(off) < BEAM_HEART:
-			inside += 1
-	sim.beam_feed = minf(BEAM_ALONE + BEAM_FED * float(inside * inside), BEAM_MOST)
+			# On a night of rooted posts none can walk, so none is blamed for standing.
+			var fresh: bool = sim.params.rooted or sim.towers.stood[index] < BEAM_FRESH
+			inside += 1.0 if fresh else BEAM_STALE
+	sim.beam_feed = minf(BEAM_ALONE + BEAM_FED * inside * inside, BEAM_MOST)
 
 
 func _bite(sim: NightSim, index: int) -> void:

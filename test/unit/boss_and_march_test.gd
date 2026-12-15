@@ -246,7 +246,26 @@ func test_posts_in_the_cone_feed_the_burning_beam() -> void:
 	assert_float(left[0]).is_greater(left[1] * 3.0)
 
 
-func test_a_boss_stays_between_the_lanes_of_the_hud() -> void:
+func test_a_post_that_walked_feeds_the_beam_more_than_one_that_stood() -> void:
+	var burned: PackedFloat32Array = PackedFloat32Array()
+	for night: int in 3:
+		var effects: Dictionary[String, float] = {"cone_burn": 6.5}
+		var sim: NightSim = _sim(effects)
+		_raise(sim, [-0.4, 0.0, 0.4])
+		sim.towers.cooldown.fill(1000.0)
+		# Fresh posts, posts that stood long, and those of a night where none may walk.
+		sim.towers.stood.fill(0.0 if night == 0 else 60.0)
+		sim.params.rooted = night == 2
+		var target: int = sim.spawn_enemy(EnemyTypes.HULK, 200.0, 0.0)
+		sim.e_speed[target] = 0.0
+		for tick: int in 60:
+			sim.step(_aim(Vector2(200.0, 0.0)))
+		burned.append(EnemyTypes.HP[EnemyTypes.HULK] - sim.e_hp[target])
+	assert_float(burned[0]).is_greater(burned[1] * 1.5)
+	assert_float(burned[2]).is_equal_approx(burned[0], 0.01)
+
+
+func test_a_boss_stays_inside_the_window_of_the_hud() -> void:
 	var sim: NightSim = _sim({"radius_add": 200.0}, EnemyTypes.MOTH)
 	for tick: int in 60 * 60:
 		sim.step(_idle)
