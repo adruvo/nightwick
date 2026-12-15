@@ -37,7 +37,11 @@ static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -
 		var at: Vector2 = shown[index]
 		var kick: float = clampf(1.0 - towers.since_shot[index] / 0.2, 0.0, 1.0)
 		var top: Vector2 = (
-			at + Vector2(0.0, -14.0 if towers.type[index] == TowerTypes.SPARK else -5.0)
+			at
+			+ (
+				Vector2(0.0, -14.0 if towers.type[index] == TowerTypes.SPARK else -5.0)
+				* NightView.POST_SCALE
+			)
 		)
 		var hot: Color = Color(1.0, 0.7, 0.35, 0.55 + 0.4 * kick)
 		NightPainter.glow(ci, top, 15.0 + 12.0 * kick, hot)
@@ -47,7 +51,7 @@ static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -
 			var left: float = TAU * rush
 			var ring: Color = Color(1.0, 0.8, 0.45, 0.65)
 			ci.draw_arc(
-				at + Vector2(0.0, 5.0), 19.0, -PI * 0.5, left - PI * 0.5, 28, ring, 2.4, true
+				at + Vector2(0.0, 6.5), 23.0, -PI * 0.5, left - PI * 0.5, 28, ring, 2.6, true
 			)
 		if sim.over:
 			# The night is done: no shot hangs in the daylight.

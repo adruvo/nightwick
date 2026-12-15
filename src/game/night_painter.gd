@@ -100,7 +100,17 @@ static func tower(
 	var iron: Color = IRON.lightened(0.08) * Color(dim, dim, dim, 1.0)
 	var trim: Color = IRON_LIGHT * Color(dim, dim, dim, 1.0)
 	var hot: Color = Palette.ACCENT if lit else Color(0.35, 0.32, 0.4)
-	ci.draw_circle(at + Vector2(0.0, 5.0 * s), 12.0 * s, Color(0.0, 0.0, 0.0, 0.4))
+	# A worked stone plinth with a ring of brass: the posts are the pieces of the player and
+	# must read as such in a horde of hundreds, awake (warm rim) or asleep (cold rim).
+	var foot: Vector2 = at + Vector2(0.0, 5.0 * s)
+	ci.draw_circle(foot + Vector2(0.0, 2.5 * s), 17.0 * s, Color(0.0, 0.0, 0.0, 0.45))
+	ci.draw_circle(foot, 15.5 * s, Color(0.16, 0.13, 0.2) * Color(dim, dim, dim, 1.0))
+	ci.draw_circle(
+		foot + Vector2(0.0, -1.5 * s), 13.0 * s, Color(0.24, 0.2, 0.28) * Color(dim, dim, dim, 1.0)
+	)
+	var rim: Color = Color(1.0, 0.72, 0.32, 0.9) if lit else Color(0.5, 0.55, 0.8, 0.55)
+	ci.draw_arc(foot, 15.5 * s, 0.0, TAU, 28, rim, 2.2 * s, true)
+	ci.draw_circle(at + Vector2(0.0, 5.0 * s), 9.0 * s, Color(0.0, 0.0, 0.0, 0.3))
 	match type:
 		TowerTypes.SPARK:
 			ci.draw_line(at + Vector2(0.0, 6.0) * s, at + Vector2(0.0, -12.0) * s, trim, 4.0 * s)

@@ -7,6 +7,8 @@ const ENEMY_SHADER: Shader = preload("res://src/game/shaders/enemies.gdshader")
 const EMBER_SHADER: Shader = preload("res://src/game/shaders/embers.gdshader")
 const SCENERY_SHADER: Shader = preload("res://src/game/shaders/scenery.gdshader")
 const FX_SHADER: Shader = preload("res://src/game/shaders/fx.gdshader")
+## Posts are drawn larger than their rules: they are the pieces of the player.
+const POST_SCALE: float = 1.3
 const ZOOM_NEAR: float = 1.5
 const ZOOM_FAR: float = 1.15
 const ZOOM_BOSS: float = 1.2
@@ -454,9 +456,9 @@ func _draw_actors() -> void:
 			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index]) - at
 			var kick: float = clampf(1.0 - towers.since_shot[index] / 0.25, 0.0, 1.0)
 			var lit: bool = towers.active[index] == 1
-			NightPainter.tower(pen, towers.type[index], at, 1.0, lit, aim, kick)
+			NightPainter.tower(pen, towers.type[index], at, POST_SCALE, lit, aim, kick)
 			if index == hover_tower:
-				pen.draw_arc(at, 22.0, 0.0, TAU, 32, Palette.ACCENT_BRIGHT, 2.0, true)
+				pen.draw_arc(at, 28.0, 0.0, TAU, 32, Palette.ACCENT_BRIGHT, 2.5, true)
 		NightTraces.smoke(pen, sim, _post_at, _time)
 		NightPosts.threads(pen, sim, _post_at, _time)
 		if show_gauges:
