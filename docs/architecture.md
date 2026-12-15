@@ -96,7 +96,10 @@ tests run thousands of ticks in milliseconds.
   The boss layer also gets what the boss does (`boss_mood`, `boss_warn`, `boss_hp`,
   `boss_stolen`, set by `NightView._update_enemies`), so a boss changes its silhouette with its
   phase and shows a glowing crack for every third of its health it has lost. The rules never read
-  any of it.
+  any of it. The light around a boss is drawn under the nightmares (`NightView._aura`,
+  `NightPosts.boss_aura`), so the boss stands as a dark silhouette in front of it; its rings
+  (`NightPosts.boss`) and the ring of a hint that points at it stand outside its body
+  (`NightPosts.boss_reach`), never across its face.
 - The lantern has a keeper beside it (`NightPainter.keeper`, `keeper_hand`), drawn in the same
   `Pen` layer as the lantern, inside the ring of the gauges, over the nightmares, with a warm
   outline so a horde at the lantern does not swallow it.

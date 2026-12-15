@@ -90,7 +90,8 @@ func target(sim: NightSim) -> Vector3:
 		way = Vector2.RIGHT.rotated(sim.director.next_front_angle)
 		edge = sim.light_towards(way.x, way.y)
 	if shown in BOSS_HINTS:
-		return _on(sim.boss.position(), EnemyTypes.RADIUS[sim.boss.kind()] + 14.0)
+		# Around the whole body and its rings, never across its face.
+		return _on(sim.boss.position(), NightPosts.boss_reach(sim.boss) + NightPosts.HINT_OUTSIDE)
 	if sim.towers.count > 0 and shown in POST_HINTS:
 		return _on(_post_in_trouble(sim), 24.0)
 	var at: Vector3 = _on(way * edge)

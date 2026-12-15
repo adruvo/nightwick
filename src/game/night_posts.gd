@@ -3,6 +3,11 @@ extends RefCounted
 ## Draws what belongs to the posts and the lantern gauges: glow and beams, shells in the
 ## air, the ghost of a post that is being placed and the preview of a march.
 
+## Rings around a boss stand this many collision radii from its centre: outside the body.
+const REACH_PER_RADIUS: float = 2.2
+## The hint ring around a boss stands this far outside the boss rings.
+const HINT_OUTSIDE: float = 16.0
+
 
 ## Flame on the left of the lantern, oil on the right.
 static func gauges(ci: Pen, sim: NightSim) -> void:
@@ -144,53 +149,81 @@ static func march(ci: Pen, sim: NightSim, spots: PackedVector2Array, ok: bool) -
 		ci.draw_arc(to + Vector2(0.0, 5.0), 17.0, 0.0, TAU, 24, Color(color, 0.9), 1.8, true)
 
 
-## Ring around a boss: how much of its shroud is left, and the line of its attack.
-static func boss(ci: Pen, boss: NightBoss, time: float) -> void:
+## Radius of the rings around a boss: just outside its body, so they never cross its face.
+static func boss_reach(boss: NightBoss) -> float:
+	return EnemyTypes.RADIUS[boss.kind()] * REACH_PER_RADIUS
+
+
+## Light behind a boss. Drawn under the nightmares: the boss stays an ink silhouette in front
+## of it instead of being washed out by it.
+static func boss_aura(ci: Pen, boss: NightBoss, time: float) -> void:
 	if not boss.is_awake():
 		return
 	var at: Vector2 = boss.position()
 	if boss is VastBoss and boss.mood != NightBoss.Mood.BARE:
-		var vast: VastBoss = boss
-		_breath(ci, vast, at, time)
+		NightPainter.glow(ci, at, 190.0, Color(0.4, 0.38, 0.95, 0.2))
 		return
 	if boss is WeaverBoss and boss.mood == NightBoss.Mood.CIRCLE:
-		# Before it throws its threads it draws them tight.
 		NightPainter.glow(ci, at, 130.0, Color(0.6, 0.55, 0.9, 0.18))
-		if boss.is_diving_soon():
-			var tight: float = 0.5 + 0.5 * sin(time * 12.0)
-			ci.draw_arc(at, 80.0 - 10.0 * tight, 0.0, TAU, 48, Color(0.85, 0.82, 1.0, 0.7), 3.0)
 		return
 	if boss is StagBoss and not boss.wants_flare():
 		var stag: StagBoss = boss
-		_stag(ci, stag, at, time)
+		_stag_aura(ci, stag, at, time)
 		return
 	if boss.mood == NightBoss.Mood.BARE:
 		var beat: float = 0.6 + 0.4 * sin(time * 7.0)
-		NightPainter.glow(ci, at, 130.0, Color(1.0, 0.55, 0.2, 0.28 * beat))
-		ci.draw_arc(at, 92.0, 0.0, TAU, 48, Color(1.0, 0.75, 0.35, 0.5), 2.5, true)
+		NightPainter.glow(ci, at, 150.0, Color(1.0, 0.55, 0.2, 0.34 * beat))
 		return
-	NightPainter.glow(ci, at, 140.0, Color(0.45, 0.4, 1.0, 0.2))
+	NightPainter.glow(ci, at, 150.0, Color(0.45, 0.4, 1.0, 0.24))
+
+
+## Rings around a boss: how much of its shroud is left, and the line of its attack.
+static func boss(ci: Pen, boss: NightBoss, time: float) -> void:
+	if not boss.is_awake():
+		return
+	var at: Vector2 = boss.position()
+	var reach: float = boss_reach(boss)
+	if boss is VastBoss and boss.mood != NightBoss.Mood.BARE:
+		var vast: VastBoss = boss
+		_breath(ci, vast, at, reach, time)
+		return
+	if boss is WeaverBoss and boss.mood == NightBoss.Mood.CIRCLE:
+		# Before it throws its threads it draws them tight.
+		if boss.is_diving_soon():
+			var tight: float = 0.5 + 0.5 * sin(time * 12.0)
+			ci.draw_arc(at, reach - 10.0 * tight, 0.0, TAU, 48, Color(0.85, 0.82, 1.0, 0.7), 3.0)
+		return
+	if boss is StagBoss and not boss.wants_flare():
+		if boss.mood == NightBoss.Mood.BARE:
+			ci.draw_arc(at, reach, 0.0, TAU, 48, Color(1.0, 0.78, 0.4, 0.5), 2.5, true)
+		return
+	if boss.mood == NightBoss.Mood.BARE:
+		ci.draw_arc(at, reach, 0.0, TAU, 48, Color(1.0, 0.75, 0.35, 0.5), 2.5, true)
+		return
 	var left: float = TAU * boss.shroud
-	ci.draw_arc(at, 92.0, 0.0, TAU, 48, Color(0.6, 0.55, 1.0, 0.18), 5.0, true)
-	ci.draw_arc(at, 92.0, -PI * 0.5, left - PI * 0.5, 48, Color(0.72, 0.68, 1.0, 0.85), 5.0, true)
+	ci.draw_arc(at, reach, 0.0, TAU, 48, Color(0.6, 0.55, 1.0, 0.14), 4.0, true)
+	ci.draw_arc(at, reach, -PI * 0.5, left - PI * 0.5, 48, Color(0.72, 0.68, 1.0, 0.8), 4.0, true)
 	if boss is StagBoss:
 		# Only now it can be filled: the ring calls for the flare.
 		var call: float = 0.5 + 0.5 * sin(time * 10.0)
-		ci.draw_arc(at, 100.0 + 6.0 * call, 0.0, TAU, 48, Color(1.0, 0.8, 0.45, 0.6 * call), 3.0)
+		ci.draw_arc(
+			at, reach + 8.0 + 6.0 * call, 0.0, TAU, 48, Color(1.0, 0.8, 0.45, 0.6 * call), 3.0
+		)
 	if boss.mood == NightBoss.Mood.DIVE or boss.is_diving_soon():
 		var blink: float = 0.45 + 0.35 * sin(time * 12.0)
 		var way: Vector2 = at.normalized()
-		ci.draw_dashed_line(way * 50.0, at - way * 95.0, Color(0.75, 0.6, 1.0, blink), 3.5, 16.0)
+		ci.draw_dashed_line(
+			way * 50.0, at - way * (reach + 3.0), Color(0.75, 0.6, 1.0, blink), 3.5, 16.0
+		)
 
 
 ## The Hollow Stag: a cold breath while it prowls, a lamp on legs once it has light inside.
-static func _stag(ci: Pen, stag: StagBoss, at: Vector2, time: float) -> void:
+static func _stag_aura(ci: Pen, stag: StagBoss, at: Vector2, time: float) -> void:
 	if stag.mood != NightBoss.Mood.BARE:
 		NightPainter.glow(ci, at, 130.0, Color(0.4, 0.7, 0.95, 0.16))
 		return
 	var beat: float = 0.7 + 0.3 * sin(time * 9.0)
 	NightPainter.glow(ci, at, 170.0, Color(1.0, 0.5, 0.14, 0.75 * beat))
-	ci.draw_arc(at, 92.0, 0.0, TAU, 48, Color(1.0, 0.78, 0.4, 0.5), 2.5, true)
 	if stag.pinned:
 		return
 	# Sparks of the stolen light trail behind it.
@@ -234,12 +267,11 @@ static func threads(ci: Pen, sim: NightSim, shown: PackedVector2Array, time: flo
 
 ## The Night breathes in: light runs from the lantern into it and a ring closes. Only a closed
 ## ring calls for the backdraft, the same ring stands around the lantern.
-static func _breath(ci: Pen, vast: VastBoss, at: Vector2, time: float) -> void:
-	NightPainter.glow(ci, at, 190.0, Color(0.4, 0.38, 0.95, 0.2))
+static func _breath(ci: Pen, vast: VastBoss, at: Vector2, reach: float, time: float) -> void:
 	if vast.mood != NightBoss.Mood.DIVE:
 		if vast.is_diving_soon():
 			var blink: float = 0.5 + 0.5 * sin(time * 11.0)
-			ci.draw_arc(at, 128.0, 0.0, TAU, 56, Color(0.75, 0.75, 1.0, 0.25 + 0.5 * blink), 4.0)
+			ci.draw_arc(at, reach, 0.0, TAU, 56, Color(0.75, 0.75, 1.0, 0.25 + 0.5 * blink), 4.0)
 		return
 	var drawn: float = minf(vast.breath / VastBoss.FULL_AT, 1.0)
 	var now: bool = vast.wants_pulse()
@@ -251,7 +283,7 @@ static func _breath(ci: Pen, vast: VastBoss, at: Vector2, time: float) -> void:
 		NightPainter.glow(ci, mote, 20.0 - 9.0 * part, Color(1.0, 0.72, 0.36, 0.75))
 	var beat: float = 0.6 + 0.4 * sin(time * 16.0)
 	var ring: Color = Color(1.0, 0.86, 0.55, beat) if now else Color(0.75, 0.75, 1.0, 0.9)
-	for where: Vector3 in [Vector3(at.x, at.y, 128.0), Vector3(0.0, 0.0, 62.0)]:
+	for where: Vector3 in [Vector3(at.x, at.y, reach), Vector3(0.0, 0.0, 62.0)]:
 		var middle: Vector2 = Vector2(where.x, where.y)
 		ci.draw_arc(middle, where.z, 0.0, TAU, 56, Color(0.6, 0.6, 1.0, 0.2), 5.0, true)
 		ci.draw_arc(

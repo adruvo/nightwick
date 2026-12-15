@@ -75,6 +75,8 @@ var _scenery: Node2D
 var _sails: MillSails
 var _actors: Node2D
 var _glow: Node2D
+## Light behind the bosses, drawn under the nightmares so a boss stands dark against it.
+var _aura: Node2D
 var _ghost: Node2D
 var _ghost_shown: bool = false
 var _texts: Control
@@ -110,6 +112,7 @@ func _ready() -> void:
 	_ember_material = _shader_material(EMBER_SHADER)
 	_ember_material.set_shader_parameter("swarm", _ember_swarm.texture)
 	_ember_mesh = _add_mesh(_ember_material, NightEmbers.MAX_EMBERS)
+	_aura = _add_layer(_draw_aura, true)
 	for layer: int in ENEMY_LAYERS:
 		var look: ShaderMaterial = _shader_material(ENEMY_SHADER)
 		look.set_shader_parameter("swarm", _enemy_swarm.texture)
@@ -167,6 +170,7 @@ func _process(delta: float) -> void:
 		_scenery.queue_redraw()
 	_actors.queue_redraw()
 	_glow.queue_redraw()
+	_aura.queue_redraw()
 	var ghostly: bool = ghost_type >= 0 or not march_spots.is_empty()
 	if ghostly or _ghost_shown:
 		_ghost.queue_redraw()
@@ -476,6 +480,15 @@ func _draw_actors() -> void:
 	NightPainter.keeper(pen, Vector2.ZERO, KEEPER_SCALE, _time, heat)
 	NightPainter.lantern(pen, Vector2.ZERO, 1.0, _time, heat + _flare * 0.3)
 	NightPainter.keeper_hand(pen, Vector2.ZERO, 1.0, heat)
+	pen.flush()
+
+
+func _draw_aura() -> void:
+	if sim == null or sim.boss == null or dawn > BURNS_UNTIL:
+		return
+	var pen: Pen = Pen.new(_aura)
+	pen.unordered = true
+	NightPosts.boss_aura(pen, sim.boss, _time)
 	pen.flush()
 
 
