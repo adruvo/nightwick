@@ -252,7 +252,6 @@ func _fill_boards() -> void:
 		picture.custom_minimum_size = Vector2(84.0, 84.0)
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		picture.draw.connect(_draw_seal.bind(picture, "deep", progress.has_deep_lamp(place)))
 		line.add_child(picture)
 		var name_box: VBoxContainer = VBoxContainer.new()
 		name_box.custom_minimum_size = Vector2(380.0, 0.0)
@@ -261,8 +260,12 @@ func _fill_boards() -> void:
 		line.add_child(name_box)
 		UiText.key(name_box, &"CoachLabel", Places.NAME_KEYS[place])
 		var best: float = progress.place_deep[place]
-		var best_text: String = Progress.clock(best) if best > 0.0 else "-"
-		UiText.plain(name_box, &"AccentLabel", best_text)
+		for entry: LeaderboardEntry in Platform.deep.top(place, 1):
+			best = maxf(best, float(entry.score))
+		if best > 0.0:
+			UiText.plain(name_box, &"AccentLabel", Progress.clock(best))
+		var lit: bool = progress.has_deep_lamp(place)
+		picture.draw.connect(_draw_seal.bind(picture, "deep", lit))
 		line.add_child(_runs_column(place, "RECORDS_LOCAL", _local_lines(place)))
 		if everyone:
 			var column: VBoxContainer = _runs_column(place, "RECORDS_GLOBAL", [])
