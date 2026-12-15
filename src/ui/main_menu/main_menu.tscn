@@ -21,45 +21,49 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/margin_left = 130
-theme_override_constants/margin_top = 80
+theme_override_constants/margin_top = 56
 theme_override_constants/margin_right = 100
-theme_override_constants/margin_bottom = 64
+theme_override_constants/margin_bottom = 48
 
-[node name="Column" type="VBoxContainer" parent="Content"]
+[node name="Stack" type="VBoxContainer" parent="Content"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Column" type="VBoxContainer" parent="Content/Stack"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 0
-size_flags_vertical = 4
+size_flags_vertical = 6
 theme_override_constants/separation = 18
 
-[node name="DemoBadge" type="PanelContainer" parent="Content/Column"]
+[node name="DemoBadge" type="PanelContainer" parent="Content/Stack/Column"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 size_flags_horizontal = 0
 theme_type_variation = &"BadgePanel"
 
-[node name="Label" type="Label" parent="Content/Column/DemoBadge"]
+[node name="Label" type="Label" parent="Content/Stack/Column/DemoBadge"]
 layout_mode = 2
 theme_type_variation = &"SectionLabel"
 text = "MENU_DEMO_BADGE"
 
-[node name="Title" type="Label" parent="Content/Column"]
+[node name="Title" type="Label" parent="Content/Stack/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"TitleLabel"
 text = "GAME_TITLE"
 
-[node name="Tagline" type="Label" parent="Content/Column"]
+[node name="Tagline" type="Label" parent="Content/Stack/Column"]
 layout_mode = 2
 theme_type_variation = &"DimLabel"
 text = "GAME_TAGLINE"
 
-[node name="Gap" type="Control" parent="Content/Column"]
+[node name="Gap" type="Control" parent="Content/Stack/Column"]
 custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 
-[node name="Play" type="Button" parent="Content/Column"]
+[node name="Play" type="Button" parent="Content/Stack/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 84)
 layout_mode = 2
@@ -67,32 +71,32 @@ size_flags_horizontal = 0
 theme_type_variation = &"PrimaryButton"
 text = "MENU_PLAY"
 
-[node name="Records" type="Button" parent="Content/Column"]
+[node name="Records" type="Button" parent="Content/Stack/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 84)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_RECORDS"
 
-[node name="Settings" type="Button" parent="Content/Column"]
+[node name="Settings" type="Button" parent="Content/Stack/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 84)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_SETTINGS"
 
-[node name="Quit" type="Button" parent="Content/Column"]
+[node name="Quit" type="Button" parent="Content/Stack/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 84)
 layout_mode = 2
 size_flags_horizontal = 0
 text = "MENU_QUIT"
 
-[node name="Gap2" type="Control" parent="Content/Column"]
+[node name="Gap2" type="Control" parent="Content/Stack/Column"]
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 
-[node name="NewGame" type="Button" parent="Content/Column"]
+[node name="NewGame" type="Button" parent="Content/Stack/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 64)
 layout_mode = 2
@@ -100,22 +104,22 @@ size_flags_horizontal = 0
 theme_type_variation = &"SmallButton"
 text = "MENU_NEW_GAME"
 
-[node name="Progress" type="Label" parent="Content/Column"]
+[node name="Progress" type="Label" parent="Content/Stack/Column"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"AccentLabel"
 
-[node name="Footer" type="HBoxContainer" parent="Content"]
+[node name="Footer" type="HBoxContainer" parent="Content/Stack"]
 layout_mode = 2
 size_flags_vertical = 8
 
-[node name="Hints" type="HBoxContainer" parent="Content/Footer"]
+[node name="Hints" type="HBoxContainer" parent="Content/Stack/Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
 script = ExtResource("3")
 
-[node name="Version" type="Label" parent="Content/Footer"]
+[node name="Version" type="Label" parent="Content/Stack/Footer"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_type_variation = &"DimLabel"

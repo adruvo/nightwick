@@ -32,6 +32,9 @@ func _ready() -> void:
 	_demo_badge.visible = Platform.entitlements.is_demo()
 	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
+	# The night behind it can put a nightmare right under the number: a dark edge keeps it read.
+	_version.add_theme_color_override("font_outline_color", Palette.BACKGROUND_DEEP)
+	_version.add_theme_constant_override("outline_size", 10)
 	_hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_QUIT"])
 	# Quit makes no sense on phones and consoles handle it themselves.
 	_quit.visible = not OS.has_feature("mobile")

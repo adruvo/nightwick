@@ -42,6 +42,13 @@ UI and `--safe-area=0,90,0,40` pretends a notch (left, top, right, bottom in pix
 The Gradle project in `android/` is generated and not in git. Minimum SDK 24, target 36:
 Google Play asks for 36 in new apps and updates since 2026-08-31.
 
+## Text on phones
+
+The picture is laid out for 1920x1080 and a phone shows it on a small glass, so text that is read
+while playing grows there (`UiText.grow_on_phone`): the hint bar 1.5 times (it only shows with a
+keyboard or a pad), the hint cards beside the lantern 1.3 times and wider, the small labels of the
+HUD 1.35 times. The records screen has its own larger text.
+
 ## The ground on phones
 
 Phones use the lite ground (`src/game/shaders/ground_lite.gdshader`): the bare ground of a

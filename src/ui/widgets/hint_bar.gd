@@ -3,6 +3,9 @@ extends HBoxContainer
 ## Row of input hints ("Enter Select", "A Select") that follows the last used device.
 ## Empty on touch; a HintPanel around it then draws nothing.
 
+## On a phone with a keyboard or a pad the hints are read from further away than a screen.
+const PHONE_GROWTH: float = 1.5
+
 var _actions: Array[StringName] = []
 var _labels: Array[String] = []
 
@@ -57,11 +60,13 @@ func _rebuild() -> void:
 		cap_label.theme_type_variation = &"KeycapLabel"
 		cap_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		cap_label.text = glyph
+		UiText.grow_on_phone(cap_label, &"KeycapLabel", PHONE_GROWTH)
 		cap.add_child(cap_label)
 		add_child(cap)
 		var text: Label = Label.new()
 		text.theme_type_variation = &"DimLabel"
 		text.text = _labels[index]
+		UiText.grow_on_phone(text, &"DimLabel", PHONE_GROWTH)
 		add_child(text)
 		var gap: Control = Control.new()
 		gap.custom_minimum_size = Vector2(20.0, 0.0)

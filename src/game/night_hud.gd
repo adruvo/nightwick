@@ -445,6 +445,8 @@ func _label(variation: StringName) -> Label:
 	label.theme_type_variation = variation
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if variation == &"DimLabel" or variation == &"KeycapLabel":
+		UiText.grow_on_phone(label, variation)
 	return label
 
 

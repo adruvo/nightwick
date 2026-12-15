@@ -2,6 +2,10 @@ class_name UiText
 extends RefCounted
 ## Labels for screens that are built in code.
 
+## A phone shows the 1920x1080 picture on a small glass: text read while playing grows by this
+## much there.
+const PHONE_GROWTH: float = 1.35
+
 
 ## A wrapping label with a translation key.
 static func key(
@@ -25,6 +29,19 @@ static func plain(
 	var label: Label = key(parent, variation, text, middle)
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	return label
+
+
+## Makes the text of a label of this theme variation larger on phones, nothing elsewhere.
+static func grow_on_phone(
+	label: Control, variation: StringName, factor: float = PHONE_GROWTH
+) -> void:
+	if not Mobile.is_phone():
+		return
+	var theme: Theme = ThemeDB.get_project_theme()
+	var base: int = ThemeDB.fallback_font_size
+	if theme != null and theme.has_font_size(&"font_size", variation):
+		base = theme.get_font_size(&"font_size", variation)
+	label.add_theme_font_size_override(&"font_size", roundi(float(base) * factor))
 
 
 ## A number that fits under a small thing: 26000 is 26k.

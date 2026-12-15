@@ -5,6 +5,8 @@ extends Control
 ## and as few posts and nightmares as it can. It stays where it is until that gets much worse.
 
 const WIDTH: float = 330.0
+## On a phone the card and its words are this much larger.
+const PHONE_GROWTH: float = 1.3
 ## Space between the card and what it points at, and to the border of the screen.
 const MARGINS: float = 40.0
 const GAP: float = 46.0
@@ -33,6 +35,7 @@ var _look_wait: float = 0.0
 var _shown: float = 0.0
 var _covers: float = 0.0
 var _fresh: bool = false
+var _width: float = WIDTH
 var _bodies: PackedVector2Array = PackedVector2Array()
 var _posts: PackedVector2Array = PackedVector2Array()
 var _walls: Array[Rect2] = []
@@ -44,13 +47,15 @@ func _ready() -> void:
 	_card = PanelContainer.new()
 	_card.theme_type_variation = &"CoachPanel"
 	_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_card.custom_minimum_size.x = WIDTH
+	_width = WIDTH * (PHONE_GROWTH if Mobile.is_phone() else 1.0)
+	_card.custom_minimum_size.x = _width
 	add_child(_card)
 	_label = Label.new()
 	_label.theme_type_variation = &"CoachLabel"
 	_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	UiText.grow_on_phone(_label, &"CoachLabel", PHONE_GROWTH)
 	_card.add_child(_label)
 	modulate.a = 0.0
 
@@ -63,7 +68,7 @@ func say(text: String) -> void:
 	if text.is_empty():
 		return
 	# The height of a wrapped label follows from its width, so that is set first.
-	_label.size.x = WIDTH - MARGINS
+	_label.size.x = _width - MARGINS
 	_label.text = text
 	_fresh = true
 	_look_wait = 0.0
