@@ -44,6 +44,16 @@ const ICONS: Dictionary[String, String] = {
 	Achievements.NO_HELP: "damage",
 }
 const ROW_HEIGHT: float = 112.0
+## Text on a phone is this much larger: the screen is held far smaller than a monitor.
+const PHONE_TEXT: float = 1.4
+## Font sizes of the theme variations used here, see ThemeBuilder.
+const SIZES: Dictionary[StringName, int] = {
+	&"CoachLabel": 28,
+	&"DimLabel": ThemeBuilder.FONT_SIZE_SMALL,
+	&"SectionLabel": ThemeBuilder.FONT_SIZE_SMALL,
+	&"AccentLabel": 34,
+	&"": ThemeBuilder.FONT_SIZE,
+}
 ## Runs of this device shown per place.
 const LOCAL_SHOWN: int = 3
 
@@ -60,6 +70,7 @@ var _rows: Array[Control] = []
 ## Labels that wait for the board of all players, per place.
 var _global: Dictionary[int, Label] = {}
 var _closing: bool = false
+var _text_scale: float = 1.0
 
 
 func _ready() -> void:
@@ -73,6 +84,7 @@ func _ready() -> void:
 	_content = MarginContainer.new()
 	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var phone: bool = Mobile.is_phone()
+	_text_scale = PHONE_TEXT if phone else 1.0
 	var sides: Dictionary[String, int] = {
 		"left": 40 if phone else 80,
 		"right": 40 if phone else 80,
@@ -179,8 +191,11 @@ func _build_header(column: VBoxContainer) -> void:
 		var button: Button = Button.new()
 		button.text = key
 		button.toggle_mode = true
-		button.custom_minimum_size = Vector2(320.0, 68.0)
+		button.custom_minimum_size = Vector2(320.0, 68.0) * _text_scale
 		button.theme_type_variation = &"SmallButton"
+		if _text_scale > 1.0:
+			var tab_size: float = float(ThemeBuilder.FONT_SIZE_SMALL) * _text_scale
+			button.add_theme_font_size_override("font_size", roundi(tab_size))
 		var which: Tab = Tab.ACHIEVEMENTS if _tabs.is_empty() else Tab.BOARDS
 		button.pressed.connect(_on_tab.bind(which))
 		tabs.add_child(button)
@@ -218,7 +233,7 @@ func _fill_achievements() -> void:
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(line)
 		var picture: Control = Control.new()
-		picture.custom_minimum_size = Vector2(84.0, 84.0)
+		picture.custom_minimum_size = Vector2(84.0, 84.0) * _text_scale
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		picture.draw.connect(_draw_seal.bind(picture, ICONS.get(id, "flame"), unlocked))
@@ -228,8 +243,8 @@ func _fill_achievements() -> void:
 		words.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		words.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(words)
-		var title: Label = UiText.key(words, &"CoachLabel", Achievements.name_key(id))
-		var about: Label = UiText.key(words, &"DimLabel", Achievements.desc_key(id))
+		var title: Label = _grow(UiText.key(words, &"CoachLabel", Achievements.name_key(id)))
+		var about: Label = _grow(UiText.key(words, &"DimLabel", Achievements.desc_key(id)))
 		if not unlocked:
 			title.modulate = Color(1.0, 1.0, 1.0, 0.62)
 			about.modulate = Color(1.0, 1.0, 1.0, 0.7)
@@ -240,7 +255,7 @@ func _fill_boards() -> void:
 	_count.text = tr("RECORDS_LAMPS").format({"n": progress.deep_lamps(), "all": Places.COUNT})
 	var everyone: bool = Platform.deep.has_global()
 	if not everyone:
-		var note: Label = UiText.key(_body, &"DimLabel", "RECORDS_GLOBAL_WAITS")
+		var note: Label = _grow(UiText.key(_body, &"DimLabel", "RECORDS_GLOBAL_WAITS"))
 		note.custom_minimum_size = Vector2(0.0, 40.0)
 	for place: int in Places.COUNT:
 		var row: PanelContainer = _row(_body)
@@ -249,7 +264,7 @@ func _fill_boards() -> void:
 		line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(line)
 		var picture: Control = Control.new()
-		picture.custom_minimum_size = Vector2(84.0, 84.0)
+		picture.custom_minimum_size = Vector2(84.0, 84.0) * _text_scale
 		picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		picture.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		line.add_child(picture)
@@ -258,19 +273,19 @@ func _fill_boards() -> void:
 		name_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		name_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		line.add_child(name_box)
-		UiText.key(name_box, &"CoachLabel", Places.NAME_KEYS[place])
+		_grow(UiText.key(name_box, &"CoachLabel", Places.NAME_KEYS[place]))
 		var best: float = progress.place_deep[place]
 		for entry: LeaderboardEntry in Platform.deep.top(place, 1):
 			best = maxf(best, float(entry.score))
 		if best > 0.0:
-			UiText.plain(name_box, &"AccentLabel", Progress.clock(best))
+			_grow(UiText.plain(name_box, &"AccentLabel", Progress.clock(best)))
 		var lit: bool = progress.has_deep_lamp(place)
 		picture.draw.connect(_draw_seal.bind(picture, "deep", lit))
 		line.add_child(_runs_column(place, "RECORDS_LOCAL", _local_lines(place)))
 		if everyone:
 			var column: VBoxContainer = _runs_column(place, "RECORDS_GLOBAL", [])
 			line.add_child(column)
-			var waiting: Label = UiText.key(column, &"DimLabel", "RECORDS_GLOBAL_LOADING")
+			var waiting: Label = _grow(UiText.key(column, &"DimLabel", "RECORDS_GLOBAL_LOADING"))
 			_global[place] = waiting
 	if everyone:
 		for place: int in Places.COUNT:
@@ -290,11 +305,11 @@ func _runs_column(_place: int, heading: String, lines: PackedStringArray) -> VBo
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UiText.key(column, &"SectionLabel", heading)
+	_grow(UiText.key(column, &"SectionLabel", heading))
 	if heading == "RECORDS_LOCAL" and lines.is_empty():
-		UiText.key(column, &"DimLabel", "RECORDS_NO_RUNS")
+		_grow(UiText.key(column, &"DimLabel", "RECORDS_NO_RUNS"))
 	for text: String in lines:
-		UiText.plain(column, &"", text)
+		_grow(UiText.plain(column, &"", text))
 	return column
 
 
@@ -314,11 +329,19 @@ func _on_global(place: int, entries: Array[LeaderboardEntry], available: bool) -
 	label.text = "\n".join(lines)
 
 
+## On a phone a label gets a larger font than its theme variation gives it.
+func _grow(label: Label) -> Label:
+	if _text_scale > 1.0:
+		var base: int = SIZES.get(label.theme_type_variation, ThemeBuilder.FONT_SIZE)
+		label.add_theme_font_size_override("font_size", roundi(float(base) * _text_scale))
+	return label
+
+
 ## A row that takes the focus, so a gamepad can scroll through the list, and shows it.
 func _row(parent: Control) -> PanelContainer:
 	var row: PanelContainer = PanelContainer.new()
 	row.theme_type_variation = &"RowPanel"
-	row.custom_minimum_size = Vector2(0.0, ROW_HEIGHT)
+	row.custom_minimum_size = Vector2(0.0, ROW_HEIGHT * _text_scale)
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.focus_mode = Control.FOCUS_ALL
 	row.focus_entered.connect(_light_row.bind(row, true))
