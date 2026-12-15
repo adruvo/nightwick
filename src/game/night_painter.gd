@@ -118,6 +118,11 @@ static func keeper(ci: Pen, at: Vector2, scale: float, time: float, heat: float)
 			at + Vector2(-33.0, -6.0) * s,
 		]
 	)
+	# A warm outline around the whole figure: nightmares that reach the lantern are drawn
+	# under it, and ink on ink would swallow a dark cloak.
+	var edge: Color = Color(1.0, 0.74, 0.4, 0.55 + 0.4 * warmth)
+	ci.draw_colored_polygon(_grown(cloak, at + Vector2(-22.0, -4.0) * s, 2.6 * s), edge)
+	ci.draw_circle(at + Vector2(-22.0, -32.0 + up) * s, 11.6 * s, edge)
 	ci.draw_polygon(cloak, PackedColorArray([dark, mid, lit, lit, near, mid, dark, dark]))
 	# Folds that fall from the belt.
 	for fold: float in [-28.0, -18.0]:
@@ -147,6 +152,7 @@ static func keeper(ci: Pen, at: Vector2, scale: float, time: float, heat: float)
 			head + Vector2(0.0, -8.0) * s
 		]
 	)
+	ci.draw_colored_polygon(_grown(tip, head + Vector2(-6.0, -8.0) * s, 2.4 * s), edge)
 	ci.draw_polygon(tip, PackedColorArray([dark, dark, mid]))
 	ci.draw_circle(head, 9.0 * s, mid.lerp(dark, 0.4))
 	ci.draw_arc(head, 8.6 * s, -1.3, 1.4, 12, lit, 2.6 * s)
@@ -156,6 +162,14 @@ static func keeper(ci: Pen, at: Vector2, scale: float, time: float, heat: float)
 	ci.draw_circle(head + Vector2(2.0, 0.8) * s, 1.05 * s, eyes)
 	# The arm reaches the ring of a lantern of scale 1, whatever the size of the keeper.
 	ci.draw_line(at + Vector2(-14.0, -18.0 + up) * s, at + RING_HAND, near, 5.0 * s)
+
+
+## The points moved outwards from a centre by so many pixels: a polygon for an outline.
+static func _grown(points: PackedVector2Array, centre: Vector2, by: float) -> PackedVector2Array:
+	var out: PackedVector2Array = PackedVector2Array()
+	for point: Vector2 in points:
+		out.append(point + (point - centre).normalized() * by)
+	return out
 
 
 ## The hand of the keeper on the ring of the lantern.

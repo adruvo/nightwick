@@ -196,7 +196,13 @@ void fragment() {
 	vec3 dark = night_color + mist_color * (0.1 + 0.3 * mist * wisps) * darkness;
 	dark += mist_color * depth * 0.2 * smoothstep(0.35, 0.65, mist);
 	// Firm ground keeps a faint shape in the dark, so water, stone and deck can be read.
-	dark += albedo * mist_color * 0.36 * darkness * firm;
+	dark += albedo * mist_color * 0.3 * darkness * firm;
+	// Moonlight picks out the pattern of the place: the paving, the furrows, the cracks in the
+	// ice, the rock layers, the stumps, the road. Only the brighter parts of it, so each place
+	// keeps its own drawing in the dark and the ground between stays deep for the horde.
+	float bright = dot(albedo, vec3(0.3, 0.5, 0.2));
+	float relief = smoothstep(0.14, 0.52, bright) - 0.6 * smoothstep(0.12, 0.0, bright);
+	dark += mix(mist_color, albedo, 0.55) * relief * 0.3 * darkness * firm;
 	// Right behind the edge the night is deepest, a thin shadow that sets the light off.
 	dark *= 1.0 - 0.45 * exp(-pow((dist - edge - 10.0) / 11.0, 2.0)) * firm;
 	dark += mist_color * 0.25 * exp(-pow((dist - edge - 26.0) / 30.0, 2.0)) * wisps;

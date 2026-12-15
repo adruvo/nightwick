@@ -93,8 +93,13 @@ tests run thousands of ticks in milliseconds.
   dims deaths and hits, so a great horde does not turn into one mass. Each body is ink dark with
   an outline in the colour of its kind and casts its own shadow inside its quad (a halo and a
   blob that falls down the screen), so the horde reads on every ground without a second pass.
+  The boss layer also gets what the boss does (`boss_mood`, `boss_warn`, `boss_hp`,
+  `boss_stolen`, set by `NightView._update_enemies`), so a boss changes its silhouette with its
+  phase and shows a glowing crack for every third of its health it has lost. The rules never read
+  any of it.
 - The lantern has a keeper beside it (`NightPainter.keeper`, `keeper_hand`), drawn in the same
-  `Pen` layer as the lantern, inside the ring of the gauges.
+  `Pen` layer as the lantern, inside the ring of the gauges, over the nightmares, with a warm
+  outline so a horde at the lantern does not swallow it.
 - `NightEffects` turns the `ev_*` fields of a step into sparks, bolts and marks. A death is a
   flash, a puff and hot shards, a large body adds a shock ring; a boss that changes its phase
   or falls gets two rings, and `NightFeedback` adds a longer shake and hit-stop. `NightControls`

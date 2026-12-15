@@ -353,8 +353,15 @@ func _update_enemies() -> void:
 	for look: ShaderMaterial in _enemy_looks:
 		look.set_shader_parameter("rows", rows)
 		look.set_shader_parameter("count", sim.e_count)
-		if sim.boss != null:
-			look.set_shader_parameter("shroud", sim.boss.shroud)
+	var boss: NightBoss = sim.boss
+	if boss != null:
+		# Only the boss layer draws it: the others never read these.
+		var top: ShaderMaterial = _enemy_looks[_enemy_looks.size() - 1]
+		top.set_shader_parameter("shroud", boss.shroud)
+		top.set_shader_parameter("boss_mood", int(boss.mood))
+		top.set_shader_parameter("boss_warn", 1.0 if boss.is_diving_soon() else 0.0)
+		top.set_shader_parameter("boss_hp", boss.hp / maxf(boss.hp_max, 1.0))
+		top.set_shader_parameter("boss_stolen", 1.0 if boss.stolen > 0.0 else 0.0)
 	_enemy_mesh.visible_instance_count = sim.e_count
 
 
