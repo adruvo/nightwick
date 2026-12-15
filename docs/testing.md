@@ -190,6 +190,11 @@ RTX 3070 Ti while other work kept the processor 35 to 63 percent busy:
 | Last Hill | 3.6 ms | 9.0 ms | 11.9 ms | 3.7 ms | 0.5 ms |
 | Last Hill, lite | 3.6 ms | 9.1 ms | 11.5 ms | 3.7 ms | 0.3 ms |
 
+For 0.9.2 (larger bosses with phases, skitters with a body, a moonlit pattern in the dark
+ground) the default bench gave frame avg 3.42 to 3.43 ms, p95 7.3 ms, a frame with a step p95
+8.4 to 8.5 ms, sim step 3.7 ms and GPU 0.74 to 0.76 ms; 0.9.1 gave 3.32 to 3.45 ms and GPU
+0.79 to 0.88 ms on the same machine.
+
 The day before, with the processor 100 percent busy, the same bench gave p95 12.4 to 17.3 ms:
 that was the load, not the game. The HUD frame makes the window smaller, not the work.
 
