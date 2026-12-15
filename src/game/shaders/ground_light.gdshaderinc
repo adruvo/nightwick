@@ -135,7 +135,10 @@ void fragment() {
 	}
 	float alive = 1.0 - out_amount;
 	float core = exp(-dist * dist / (radius * radius * 0.07));
-	float rim = exp(-pow((dist - edge) / 7.0, 2.0)) * (0.13 + 0.4 * cone);
+	// The edge of the light is a living seam: brighter just inside, crawling like a burning
+	// paper edge, so the border the rules use is the border the eye sees.
+	float crawl = 0.65 + 0.7 * noise(way * 16.0 + vec2(time * 1.3, -time * 0.9));
+	float rim = exp(-pow((dist - edge + 3.0) / 6.0, 2.0)) * (0.24 * crawl + 0.4 * cone);
 	float spill = exp(-max(dist - edge, 0.0) / 70.0) * 0.075 * (1.0 - inside);
 	vec3 warm = flame_color * (1.0 + 0.75 * cone);
 	vec3 color = albedo * warm * (lit * 1.25 + spill) * alive;
@@ -193,7 +196,9 @@ void fragment() {
 	vec3 dark = night_color + mist_color * (0.1 + 0.3 * mist * wisps) * darkness;
 	dark += mist_color * depth * 0.2 * smoothstep(0.35, 0.65, mist);
 	// Firm ground keeps a faint shape in the dark, so water, stone and deck can be read.
-	dark += albedo * mist_color * 0.42 * darkness * firm;
+	dark += albedo * mist_color * 0.36 * darkness * firm;
+	// Right behind the edge the night is deepest, a thin shadow that sets the light off.
+	dark *= 1.0 - 0.45 * exp(-pow((dist - edge - 10.0) / 11.0, 2.0)) * firm;
 	dark += mist_color * 0.25 * exp(-pow((dist - edge - 26.0) / 30.0, 2.0)) * wisps;
 	float behind = dist - edge;
 	float now = massing(way, front, behind) * front_amount;
