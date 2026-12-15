@@ -27,6 +27,18 @@ func test_twelve_kinds_come_in_the_stream() -> void:
 	assert_int(NightSounds.KILLS.size()).is_equal(EnemyTypes.COUNT)
 
 
+func test_the_late_kinds_stay_rare_in_deep_places() -> void:
+	var shallow: NightParams = NightParams.new()
+	shallow.depth = 17
+	var deep: NightParams = NightParams.new()
+	deep.depth = 27
+	for type: int in EnemyTypes.STAY_RARE:
+		assert_float(SpawnDirector.weight_of(type, deep)).is_equal(EnemyTypes.WEIGHT[type])
+	var shell: float = SpawnDirector.weight_of(EnemyTypes.SHELL, deep)
+	assert_float(shell).is_greater(SpawnDirector.weight_of(EnemyTypes.SHELL, shallow) - 0.001)
+	assert_float(shell).is_greater(EnemyTypes.WEIGHT[EnemyTypes.SHELL])
+
+
 func test_a_wisp_rushes_into_the_flare_and_drinks_its_oil() -> void:
 	var calm: NightSim = _sim()
 	var lured: NightSim = _sim()
@@ -43,7 +55,7 @@ func test_a_wisp_rushes_into_the_flare_and_drinks_its_oil() -> void:
 	_run(calm, 1.0, aside)
 	_run(lured, 1.0, flare)
 	assert_float(calm.e_dist[0]).is_greater(lured.e_dist[0] + 20.0)
-	assert_float(lured.oil).is_less(calm.oil - 0.4)
+	assert_float(lured.oil).is_less(calm.oil - EnemyTypes.WISP_DRINK * 0.5)
 
 
 func test_a_falling_howler_drives_its_neighbours_mad() -> void:

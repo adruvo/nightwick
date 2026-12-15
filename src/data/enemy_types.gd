@@ -105,11 +105,13 @@ const WHISPER_AT: float = 1.1
 const WHISPER_RUSH: float = 2.6
 ## A wisp is drawn by the flare: inside the cone it rushes so many times faster and drinks
 ## oil from the lantern, so much a second.
+## Kinds that do not grow more common in deeper places.
+const STAY_RARE: PackedInt32Array = [WISP, HOWLER]
 const WISP_RUSH: float = 1.9
 const WISP_CONE: float = 0.25
-const WISP_DRINK: float = 0.6
+const WISP_DRINK: float = 0.35
 ## A howler that falls drives every nightmare within reach mad: it shakes off a stun and walks
 ## so much faster for so many seconds. It must fall far from the flame.
-const HOWL_REACH: float = 110.0
+const HOWL_REACH: float = 95.0
 const HOWL_SECONDS: float = 2.5
 const HOWL_HASTE: float = 1.45

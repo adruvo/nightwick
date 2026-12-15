@@ -271,7 +271,7 @@ journey and in every place over the oaths:
 | Flame | Ice | 28 | 0 | 14 | 18 |
 | Flame | Lighthouse | 39 | 0 | 8 | 19 |
 | Flame | Wood | 28 | 0 | 5 | 18 |
-| Flame | Hill | 32 | 0 | 4 | 21 |
+| Flame | Hill | 25 | 0 | 5 | 19 |
 | March | Stones | 42 | 10 | 26 | 24 |
 | March | Fen | 25 | 2 | 10 | 18 |
 | March | Bridge | 24 | 0 | 3 | 18 |
@@ -279,7 +279,7 @@ journey and in every place over the oaths:
 | March | Ice | 44 | 0 | 19 | 18 |
 | March | Lighthouse | 50 | 0 | 29 | 21 |
 | March | Wood | 27 | 0 | 14 | 18 |
-| March | Hill | 22 | 0 | 8 | 19 |
+| March | Hill | 19 | 0 | 13 | 18 |
 | Ash | Stones | 42 | 8 | 24 | 23 |
 | Ash | Fen | 26 | 4 | 9 | 18 |
 | Ash | Bridge | 20 | 1 | 15 | 18 |
@@ -287,7 +287,7 @@ journey and in every place over the oaths:
 | Ash | Ice | 40 | 0 | 30 | 20 |
 | Ash | Lighthouse | 50 | 1 | 27 | 21 |
 | Ash | Wood | 30 | 1 | 20 | 18 |
-| Ash | Hill | 31 | 0 | 17 | 22 |
+| Ash | Hill | 35 | 0 | 17 | 23 |
 | Every oath | Stones | 129 | 28 | 74 | 71 |
 | Every oath | Fen | 88 | 11 | 41 | 54 |
 | Every oath | Bridge | 67 | 1 | 27 | 56 |
@@ -295,7 +295,7 @@ journey and in every place over the oaths:
 | Every oath | Ice | 112 | 0 | 63 | 56 |
 | Every oath | Lighthouse | 139 | 1 | 64 | 61 |
 | Every oath | Wood | 85 | 1 | 39 | 54 |
-| Every oath | Hill | 85 | 0 | 29 | 62 |
+| Every oath | Hill | 79 | 0 | 35 | 60 |
 
 One by one costs 11 to 80 orders a night, marching 12 to 38. Over the oaths the closest calls
 are the stones (march 2.5 to 1) and the fen (one by one 3.7 to 1). The flame alone stood at 2.0
@@ -350,8 +350,8 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
 | Gleaner | 34 | 30 | 3 | 5 | depth 15 | swallows embers within 52, pays one and a half times of it when it dies |
 | Shieldback | 30 | 34 | 3 | 7 | depth 19 | its plate stops 88 percent of what comes from ahead: hit it from the side, with a blast, or stun it |
 | Whisperer | 9 | 52 | 2 | 4 | depth 21 | waits outside of the light until six are there, then all run in at once. A flare wakes them one by one |
-| Wisp | 6 | 32 | 2 | 3 | depth 10 | follows the flare: in its cone it runs 1.9 times as fast and drinks 0.6 oil a second. The flare goes elsewhere, or the posts take it first |
-| Howler | 26 | 44 | 3 | 6 | depth 17 | when it falls, everything within 110 shakes off its stun and runs 1.45 times as fast for 2.5 s. It must fall far from the flame: reach, the mortar, the glass |
+| Wisp | 6 | 32 | 2 | 3 | depth 10 | follows the flare: in its cone it runs 1.9 times as fast and drinks 0.35 oil a second. The flare goes elsewhere, or the posts take it first |
+| Howler | 26 | 44 | 3 | 6 | depth 17 | when it falls, everything within 95 shakes off its stun and runs 1.45 times as fast for 2.5 s. It must fall far from the flame: reach, the mortar, the glass |
 
 | Post | Damage | Every | Reach | Idea |
 | --- | --- | --- | --- | --- |
@@ -424,19 +424,20 @@ numbers of `journey_test.gd`):
 
 | Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Flame | 16.8 | 16.6 | 11.0 | 16.2 | 15.5 | 24.3 | 12.9 | 11.7 |
-| March | 16.1 | 11.8 | 13.7 | 17.1 | 21.1 | 20.7 | 12.5 | 9.6 |
-| Ash | 16.0 | 12.3 | 10.1 | 21.2 | 16.9 | 23.3 | 12.9 | 12.7 |
-| Slowest against fastest (limit 1.5) | 1.05 | 1.41 | 1.35 | 1.31 | 1.36 | 1.18 | 1.04 | 1.32 |
+| Flame | 16.8 | 16.6 | 10.6 | 15.3 | 21.5 | 19.5 | 14.0 | 14.9 |
+| March | 16.1 | 11.8 | 10.8 | 18.5 | 16.9 | 24.3 | 12.3 | 10.6 |
+| Ash | 16.0 | 12.5 | 10.6 | 19.1 | 17.7 | 20.1 | 13.8 | 15.4 |
+| Slowest against fastest (limit 1.5) | 1.05 | 1.41 | 1.01 | 1.25 | 1.27 | 1.25 | 1.14 | 1.45 |
 
-A journey is 85 to 96 nights and 117 to 129 minutes of night time, without the time spent in
+A journey is 80 to 105 nights and 111 to 142 minutes of night time, without the time spent in
 the tree and on the map. The first dawn comes on night 12 to 16. Night 1 is lost after about 30
 seconds with 28 to 36 embers (the first node costs 8), the first survived night is night 2 after
-about 77 seconds of play, the largest horde on screen is about 1600 to 2000 nightmares. 73 to 80
+about 77 seconds of play, the largest horde on screen is about 1600 to 2100 nightmares. 72 to 81
 of the 90 nodes are lit at the end. The march climbs the last hill fastest, it lives from posts
 that move and there all of them have to. The walk was 9 units a second at first: that left the
 other oaths 1.5 times slower, at 7.5 it is 1.19. The flame is slowest in the fen (1.41) since its
-cone asks for posts that walk.
+cone asks for posts that walk. The hill is the closest call (1.45): one ash seed needs 26
+minutes for the last night there, the march 9 to 13.
 
 Moving posts must win at least twice as many nights as a static ring, with every oath and in
 every place.

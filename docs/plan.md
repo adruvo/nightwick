@@ -37,8 +37,8 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 1. **Everything was proven by bots, not by people.** Build parity, the length of a place and
    the worth of a march are bot numbers. Nobody outside has played it.
 2. **Length.** Measured, not guessed (2026-12-15, bot night time, `docs/gdd.md`): the first road
-   is 117 to 129 minutes for the bot, 85 to 96 nights. The way back adds 50 to 71 minutes, the
-   eight deep lamps about 20. That is 3 to 3.7 hours of bot night time. A person plays slower,
+   is 111 to 142 minutes for the bot, 80 to 105 nights. The way back adds 50 to 71 minutes, the
+   eight deep lamps about 20. That is 3 to 3.9 hours of bot night time. A person plays slower,
    loses more nights and spends time in the tree and on the map: 6 to 9 hours is the honest
    estimate, plus the completionist part (all 30 achievements need the whole tree, 24 candles and
    all twists survived). It carries $7.99; $9.99 only if playtests show people need longer than

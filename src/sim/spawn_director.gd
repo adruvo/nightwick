@@ -216,6 +216,20 @@ func _stream_angle(sim: NightSim) -> float:
 	return sim.rng.range_float(0.0, TAU)
 
 
+## How often a kind comes once it can: most grow more common the deeper the place, the
+## late kinds (EnemyTypes.STAY_RARE) stay as rare as they start.
+static func weight_of(type: int, params: NightParams) -> float:
+	var weight: float = EnemyTypes.WEIGHT[type]
+	if type != EnemyTypes.MITE and not EnemyTypes.STAY_RARE.has(type):
+		var extra: int = maxi(params.depth - EnemyTypes.MIN_DEPTH[type], 0)
+		weight *= 1.0 + 0.2 * float(mini(extra, 6))
+	if type == EnemyTypes.SKITTER:
+		weight *= params.skitter_mult
+	elif type == EnemyTypes.GLOOM:
+		weight *= params.gloom_mult
+	return weight
+
+
 ## Weighted random type among those available now.
 func pick_type(sim: NightSim) -> int:
 	var depth: int = sim.params.depth
@@ -223,14 +237,7 @@ func pick_type(sim: NightSim) -> int:
 		var weight: float = 0.0
 		var early: bool = type == EnemyTypes.GLOOM and sim.params.gloom_always
 		if early or is_available(type, depth, sim.time):
-			var extra: int = maxi(depth - EnemyTypes.MIN_DEPTH[type], 0)
-			weight = EnemyTypes.WEIGHT[type]
-			if type != EnemyTypes.MITE:
-				weight *= 1.0 + 0.2 * float(mini(extra, 6))
-			if type == EnemyTypes.SKITTER:
-				weight *= sim.params.skitter_mult
-			elif type == EnemyTypes.GLOOM:
-				weight *= sim.params.gloom_mult
+			weight = weight_of(type, sim.params)
 		_weights[type] = weight
 	var picked: int = sim.rng.weighted_index(_weights)
 	return maxi(picked, EnemyTypes.MITE)
