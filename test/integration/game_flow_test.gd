@@ -398,22 +398,19 @@ func test_double_speed_runs_twice_the_night() -> void:
 	assert_float(float(ticks[1]) / float(ticks[0])).is_between(1.5, 2.6)
 
 
-func test_the_hud_gives_way_to_a_horde_from_below() -> void:
+func test_the_night_is_seen_through_the_window_of_the_frame() -> void:
 	var runner: GdUnitSceneRunner = await _open()
 	var game: Game = _game(runner)
 	var hud: NightHud = game.hud()
 	var view: NightView = game.view()
-	var tray: Rect2 = hud.tray().get_global_rect()
-	# The middle of the lower edge is free: nothing of the HUD stands between the flame and
-	# a horde that comes straight from below.
-	var lantern: float = view.center().x
-	assert_bool(tray.end.x < lantern - 200.0).is_true()
-	assert_float(hud.corner_goals()[hud.corner_goals().size() - 2]).is_equal(1.0)
-	var at: Vector2 = view.to_world(tray.get_center())
-	game.sim.spawn_enemy(EnemyTypes.HULK, at.x, at.y)
-	game.sim.e_speed[game.sim.e_count - 1] = 0.0
-	hud.clear_view(1.0, game.sim, view)
-	assert_bool(hud.corner_goals().has(NightHud.FADED)).is_true()
+	var window: Rect2 = Rect2(hud.global_position + hud.field().position, hud.field().size)
+	# The lantern stands in the middle of the window, and the window is free to its lower edge.
+	assert_vector(view.to_screen(Vector2.ZERO)).is_equal_approx(
+		window.get_center(), Vector2(1.0, 1.0)
+	)
+	assert_float(window.end.y).is_equal_approx(view.size.y, 1.0)
+	for side: Rect2 in hud.areas():
+		assert_bool(side.intersects(window)).override_failure_message(str(side)).is_false()
 
 
 func test_a_lit_node_can_be_put_out_for_free() -> void:

@@ -1,6 +1,6 @@
 extends GdUnitTestSuite
-## The lanes of the night HUD: on every screen and in both languages nothing overlaps and
-## nothing reaches into the middle, where the light, the horde and the boss are.
+## The frame around a night: on every screen and in both languages everything fits into it,
+## nothing overlaps and nothing reaches into the window, where the light and the horde are.
 
 const GAME: String = "res://src/game/game.tscn"
 ## Canvas sizes of 1920x1080, 1280x800, 2560x1080 and a phone held sideways.
@@ -41,7 +41,7 @@ func _full_night(boss: int = EnemyTypes.MOTH) -> NightSim:
 	params.pulse_unlocked = true
 	params.wind_power = 0.3
 	params.modifier = NightModifiers.TWO_FRONTS
-	params.tower_slots = 6
+	params.tower_slots = 8
 	params.tower_unlocked.fill(true)
 	var sim: NightSim = NightSim.new(params, 1.0 / 30.0)
 	while not sim.boss.is_awake():
@@ -60,7 +60,7 @@ func _longest(prefix: String) -> String:
 	return longest
 
 
-func test_lanes_never_overlap_and_leave_the_middle_free() -> void:
+func test_everything_fits_into_the_frame_and_leaves_the_window_free() -> void:
 	for boss: int in [EnemyTypes.MOTH, EnemyTypes.STAG]:
 		await _look_at(_full_night(boss))
 
@@ -90,25 +90,28 @@ func _look_at(sim: NightSim) -> void:
 
 
 func _check(hud: NightHud, canvas: Vector2, note: String) -> void:
-	var areas: Array[Rect2] = hud.areas()
-	assert_int(areas.size()).override_failure_message(note).is_greater_equal(6)
-	# The boss with its wings, at the zoom of a boss night.
+	var window: Rect2 = Rect2(hud.global_position + hud.field().position, hud.field().size)
+	# The boss with its wings always has room, at the zoom of a boss night.
 	var wings: float = EnemyTypes.RADIUS[EnemyTypes.MOTH]
 	var room: float = (NightBoss.FARTHEST + wings) * NightView.ZOOM_BOSS
-	for index: int in areas.size():
-		var area: Rect2 = areas[index]
+	room *= minf(window.size.y / NightView.FULL_HEIGHT, 1.0)
+	var half: float = minf(window.size.x, window.size.y) * 0.5
+	assert_float(half).override_failure_message(note).is_greater(room)
+	var found: Array[Control] = hud.parts()
+	for index: int in found.size():
+		var area: Rect2 = found[index].get_global_rect()
 		var told: String = "%s: part %d at %s" % [note, index, area]
+		assert_bool(found[index].is_visible_in_tree()).override_failure_message(told).is_true()
 		var inside: bool = Rect2(Vector2.ZERO, canvas).encloses(area)
 		assert_bool(inside).override_failure_message(told).is_true()
-		var middle: float = canvas.x * 0.5
-		var free: bool = area.end.x <= middle - room or area.position.x >= middle + room
-		assert_bool(free).override_failure_message(told).is_true()
-		for other: int in range(index + 1, areas.size()):
-			var against: String = "%s over %s" % [told, areas[other]]
-			assert_bool(area.intersects(areas[other])).override_failure_message(against).is_false()
+		assert_bool(area.intersects(window)).override_failure_message(told).is_false()
+		for other: int in range(index + 1, found.size()):
+			var against: String = "%s over %s" % [told, found[other].get_global_rect()]
+			var both: bool = area.intersects(found[other].get_global_rect())
+			assert_bool(both).override_failure_message(against).is_false()
 
 
-## The hint leaves the lanes and stands beside what it talks about, on every side of the
+## The hint stands in the window beside what it talks about, on every side of the
 ## light, but never on the lantern, on the thing itself or on the HUD.
 func test_a_hint_stands_beside_its_thing_and_covers_nothing_that_matters() -> void:
 	var sim: NightSim = _full_night()
@@ -149,7 +152,7 @@ func test_a_hint_stands_beside_its_thing_and_covers_nothing_that_matters() -> vo
 		remove_child(frame)
 
 
-func test_messages_go_to_the_lane_and_the_oldest_leaves() -> void:
+func test_messages_go_to_the_bar_and_the_oldest_leaves() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(GAME)
 	await runner.simulate_frames(3)
 	var game: Game = runner.scene()

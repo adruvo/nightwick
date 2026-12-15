@@ -5,8 +5,8 @@ extends RefCounted
 
 ## The eyes stay until the horde has turned.
 const SECONDS: float = SpawnDirector.FRONT_WARN
-## Screen border the eyes stay away from: the lanes of the HUD at the sides.
-const MARGIN: Vector2 = Vector2(NightHud.LANE + NightHud.BORDER + 70.0, 70.0)
+## The eyes stay so far from the edge of the window.
+const MARGIN: Vector2 = Vector2(70.0, 70.0)
 
 
 ## Cold arc at the edge of the light on the side a surge comes from.
@@ -24,8 +24,8 @@ static func surge(ci: Pen, away: float, angle: float, age: float, seconds: float
 		ci.draw_line(tip + wing - side * 11.0, tip, color, 3.5, true)
 
 
-## Two cold eyes open in the dark where the horde will come from next. room is half of the
-## screen without the HUD: the eyes must never hide behind the tray or the ember purse.
+## Two cold eyes open in the dark where the horde will come from next. room is half of
+## the window the night is seen in: the eyes must never hide behind the frame.
 static func turn(ci: Pen, edge: float, angle: float, age: float, room: Vector2) -> void:
 	var open: float = clampf(age * 3.0, 0.0, 1.0)
 	var fade: float = open * clampf((SECONDS - age) * 2.0, 0.0, 1.0)

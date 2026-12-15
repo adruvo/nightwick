@@ -20,6 +20,9 @@ const FAR: float = 130.0
 const SAMPLE: int = 160
 const FADED: float = 0.62
 
+## Where the card may stand, the whole control while this is empty.
+var field: Rect2 = Rect2()
+
 var _card: PanelContainer
 var _label: Label
 var _text: String = ""
@@ -145,8 +148,10 @@ func _beside(way: Vector2, away: float) -> Vector2:
 
 
 func _inside(spot: Vector2) -> Vector2:
-	var most: Vector2 = size - _card.size - Vector2(BORDER, BORDER)
-	return spot.clamp(Vector2(BORDER, BORDER), most.max(Vector2(BORDER, BORDER)))
+	var window: Rect2 = field if field.has_area() else Rect2(Vector2.ZERO, size)
+	var least: Vector2 = window.position + Vector2(BORDER, BORDER)
+	var most: Vector2 = window.end - _card.size - Vector2(BORDER, BORDER)
+	return spot.clamp(least, most.max(least))
 
 
 ## How bad it would be to cover this part of the screen.

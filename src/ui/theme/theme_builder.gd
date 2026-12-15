@@ -195,6 +195,17 @@ static func _panels(theme: Theme) -> void:
 	theme.set_type_variation("CoachPanel", "PanelContainer")
 	theme.set_stylebox("panel", "CoachPanel", coach)
 
+	# News in the bar above a night: only the lit edge, the bar is its ground.
+	var note: StyleBoxFlat = coach.duplicate()
+	note.bg_color = Color(Palette.BACKGROUND, 0.0)
+	note.set_corner_radius_all(0)
+	note.content_margin_left = 16.0
+	note.content_margin_right = 0.0
+	note.content_margin_top = 0.0
+	note.content_margin_bottom = 0.0
+	theme.set_type_variation("NotePanel", "PanelContainer")
+	theme.set_stylebox("panel", "NotePanel", note)
+
 	var line: StyleBoxLine = StyleBoxLine.new()
 	line.color = Palette.OUTLINE
 	line.thickness = 2

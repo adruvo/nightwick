@@ -10,6 +10,8 @@ const FX_SHADER: Shader = preload("res://src/game/shaders/fx.gdshader")
 const ZOOM_NEAR: float = 1.5
 const ZOOM_FAR: float = 1.15
 const ZOOM_BOSS: float = 1.2
+## Height of the window the zooms are made for, a lower one shows everything smaller.
+const FULL_HEIGHT: float = 1080.0
 ## Passes of the enemy shader: the crowd, the dangers over it, the bosses on top.
 const ENEMY_LAYERS: int = 3
 ## Nightmares at which the horde starts to count as a crowd, and at which it is a great one.
@@ -30,6 +32,8 @@ var out_amount: float = 0.0
 var idle_light: float = NightParams.BASE_RADIUS
 ## Wind shown when there is no sim: the direction times the strength.
 var idle_wind: Vector2 = Vector2.ZERO
+## The part of the control the night is seen in: the window in the frame of the HUD.
+var field: Rect2 = Rect2()
 ## Where the lantern sits in the control, as a share of its size.
 var anchor: Vector2 = Vector2(0.5, 0.5)
 var ghost_type: int = -1
@@ -223,12 +227,20 @@ func slide_to(place: Vector2, seconds: float) -> void:
 	create_tween().tween_property(self, "anchor", place, seconds).set_trans(Tween.TRANS_CUBIC)
 
 
+## Puts the lantern into the middle of the window the night is played in.
+func show_through(window: Rect2) -> void:
+	field = window
+	anchor = window.get_center() / size.max(Vector2.ONE)
+
+
 ## Zoom that keeps a light of this radius well framed, and the whole way of a boss on screen.
 func frame_light(radius: float, with_boss: bool = false) -> void:
 	var grown: float = clampf((radius - NightParams.BASE_RADIUS) / 160.0, 0.0, 1.0)
 	zoom = lerpf(ZOOM_NEAR, ZOOM_FAR, grown)
 	if with_boss:
 		zoom = minf(zoom, ZOOM_BOSS)
+	if field.has_area():
+		zoom *= minf(field.size.y / FULL_HEIGHT, 1.0)
 
 
 func clear_effects() -> void:
@@ -476,7 +488,9 @@ func _paint_glow(pen: Pen) -> void:
 			NightEffects.SURGE_SECONDS
 		)
 	if _effects.turn_age < NightSigns.SECONDS and show_gauges:
-		var room: Vector2 = (size * 0.5 - NightSigns.MARGIN) / zoom
+		var room: Vector2 = (
+			((field.size if field.has_area() else size) * 0.5 - NightSigns.MARGIN) / zoom
+		)
 		NightSigns.turn(
 			pen, edge_at(_effects.turn_angle) + 62.0, _effects.turn_angle, _effects.turn_age, room
 		)

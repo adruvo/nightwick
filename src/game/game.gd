@@ -61,6 +61,7 @@ func _ready() -> void:
 	_hud = NightHud.new()
 	_hud.name = "Hud"
 	_content.add_child(_hud)
+	_hud.resized.connect(_show_through)
 	_feedback = NightFeedback.new(_view, _hud, _shake)
 	_hud.tower_selected.connect(select_tower)
 	_hud.pulse_pressed.connect(ask_pulse)
@@ -167,7 +168,7 @@ func start_night(choice: String = "") -> void:
 		selected_type = TowerTypes.SPARK
 	_view.show_place(progress.place)
 	_view.sim = sim
-	_view.anchor = Vector2(0.5, 0.5)
+	_show_through()
 	_view.dawn = 0.0
 	_view.out_amount = 0.0
 	_view.clear_effects()
@@ -338,6 +339,7 @@ func _leave_night() -> void:
 	_close_overlay()
 	sim = null
 	_view.sim = null
+	_view.field = Rect2()
 	_view.dawn = 0.0
 	_view.out_amount = 0.0
 	_view.show_place(progress.place)
@@ -397,12 +399,11 @@ func _run_night(delta: float) -> void:
 	_feedback.count_embers(delta)
 	Audio.follow_night(delta, sim.e_count, sim.flame / sim.params.flame_max, sim.flaring)
 	_hud.refresh(sim, selected_type)
-	_hud.clear_view(delta, sim, _view)
 	_hud.show_marching(_controls.is_aiming())
 	_hud.set_hint(_hint())
 	var thing: Vector3 = _hints.target(sim)
 	_hud.hint_card().follow(delta, sim, _view, Vector2(thing.x, thing.y), thing.z, _hud.areas())
-	_update_ghost()
+	_controls.show_ghost(_view, sim, selected_type if bot == null else -1)
 
 
 ## Until the player points somewhere the first post is offered where it helps: towards the
@@ -419,36 +420,6 @@ func _update_cursor(delta: float) -> void:
 	_view.cursor_at = _controls.cursor
 	_view.cursor_visible = _controls.pad_cursor
 	_view.cursor_reach = sim.params.collect_radius if _controls.pad_cursor else 0.0
-
-
-func _update_ghost() -> void:
-	var towers: NightTowers = sim.towers
-	_view.held_tower = _controls.held
-	_view.hover_tower = -1
-	_view.ghost_type = -1
-	_view.glare = 0.0
-	_view.march_spots.clear()
-	if bot != null:
-		return
-	if _controls.is_aiming():
-		_view.march_spots = towers.plan_march(sim, _controls.cursor.angle()).duplicate()
-		_view.march_ok = towers.can_march(sim)
-		return
-	if _controls.held >= 0:
-		_view.ghost_type = towers.type[_controls.held]
-		_view.ghost_ok = towers.can_place(
-			sim, towers.type[_controls.held], _controls.cursor, _controls.held
-		)
-		_view.ghost_range = towers.reach(sim, _controls.held)
-	elif towers.at(_controls.cursor) >= 0:
-		_view.hover_tower = towers.at(_controls.cursor)
-	elif towers.slots_free(sim) > 0 and _controls.cursor.length() < sim.light * 1.5:
-		_view.ghost_type = selected_type
-		_view.ghost_ok = towers.can_place(sim, selected_type, _controls.cursor)
-		_view.ghost_range = NightTowers.reach_of(sim, selected_type)
-	_view.ghost_at = _controls.cursor
-	if _view.ghost_type >= 0:
-		_view.glare = towers.nearest(sim)
 
 
 func _hint() -> String:
@@ -570,6 +541,12 @@ func _show_next_night() -> void:
 
 
 func _on_setting_changed(key: StringName) -> void:
+## The night is seen through the window in the frame of the HUD.
+func _show_through() -> void:
+	if sim != null:
+		_view.show_through(Rect2(_hud.position + _hud.field().position, _hud.field().size))
+
+
 	if key == &"double_speed" or key == &"":
 		_hud.show_speed(Settings.data.double_speed)
 

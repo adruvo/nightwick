@@ -1,9 +1,11 @@
 class_name NightHud
 extends Control
-## Everything on top of a night. It lives in two lanes at the sides, LANE wide, so the light,
-## the horde and a boss are never covered. Only the hint leaves them, see HintCard:
-##   left   night, time, wind and twist at the top, the posts at the bottom
-##   right  purse, speed and pause at the top, then the boss, then announcements, then powers
+## Everything around a night. It is a solid frame and the night is the window in it, see field():
+## no nightmare ever walks under a panel, and no panel ever hides one. Only the hint stands in
+## the window, see HintCard.
+##   top    night, time, banished, wind and twist, then the boss, then announcements
+##   left   the posts
+##   right  purse, speed and pause at the top, the powers at the bottom
 ## Reads the sim, sends what the player pressed as signals.
 
 signal tower_selected(type: int)
@@ -13,14 +15,15 @@ signal pause_pressed
 signal march_pressed
 signal speed_pressed
 
-## Width of a lane and the border of the screen next to it.
-const LANE: float = 372.0
-const BORDER: float = 32.0
-## Posts in one row of the tray.
-const TRAY_COLUMNS: int = 3
-## How far a corner fades while nightmares walk under it, and how often that is checked.
-const FADED: float = 0.28
-const LOOK_EVERY: float = 0.15
+## Height of the bar along the top, width of the columns at the sides and the room inside.
+const BAR: float = 96.0
+const DOCK: float = 132.0
+const PADDING: float = 14.0
+const POST_BUTTON: float = 100.0
+const POWER_BUTTON: float = 104.0
+const BOSS_WIDTH: float = 400.0
+## The columns reach under the notch of a phone.
+const BLEED: float = 400.0
 
 var _night_label: Label
 var _kills_label: Label
@@ -30,19 +33,17 @@ var _wind_label: Label
 var _wind_angle: float = 0.0
 var _embers_label: Label
 var _embers_icon: Control
-var _tray: GridContainer
+var _tray: VBoxContainer
 var _march: HudButton
 var _speed: Button
 var _twist: Label
-var _boss: PanelContainer
+var _boss: Control
 var _boss_name: Label
 var _boss_bar: Control
 var _boss_share: float = 1.0
 var _boss_bare: bool = false
-## Corners that must not hide the horde, and how visible each should be.
-var _corners: Array[Control] = []
-var _corner_goal: PackedFloat32Array = PackedFloat32Array()
-var _look_wait: float = 0.0
+var _bar: Control
+var _docks: Array[Control] = []
 var _slots_label: Label
 var _tower_buttons: Array[HudButton] = []
 var _pulse: HudButton
@@ -60,35 +61,35 @@ var _shown_second: int = -1
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var margin: MarginContainer = MarginContainer.new()
-	SafeArea.keep(margin)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, int(BORDER))
-	add_child(margin)
-	var lanes: HBoxContainer = HBoxContainer.new()
-	lanes.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	margin.add_child(lanes)
-	var left: VBoxContainer = _lane(lanes)
-	var gap: Control = _space()
-	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lanes.add_child(gap)
-	var right: VBoxContainer = _lane(lanes)
-	left.add_child(_build_night())
-	left.add_child(_space())
-	right.add_child(_build_purse())
-	right.add_child(_build_boss())
+	draw.connect(_draw_frame)
+	resized.connect(queue_redraw)
+	_bar = MarginContainer.new()
+	_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bar.add_theme_constant_override("margin_left", 28)
+	_bar.add_theme_constant_override("margin_right", 28)
+	add_child(_bar)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 30)
+	_bar.add_child(row)
+	_build_night(row)
+	row.add_child(_build_boss())
 	_notes = NightNotes.new()
-	right.add_child(_notes)
+	_notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(_notes)
+	var left: VBoxContainer = _dock()
+	_build_posts(left)
+	var right: VBoxContainer = _dock()
+	_build_purse(right)
 	right.add_child(_space())
-	left.add_child(_build_posts())
-	right.add_child(_build_powers())
+	_build_powers(right)
 	_hint_card = HintCard.new()
 	add_child(_hint_card)
-	_hint_card.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	Events.input_device_changed.connect(_on_device_changed)
+	SafeArea.keep(self)
+	resized.connect(_arrange)
+	_arrange()
 
 
 ## Rebuilds the tower tray for the night that starts.
@@ -103,6 +104,8 @@ func setup(params: NightParams, night_number: int) -> void:
 	)
 	if _endless:
 		_night_label.text = tr("NIGHT_DEEP")
+	if not params.candle.is_empty():
+		_night_label.text = tr("NIGHT_CANDLE")
 	_twist.visible = not params.modifier.is_empty() or _endless
 	if _twist.visible and not _endless:
 		_twist.text = tr(NightModifiers.name_key(params.modifier))
@@ -116,6 +119,7 @@ func setup(params: NightParams, night_number: int) -> void:
 		if not params.tower_unlocked[type]:
 			continue
 		var button: HudButton = HudButton.new()
+		button.custom_minimum_size = Vector2(POST_BUTTON, POST_BUTTON)
 		button.icon_name = NightPainter.tower_icon(type)
 		button.corner_text = str(key)
 		button.tooltip_text = TowerTypes.NAME_KEYS[type]
@@ -203,40 +207,14 @@ func show_speed(double: bool) -> void:
 	_speed.modulate = Palette.ACCENT_BRIGHT if double else Color.WHITE
 
 
-## Fades every corner that has nightmares under it, so the HUD never hides the horde. A corner
-## under the pointer stays.
-func clear_view(delta: float, sim: NightSim, view: NightView) -> void:
-	_look_wait -= delta
-	if _look_wait <= 0.0:
-		_look_wait = LOOK_EVERY
-		for index: int in _corners.size():
-			var corner: Control = _corners[index]
-			var used: bool = corner.get_global_rect().has_point(corner.get_global_mouse_position())
-			_corner_goal[index] = FADED if not used and _is_over_horde(corner, sim, view) else 1.0
-	for index: int in _corners.size():
-		var now: float = _corners[index].modulate.a
-		_corners[index].modulate.a = move_toward(now, _corner_goal[index], delta * 4.0)
+## The window of the frame where the night is played, in the space of this control.
+func field() -> Rect2:
+	return Rect2(DOCK, BAR, maxf(size.x - DOCK * 2.0, 1.0), maxf(size.y - BAR, 1.0))
 
 
-func corner_goals() -> PackedFloat32Array:
-	return _corner_goal
-
-
-## The post buttons, the column that used to hide the horde at the bottom.
+## The post buttons.
 func tray() -> Control:
 	return _tray
-
-
-static func _is_over_horde(corner: Control, sim: NightSim, view: NightView) -> bool:
-	var area: Rect2 = corner.get_global_rect()
-	var from: Vector2 = view.to_world(area.position)
-	var to: Vector2 = view.to_world(area.end)
-	for index: int in sim.e_count:
-		var x: float = sim.e_x[index]
-		var y: float = sim.e_y[index]
-		if x > from.x and x < to.x and y > from.y and y < to.y:
-			return true
-	return false
 
 
 ## Shows a hint (already translated text), or hides it with "".
@@ -257,13 +235,20 @@ func notes() -> NightNotes:
 	return _notes
 
 
-## Everything of the HUD that can be read, for the test that nothing overlaps.
+## The three sides of the frame, for the hint that must not stand on them.
 func areas() -> Array[Rect2]:
-	var found: Array[Rect2] = []
-	for part: Control in [_corners[0], _corners[2], _corners[1], _boss, _notes]:
-		if part.is_visible_in_tree():
-			found.append(part.get_global_rect())
-	found.append(_corners[3].get_global_rect())
+	var found: Array[Rect2] = [_bar.get_global_rect()]
+	for dock: Control in _docks:
+		found.append(dock.get_global_rect())
+	return found
+
+
+## Everything in the frame that can be read, for the test that it all fits.
+func parts() -> Array[Control]:
+	var found: Array[Control] = [
+		_night_label, _clock, _kills_label, _twist, _wind_label, _boss, _notes, _embers_label
+	]
+	found.append_array([_speed, _pause, _slots_label, _tray, _march, _pulse, _flare])
 	return found
 
 
@@ -283,13 +268,46 @@ func tray_type(index: int) -> int:
 	return type
 
 
-func _lane(parent: Control) -> VBoxContainer:
-	var lane: VBoxContainer = VBoxContainer.new()
-	lane.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	lane.custom_minimum_size.x = LANE
-	lane.add_theme_constant_override("separation", 16)
-	parent.add_child(lane)
-	return lane
+func _dock() -> VBoxContainer:
+	var dock: VBoxContainer = VBoxContainer.new()
+	dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dock.add_theme_constant_override("separation", 8)
+	add_child(dock)
+	_docks.append(dock)
+	return dock
+
+
+func _arrange() -> void:
+	_bar.position = Vector2.ZERO
+	_bar.size = Vector2(size.x, BAR)
+	for index: int in _docks.size():
+		var dock: Control = _docks[index]
+		var from: float = size.x - DOCK if index == 1 else 0.0
+		dock.position = Vector2(from + PADDING, BAR + PADDING)
+		dock.size = Vector2(DOCK - PADDING * 2.0, size.y - BAR - PADDING * 2.0)
+	# The hint speaks the coordinates of the whole screen, like the view.
+	_hint_card.position = -position
+	_hint_card.size = size + position
+	_hint_card.field = Rect2(position + field().position, field().size)
+
+
+## The frame itself. It is drawn past the safe area, so a notch is a part of it.
+func _draw_frame() -> void:
+	var inside: Rect2 = field()
+	var dark: Color = Palette.BACKGROUND
+	var tall: float = size.y + BLEED * 2.0
+	draw_rect(Rect2(-BLEED, -BLEED, BLEED + DOCK, tall), dark)
+	draw_rect(Rect2(inside.end.x, -BLEED, BLEED + DOCK, tall), dark)
+	draw_rect(Rect2(-BLEED, -BLEED, size.x + BLEED * 2.0, BLEED + BAR), dark)
+	var down: Vector2 = Vector2(0.0, BLEED)
+	var edge: PackedVector2Array = [
+		Vector2(inside.position.x, inside.end.y) + down,
+		inside.position,
+		Vector2(inside.end.x, inside.position.y),
+		inside.end + down,
+	]
+	draw_polyline(edge, Color(0.0, 0.0, 0.0, 0.45), 14.0)
+	draw_polyline(edge, Palette.OUTLINE, 3.0)
 
 
 func _space() -> Control:
@@ -299,61 +317,61 @@ func _space() -> Control:
 	return space
 
 
-func _build_night() -> Control:
-	var panel: PanelContainer = _panel()
-	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 2)
-	panel.add_child(column)
+func _pair(parent: Control) -> VBoxContainer:
+	var pair: VBoxContainer = VBoxContainer.new()
+	pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pair.alignment = BoxContainer.ALIGNMENT_CENTER
+	pair.add_theme_constant_override("separation", 0)
+	parent.add_child(pair)
+	return pair
+
+
+func _build_night(row: Control) -> void:
+	var name_pair: VBoxContainer = _pair(row)
 	_night_label = _label(&"SubHeaderLabel")
-	column.add_child(_night_label)
-	_clock = Control.new()
-	_clock.custom_minimum_size = Vector2(300.0, 30.0)
-	_clock.draw.connect(_draw_clock)
-	column.add_child(_clock)
-	_kills_label = _label(&"DimLabel")
-	column.add_child(_kills_label)
+	name_pair.add_child(_night_label)
 	_twist = _label(&"SectionLabel")
-	column.add_child(_twist)
-	var wind_row: HBoxContainer = HBoxContainer.new()
-	wind_row.add_theme_constant_override("separation", 12)
-	column.add_child(wind_row)
+	name_pair.add_child(_twist)
+	var time_pair: VBoxContainer = _pair(row)
+	_clock = Control.new()
+	_clock.custom_minimum_size = Vector2(260.0, 34.0)
+	_clock.draw.connect(_draw_clock)
+	time_pair.add_child(_clock)
+	var told: HBoxContainer = HBoxContainer.new()
+	told.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	told.add_theme_constant_override("separation", 10)
+	time_pair.add_child(told)
+	_kills_label = _label(&"DimLabel")
+	_kills_label.custom_minimum_size.x = 190.0
+	told.add_child(_kills_label)
 	_wind = Control.new()
 	_wind.custom_minimum_size = Vector2(36.0, 34.0)
 	_wind.draw.connect(_draw_wind)
-	wind_row.add_child(_wind)
+	told.add_child(_wind)
 	_wind_label = _label(&"DimLabel")
-	wind_row.add_child(_wind_label)
-	_add_corner(panel)
-	return panel
+	told.add_child(_wind_label)
 
 
-func _build_purse() -> Control:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 12)
-	var purse: PanelContainer = _panel()
-	purse.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var content: HBoxContainer = HBoxContainer.new()
-	content.add_theme_constant_override("separation", 8)
-	purse.add_child(content)
+func _build_purse(dock: Control) -> void:
 	_embers_icon = Control.new()
-	_embers_icon.custom_minimum_size = Vector2(36.0, 44.0)
+	_embers_icon.custom_minimum_size = Vector2(0.0, 40.0)
+	_embers_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_embers_icon.draw.connect(HudPainter.embers.bind(_embers_icon))
-	content.add_child(_embers_icon)
-	_embers_label = _label(&"PurseLabel")
+	dock.add_child(_embers_icon)
+	_embers_label = _label(&"StatLabel")
+	_embers_label.add_theme_color_override("font_color", Palette.ACCENT_BRIGHT)
+	_embers_label.add_theme_font_size_override("font_size", 38)
+	_embers_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_embers_label.text = "0"
-	content.add_child(_embers_label)
-	row.add_child(purse)
+	dock.add_child(_embers_label)
 	_speed = _small_button("SpeedButton", "1x")
 	_speed.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_speed.tooltip_text = "ACTION_SPEED"
 	_speed.pressed.connect(speed_pressed.emit)
-	row.add_child(_speed)
+	dock.add_child(_speed)
 	_pause = _small_button("PauseButton", "GAME_PAUSE")
 	_pause.pressed.connect(pause_pressed.emit)
-	row.add_child(_pause)
-	_add_corner(row)
-	return row
+	dock.add_child(_pause)
 
 
 func _small_button(button_name: String, text: String) -> Button:
@@ -362,72 +380,55 @@ func _small_button(button_name: String, text: String) -> Button:
 	button.theme_type_variation = &"SmallButton"
 	button.text = text
 	button.focus_mode = Control.FOCUS_NONE
-	button.custom_minimum_size = Vector2(72.0, 64.0)
+	button.custom_minimum_size = Vector2(DOCK - PADDING * 2.0, 64.0)
 	return button
 
 
 ## Name and health of the boss.
 func _build_boss() -> Control:
-	_boss = _panel()
-	_boss.visible = false
 	var column: VBoxContainer = VBoxContainer.new()
+	column.visible = false
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", 4)
-	_boss.add_child(column)
+	column.alignment = BoxContainer.ALIGNMENT_CENTER
+	column.custom_minimum_size.x = BOSS_WIDTH
+	column.add_theme_constant_override("separation", 2)
+	_boss = column
 	_boss_name = _label(&"SectionLabel")
 	_boss_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
 	_boss_name.text = EnemyTypes.NAME_KEYS[EnemyTypes.MOTH]
 	column.add_child(_boss_name)
 	_boss_bar = Control.new()
-	_boss_bar.custom_minimum_size = Vector2(0.0, 26.0)
+	_boss_bar.custom_minimum_size = Vector2(0.0, 30.0)
 	_boss_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_boss_bar.draw.connect(_draw_boss_bar)
 	column.add_child(_boss_bar)
 	return _boss
 
 
-func _add_corner(control: Control) -> void:
-	_corners.append(control)
-	_corner_goal.append(1.0)
-
-
-func _build_posts() -> Control:
-	var column: VBoxContainer = VBoxContainer.new()
-	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	column.add_theme_constant_override("separation", 10)
-	column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	_slots_label = _label(&"AccentLabel")
-	column.add_child(_slots_label)
-	_tray = GridContainer.new()
-	_tray.columns = TRAY_COLUMNS
+func _build_posts(dock: Control) -> void:
+	_slots_label = _label(&"KeycapLabel")
+	_slots_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dock.add_child(_slots_label)
+	_tray = VBoxContainer.new()
 	_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_tray.add_theme_constant_override("h_separation", 10)
-	_tray.add_theme_constant_override("v_separation", 10)
-	column.add_child(_tray)
-	_add_corner(column)
-	return column
+	_tray.add_theme_constant_override("separation", 6)
+	dock.add_child(_tray)
 
 
-func _build_powers() -> Control:
-	var row: HBoxContainer = HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override("separation", 6)
+func _build_powers(dock: Control) -> void:
 	_march = _power("MarchButton", "march", &"march")
 	_march.tooltip_text = "ACTION_MARCH"
 	_march.pressed.connect(march_pressed.emit)
-	row.add_child(_march)
+	dock.add_child(_march)
 	_pulse = _power("PulseButton", "pulse", &"action_secondary")
 	_pulse.tooltip_text = "ACTION_ACTION_SECONDARY"
 	_pulse.pressed.connect(pulse_pressed.emit)
-	row.add_child(_pulse)
+	dock.add_child(_pulse)
 	_flare = _power("FlareButton", "flame", &"flare")
 	_flare.fill = 1.0
 	_flare.button_down.connect(flare_changed.emit.bind(true))
 	_flare.button_up.connect(flare_changed.emit.bind(false))
-	row.add_child(_flare)
-	_add_corner(row)
-	return row
+	dock.add_child(_flare)
 
 
 func _power(button_name: String, icon: String, action: StringName) -> HudButton:
@@ -435,15 +436,8 @@ func _power(button_name: String, icon: String, action: StringName) -> HudButton:
 	button.name = button_name
 	button.icon_name = icon
 	button.action = action
-	button.custom_minimum_size = Vector2(120.0, 120.0)
+	button.custom_minimum_size = Vector2(POWER_BUTTON, POWER_BUTTON)
 	return button
-
-
-func _panel() -> PanelContainer:
-	var panel: PanelContainer = PanelContainer.new()
-	panel.theme_type_variation = &"HudPanel"
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return panel
 
 
 func _label(variation: StringName) -> Label:
@@ -456,7 +450,7 @@ func _label(variation: StringName) -> Label:
 
 func _draw_clock() -> void:
 	var sun: Color = Palette.EMBER if _last_night else Palette.ACCENT
-	HudPainter.wick(_clock, _progress, sun, Palette.BACKGROUND_DEEP, 0.75)
+	HudPainter.wick(_clock, _progress, sun, Palette.BACKGROUND, 0.8)
 
 
 func _draw_wind() -> void:
