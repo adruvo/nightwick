@@ -35,14 +35,14 @@ const HORDE: PackedFloat32Array = [1.1, 0.67, 0.8, 1.05, 1.05, 0.8, 1.1, 1.1]
 ## The twist per place, for the oaths in the order of SkillTree.OATHS: flame, march, ash.
 ## Never ROOTED: this road is about posts that walk.
 const TWISTS: Array[Array] = [
-	[NightModifiers.TEMPEST, NightModifiers.TWO_FRONTS, NightModifiers.GLOOM_TIDE],
-	[NightModifiers.LOW_WICK, NightModifiers.TEMPEST, NightModifiers.SKITTERS],
+	[NightModifiers.TEMPEST, NightModifiers.TWO_FRONTS, NightModifiers.STILL_AIR],
+	[NightModifiers.DRY_WELL, NightModifiers.ECLIPSE, NightModifiers.SKITTERS],
 	[NightModifiers.GLOOM_TIDE, NightModifiers.SKITTERS, NightModifiers.TWO_FRONTS],
-	[NightModifiers.SKITTERS, NightModifiers.LOW_WICK, NightModifiers.TEMPEST],
-	[NightModifiers.TWO_FRONTS, NightModifiers.GLOOM_TIDE, NightModifiers.LOW_WICK],
-	[NightModifiers.GLOOM_TIDE, NightModifiers.TWO_FRONTS, NightModifiers.SKITTERS],
+	[NightModifiers.SKITTERS, NightModifiers.HUNGRY, NightModifiers.TEMPEST],
+	[NightModifiers.TIDES, NightModifiers.GLOOM_TIDE, NightModifiers.LOW_WICK],
+	[NightModifiers.GLOOM_TIDE, NightModifiers.TWO_FRONTS, NightModifiers.RESTLESS],
 	[NightModifiers.TEMPEST, NightModifiers.GLOOM_TIDE, NightModifiers.TWO_FRONTS],
-	[NightModifiers.TWO_FRONTS, NightModifiers.SKITTERS, NightModifiers.TEMPEST],
+	[NightModifiers.TWO_FRONTS, NightModifiers.SKITTERS, NightModifiers.TIDES],
 ]
 
 

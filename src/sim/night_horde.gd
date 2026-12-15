@@ -75,9 +75,14 @@ func walk(sim: NightSim) -> void:
 				dists[index] = distance * grown
 			continue
 		var advance: float = speeds[index] * tick
-		if slows[index] > 0.0:
-			slows[index] -= tick
+		var slow: float = slows[index]
+		if slow > 0.0:
+			slows[index] = slow - tick
 			advance *= TowerTypes.BELL_SLOW
+		elif slow < 0.0:
+			# Below zero: maddened by a howl, see howl().
+			slows[index] = minf(slow + tick, 0.0)
+			advance *= EnemyTypes.HOWL_HASTE
 		if type == EnemyTypes.GLOOM:
 			if wets[index] == 1:
 				continue
@@ -91,6 +96,9 @@ func walk(sim: NightSim) -> void:
 				continue
 			if wets[index] == RUNS:
 				advance *= EnemyTypes.WHISPER_RUSH
+		elif type == EnemyTypes.WISP:
+			if wets[index] == 1:
+				advance *= EnemyTypes.WISP_RUSH
 		elif has_water and wets[index] == 1 and type != EnemyTypes.SKITTER:
 			advance *= Terrain.WATER_SLOW
 		if distance <= advance:
@@ -163,6 +171,8 @@ func _look_around(sim: NightSim, look: int) -> void:
 			_settle(sim, index, x, y, distance, burn)
 		elif type == EnemyTypes.WHISPER:
 			_whisper(sim, index, x, y, distance)
+		elif type == EnemyTypes.WISP:
+			_lure(sim, index, lit, x, y, distance, span)
 		elif has_water and type != EnemyTypes.SNUFFER:
 			sim.e_wet[index] = 1 if sim.terrain.is_water(x, y) else 0
 		if (scorch > 0.0 or hold) and lit == 1 and distance > 0.001:
@@ -200,6 +210,34 @@ func _whisper(sim: NightSim, index: int, x: float, y: float, distance: float) ->
 		return
 	sim.e_wet[index] = WAITS
 	_whispers += 1
+
+
+## A wisp in the cone of the flare rushes in and drinks the oil that feeds it.
+func _lure(
+	sim: NightSim, index: int, lit: int, x: float, y: float, distance: float, span: float
+) -> void:
+	var drawn: bool = false
+	if sim.flaring and lit == 1 and distance > 0.001:
+		drawn = sim.cone(cos(atan2(y, x) - sim.aim_angle)) > EnemyTypes.WISP_CONE
+	sim.e_wet[index] = 1 if drawn else 0
+	if drawn:
+		sim.oil = maxf(sim.oil - EnemyTypes.WISP_DRINK * span, 0.0)
+
+
+## A howler fell: whatever stands near shakes off its stun and runs mad for a while.
+func howl(sim: NightSim, x: float, y: float) -> int:
+	var maddened: int = 0
+	var reach: float = EnemyTypes.HOWL_REACH * EnemyTypes.HOWL_REACH
+	for index: int in sim.e_count:
+		if EnemyTypes.IS_BOSS[sim.e_type[index]] == 1 or sim.e_slow[index] > 0.0:
+			continue
+		var dx: float = sim.e_x[index] - x
+		var dy: float = sim.e_y[index] - y
+		if dx * dx + dy * dy <= reach:
+			sim.e_stun[index] = 0.0
+			sim.e_slow[index] = -EnemyTypes.HOWL_SECONDS
+			maddened += 1
+	return maddened
 
 
 ## Letting go of a long flare throws a burst down the cone.

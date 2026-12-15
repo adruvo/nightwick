@@ -19,6 +19,9 @@ const NAMES: Array[StringName] = [
 	&"kill_whisper",
 	&"kill_weaver",
 	&"kill_night",
+	&"kill_wisp",
+	&"kill_howler",
+	&"howl",
 	&"torch",
 	&"wire",
 	&"rush",
@@ -63,6 +66,8 @@ const KILLS: Array[StringName] = [
 	&"kill_whisper",
 	&"kill_weaver",
 	&"kill_night",
+	&"kill_wisp",
+	&"kill_howler",
 ]
 const LOOP_SECONDS: float = 8.0
 
@@ -217,6 +222,43 @@ static func make(sound: StringName) -> AudioStreamWAV:
 					[
 						SfxSynth.noise(0.3, 1100.0, 160.0, 0.9, 74),
 						SfxSynth.chord([523.0, 659.0, 784.0, 1047.0], 0.5, 0.7, 0.05),
+					],
+					0.42
+				)
+			)
+		&"kill_wisp":
+			# A candle blown out close to the ear, and a thin ring after it.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.noise(0.18, 6000.0, 2400.0, 0.5, 91),
+						SfxSynth.tone(1400.0, 2100.0, 0.25, 0.35, 0.05, 92),
+					],
+					0.24
+				)
+			)
+		&"kill_howler":
+			# A howl cut short in the throat.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(420.0, 180.0, 0.45, 0.7, 0.05, 93),
+						SfxSynth.noise(0.25, 1400.0, 300.0, 0.6, 94),
+					],
+					0.4
+				)
+			)
+		&"howl":
+			# A long rising call that the dark answers.
+			return (
+				SfxSynth
+				. mix(
+					[
+						SfxSynth.tone(260.0, 520.0, 0.9, 0.6, 0.3, 95),
+						SfxSynth.tone(390.0, 700.0, 0.9, 0.3, 0.3, 96),
+						SfxSynth.noise(0.6, 900.0, 300.0, 0.25, 97),
 					],
 					0.42
 				)

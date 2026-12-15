@@ -50,6 +50,8 @@ var embers: NightEmbers = NightEmbers.new()
 var director: SpawnDirector = SpawnDirector.new()
 var horde: NightHorde = NightHorde.new()
 var fires: NightFires = NightFires.new()
+## The moon and the hunger of the late twists, and the deep night that gets deeper.
+var twists: NightTwists = NightTwists.new()
 var terrain: Terrain
 var grid: EnemyGrid = EnemyGrid.new()
 ## Only on the last night of the fen, null otherwise.
@@ -136,6 +138,8 @@ var ev_surge_angle: float = 0.0
 ## The horde announced the side it will mass on next.
 var ev_front: bool = false
 var ev_front_angle: float = 0.0
+## Howlers that fell in this tick and drove the others mad.
+var ev_howls: int = 0
 ## Bit per enemy type that spawned for the first time this night.
 var ev_new_types: int = 0
 
@@ -146,7 +150,6 @@ var _base: PackedFloat32Array = PackedFloat32Array()
 ## What is left of the flare where it pointed, per direction.
 var _after: PackedFloat32Array = PackedFloat32Array()
 var _glow_left: float = 0.0
-var _deeper_in: float = DEEPER_SECONDS
 var _held_flare: float = 0.0
 var _burst_angle: float = 0.0
 
@@ -196,6 +199,7 @@ func step(input: NightInput) -> void:
 	ev_fallen = 0
 	ev_rekindled = false
 	ev_rush = false
+	ev_howls = 0
 	ev_surge = false
 	ev_front = false
 	ev_new_types = 0
@@ -217,8 +221,6 @@ func step(input: NightInput) -> void:
 	peak_enemies = maxi(peak_enemies, e_count)
 	if flame <= 0.0 and relights > 0:
 		_come_back()
-	if params.endless:
-		_go_deeper()
 	if flame <= 0.0:
 		flame = 0.0
 		_finish(false)
@@ -380,6 +382,7 @@ func _finish(did_survive: bool) -> void:
 func _update_lantern(input: NightInput) -> void:
 	if input.cursor_active and input.cursor.length_squared() > 1.0:
 		aim_angle = input.cursor.angle()
+	twists.step(self)
 	_work_flare(input)
 	_turn_wind()
 	var ease: float = minf(LIGHT_EASE * dt, 1.0)
@@ -412,6 +415,8 @@ func _wanted_light() -> float:
 		wanted *= PULSE_LIGHT
 	if boss != null:
 		wanted *= 1.0 - boss.stolen
+	if twists.eclipsed:
+		wanted *= 1.0 - params.eclipse
 	return wanted
 
 
@@ -421,14 +426,6 @@ func _come_back() -> void:
 	ev_rekindled = true
 	flame = params.flame_max * params.second_wind
 	throw_back(light * 1.3, params.pulse_damage)
-
-
-## A night without a morning gets deeper by one every DEEPER_SECONDS.
-func _go_deeper() -> void:
-	_deeper_in -= dt
-	if _deeper_in <= 0.0:
-		_deeper_in = DEEPER_SECONDS
-		params.depth += 1
 
 
 ## A tempest turns the wind. On a bridge the horde drags the air along: the light leans to the
@@ -540,8 +537,13 @@ func _reap() -> void:
 					embers.drop(x, y, EnemyTypes.EMBERS[type] * params.ember_scale())
 				if params.cone_oil > 0.0 and flaring and flare_at(atan2(y, x)) > 0.3:
 					oil = minf(oil + params.cone_oil * float(members), params.oil_max)
+				if params.kill_oil > 0.0:
+					oil = minf(oil + params.kill_oil * float(members), params.oil_max)
 				if type == EnemyTypes.BROOD:
 					_split(x, y, members)
+				elif type == EnemyTypes.HOWLER:
+					ev_howls += 1
+					horde.howl(self, x, y)
 				elif bag > 0.0:
 					embers.spill(x, y, bag * EnemyTypes.GLEAN_PAYS)
 		index -= 1

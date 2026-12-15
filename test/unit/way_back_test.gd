@@ -61,7 +61,7 @@ func test_a_candle_night_has_its_own_rules() -> void:
 	var params: NightParams = progress.build_params(WayBack.CHOICE + "flame")
 	assert_str(params.candle).is_equal("flame")
 	assert_int(params.boss).is_equal(EnemyTypes.STAG)
-	assert_str(params.modifier).is_equal(NightModifiers.LOW_WICK)
+	assert_str(params.modifier).is_equal(NightModifiers.DRY_WELL)
 	assert_int(params.depth).is_equal(WayBack.FIRST_DEPTH)
 	assert_float(params.duration).is_equal(WayBack.SECONDS)
 	# Not sworn, so not offered.

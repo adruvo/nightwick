@@ -84,8 +84,10 @@ func step(sim: NightSim, input: NightInput) -> void:
 		sim.grid.build(sim)
 	var reach: float = sim.params.collect_radius
 	var reach_squared: float = reach * reach
-	var auto: bool = sim.params.auto_collect
-	var draft: float = sim.params.ember_draft * dt
+	# Still air: nothing carries an ember to the lantern, only the pointer.
+	var still: bool = sim.params.still_air
+	var auto: bool = sim.params.auto_collect and not still
+	var draft: float = 0.0 if still else sim.params.ember_draft * dt
 	var index: int = count - 1
 	while index >= 0:
 		var ember_x: float = x[index]
@@ -139,8 +141,9 @@ static func hot(depth: int) -> float:
 func _feed(sim: NightSim, number: int) -> void:
 	if number <= 0:
 		return
-	if sim.params.ember_heal > 0.0:
-		sim.flame = minf(sim.flame + sim.params.ember_heal * float(number), sim.params.flame_max)
+	var heal: float = sim.params.ember_heal + sim.params.hunger_feed
+	if heal > 0.0:
+		sim.flame = minf(sim.flame + heal * float(number), sim.params.flame_max)
 	if sim.params.ember_oil > 0.0:
 		sim.oil = minf(sim.oil + sim.params.ember_oil * float(number), sim.params.oil_max)
 	if sim.params.ember_burst > 0 and arrived >= sim.params.ember_burst:

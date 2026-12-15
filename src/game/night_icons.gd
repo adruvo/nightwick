@@ -114,6 +114,64 @@ static func draw(ci: Pen, name: String, at: Vector2, s: float, color: Color) -> 
 					wire.append(at + Vector2(14.0 * part, -6.0 + 9.0 * float(row) + sag) * s)
 				ci.draw_polyline(wire, color, 2.4 * s, true)
 		_:
+			_twist(ci, name, at, s, color)
+
+
+## The icons of the six late twists.
+static func _twist(ci: Pen, name: String, at: Vector2, s: float, color: Color) -> void:
+	match name:
+		"still":
+			# Embers that lie on a flat line, no wind above them.
+			ci.draw_line(
+				at + Vector2(-17.0, 12.0) * s, at + Vector2(17.0, 12.0) * s, color, 3.0 * s
+			)
+			for ember: Vector2 in [Vector2(-9.0, 7.0), Vector2(1.0, 7.0), Vector2(10.0, 7.0)]:
+				ci.draw_circle(at + ember * s, 3.6 * s, color, true, -1.0, true)
+			ci.draw_line(
+				at + Vector2(-12.0, -8.0) * s, at + Vector2(12.0, -8.0) * s, color, 2.6 * s, true
+			)
+			ci.draw_line(at + Vector2(-6.0, -14.0) * s, at + Vector2(6.0, -2.0) * s, color, 2.6 * s)
+		"well":
+			# A drop of oil over an empty bowl.
+			var drop: PackedVector2Array = PackedVector2Array()
+			for step: int in 17:
+				var turn: float = TAU * float(step) / 16.0
+				var wide: float = 6.0 * (1.0 - 0.5 * (1.0 - cos(turn)) * 0.5)
+				drop.append(at + Vector2(sin(turn) * wide, -6.0 - cos(turn) * 9.0) * s)
+			ci.draw_polyline(drop, color, 2.8 * s, true)
+			ci.draw_arc(at + Vector2(0.0, 4.0) * s, 14.0 * s, 0.2, PI - 0.2, 16, color, 3.2 * s)
+		"restless":
+			# Two arrows that chase each other around the flame.
+			ci.draw_circle(at, 4.0 * s, color, true, -1.0, true)
+			for half: float in [0.0, PI]:
+				ci.draw_arc(at, 14.0 * s, half + 0.3, half + 2.5, 14, color, 3.0 * s, true)
+				var tip: Vector2 = at + Vector2.RIGHT.rotated(half + 2.5) * 14.0 * s
+				var along: Vector2 = Vector2.RIGHT.rotated(half + 2.5 - PI * 0.5)
+				for wing: float in [-1.0, 1.0]:
+					var feather: Vector2 = (along + along.orthogonal() * wing * 0.8) * 7.0 * s
+					ci.draw_line(tip, tip + feather, color, 3.0 * s, true)
+		"eclipse":
+			# The sun with the moon sliding over it.
+			ci.draw_arc(at, 14.0 * s, 0.0, TAU, 30, color, 3.0 * s, true)
+			ci.draw_circle(at + Vector2(5.0, -3.0) * s, 11.5 * s, color, true, -1.0, true)
+			for ray: int in 8:
+				var way: Vector2 = Vector2.RIGHT.rotated(TAU * float(ray) / 8.0)
+				ci.draw_line(at + way * 17.0 * s, at + way * 21.0 * s, color, 2.4 * s, true)
+		"hungry":
+			# A flame with a bite taken out of its side.
+			NightPainter.flat_flame(ci, at + Vector2(0.0, 6.0) * s, 30.0 * s, color)
+			ci.draw_arc(at + Vector2(9.0, -2.0) * s, 6.0 * s, 1.6, 4.7, 10, color, 2.6 * s, true)
+		"tides":
+			# Three waves, the middle one high.
+			for row: int in 3:
+				var wave: PackedVector2Array = PackedVector2Array()
+				var high: float = 7.0 if row == 1 else 3.5
+				for step: int in 13:
+					var part: float = float(step) / 12.0
+					var y: float = -10.0 + 10.0 * float(row) - sin(part * TAU) * high * 0.5
+					wave.append(at + Vector2(-17.0 + 34.0 * part, y) * s)
+				ci.draw_polyline(wave, color, 2.8 * s, true)
+		_:
 			ci.draw_circle(at, 8.0 * s, color)
 
 

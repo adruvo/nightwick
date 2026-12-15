@@ -26,6 +26,12 @@ const FRONT_WARN: float = 4.0
 const BRIDGE_TURNS: float = 0.7
 ## At the mill it walks in the shadow of one arm and often changes to the other one.
 const MILL_TURNS: float = 0.6
+## A night of tides: the stream swells for TIDE_HIGH seconds of every TIDE_EVERY and ebbs
+## between, so strong and so weak.
+const TIDE_EVERY: float = 14.0
+const TIDE_HIGH: float = 8.0
+const TIDE_STRONG: float = 1.9
+const TIDE_WEAK: float = 0.25
 ## A fight that outlasts the night gets thicker by this share every second.
 const OVERTIME_GAIN: float = 0.02
 const FRONT_ARC: float = 0.42
@@ -79,7 +85,19 @@ static func rate_at(params: NightParams, time: float) -> float:
 	var part: float = clampf(time / params.duration, 0.0, 1.0)
 	var overtime: float = 1.0 + maxf(time - params.duration, 0.0) * OVERTIME_GAIN
 	var gain: float = minf(RAMP_GAIN + RAMP_GAIN_STEP * float(params.depth), RAMP_GAIN_MAX)
-	return BASE_RATE * params.density() * overtime * (RAMP_START + gain * pow(part, RAMP_POWER))
+	var ramp: float = RAMP_START + gain * pow(part, RAMP_POWER)
+	return BASE_RATE * params.density() * overtime * ramp * tide_at(params, time)
+
+
+## Share of the plain stream that comes now: 1 on most nights, high or low on one of tides.
+static func tide_at(params: NightParams, time: float) -> float:
+	if not params.tides:
+		return 1.0
+	return TIDE_STRONG if is_high_tide(time) else TIDE_WEAK
+
+
+static func is_high_tide(time: float) -> bool:
+	return fposmod(time - GRACE_SECONDS, TIDE_EVERY) < TIDE_HIGH
 
 
 ## True when the type can spawn at this depth and time.
@@ -154,7 +172,7 @@ func _step_front(sim: NightSim) -> void:
 		front_angle = sim.terrain.snap(sim.rng.range_float(0.0, TAU))
 		if sim.terrain.has_sails:
 			front_angle = sim.terrain.sail_angle
-		_front_in = FRONT_SECONDS + GRACE_SECONDS
+		_front_in = sim.params.front_seconds + GRACE_SECONDS
 		fronts = 1
 		sim.ev_front = true
 		sim.ev_front_angle = front_angle
@@ -162,7 +180,8 @@ func _step_front(sim: NightSim) -> void:
 	_front_in -= sim.dt
 	if sim.terrain.has_sails:
 		front_angle = fposmod(sim.terrain.sail_angle + (PI if _far_arm else 0.0), TAU)
-	if not front_warning and _front_in <= sim.params.front_warn:
+	var warn: float = minf(sim.params.front_warn, sim.params.front_seconds * 0.45)
+	if not front_warning and _front_in <= warn:
 		front_warning = true
 		next_front_angle = _next_side(sim)
 		sim.ev_front = true
@@ -173,7 +192,7 @@ func _step_front(sim: NightSim) -> void:
 			_far_arm = absf(off) > PI * 0.5
 		front_angle = fposmod(next_front_angle, TAU)
 		front_warning = false
-		_front_in = FRONT_SECONDS
+		_front_in = sim.params.front_seconds
 		fronts += 1
 
 

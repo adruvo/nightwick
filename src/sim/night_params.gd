@@ -134,6 +134,19 @@ var flank_share: float = -1.0
 var enemy_hp_mult: float = 1.0
 ## Posts stay where they were raised.
 var rooted: bool = false
+## Embers neither drift to the lantern nor collect themselves: only the pointer lifts them.
+var still_air: bool = false
+## Oil every killed nightmare gives back.
+var kill_oil: float = 0.0
+## Seconds between two turns of the front.
+var front_seconds: float = 22.0
+## Share of the light an eclipse takes while the moon covers the flame, 0 for none.
+var eclipse: float = 0.0
+## Bites a second the flame loses by itself, and what every arriving ember gives back.
+var hunger: float = 0.0
+var hunger_feed: float = 0.0
+## The stream comes in tides instead of evenly, see SpawnDirector.tide_at.
+var tides: bool = false
 
 
 ## Applies one tree effect. Unknown keys are ignored and reported as false.

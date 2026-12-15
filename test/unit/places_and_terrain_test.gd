@@ -180,6 +180,13 @@ func test_two_different_twists_are_offered_and_never_the_last_one() -> void:
 		assert_bool(offer == NightModifiers.offer(seed_value, NightModifiers.ROOTED)).is_true()
 		for id: String in offer:
 			seen[id] = true
+	# Before the bridge only the first six are offered.
+	assert_int(seen.size()).is_equal(NightModifiers.FIRST_LATE - 1)
+	seen.clear()
+	for seed_value: int in 120:
+		for id: String in NightModifiers.offer(seed_value, "", Places.MILL):
+			seen[id] = true
+	assert_bool(seen.has(NightModifiers.ROOTED)).is_false()
 	assert_int(seen.size()).is_equal(NightModifiers.IDS.size() - 1)
 
 

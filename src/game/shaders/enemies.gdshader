@@ -36,15 +36,16 @@ varying float v_veil;
 // 1 at the front of the horde and in the light, less far behind it.
 varying float v_front;
 
-const int LAYERS[14] = int[14](0, 0, 0, 1, 1, 2, 0, 1, 1, 2, 1, 0, 2, 2);
+const int LAYERS[16] = int[16](0, 0, 0, 1, 1, 2, 0, 1, 1, 2, 1, 0, 2, 2, 1, 1);
 // What is left of a nightmare far behind the front, per layer.
 const float BEHIND[3] = float[3](0.4, 0.55, 1.0);
-const float SIZES[14] = float[14](
-	46.0, 64.0, 78.0, 128.0, 96.0, 250.0, 72.0, 66.0, 104.0, 250.0, 96.0, 58.0, 250.0, 330.0
+const float SIZES[16] = float[16](
+	46.0, 64.0, 78.0, 128.0, 96.0, 250.0, 72.0, 66.0, 104.0, 250.0, 96.0, 58.0, 250.0, 330.0,
+	62.0, 108.0
 );
 
 bool is_boss(int type) {
-	return type == 5 || type == 9 || type >= 12;
+	return type == 5 || type == 9 || type == 12 || type == 13;
 }
 
 float light_towards(vec2 world) {
@@ -150,6 +151,16 @@ void vertex() {
 		} else if (type == 13) {
 			// The Night: swells while it has no body, gasps when it has one.
 			local *= 1.0 + mix(0.07 * sin(beat * 9.0), 0.04 * sin(beat * 1.2), v_slow);
+		} else if (type == 14) {
+			// Wisp: drifts in loose loops like a moth around a candle.
+			local.y += 6.0 * sin(beat * 3.1);
+			local.x += 3.0 * sin(beat * 4.7);
+			local *= 1.0 + 0.08 * sin(beat * 9.0);
+		} else if (type == 15) {
+			// Howler: a loping gait, the head thrown up at every second stride.
+			float lope = sin(beat * 4.0);
+			local.x += 5.0 * max(lope, 0.0);
+			local.y *= 1.0 + 0.04 * cos(beat * 4.0);
 		} else {
 			// Gloom: hovers, opening and closing like a jellyfish.
 			local *= 1.0 + 0.1 * sin(beat * 2.1);
@@ -426,6 +437,41 @@ void fragment() {
 		eyes = max(eyes, throat * (0.7 + 0.3 * sin(at_turn * 6.0 - beat * 5.0)));
 		eye_color = mix(vec3(1.0, 0.6, 0.22), vec3(0.78, 0.8, 1.0), v_slow);
 		blink = 1.0;
+	} else if (type == 14) {
+		// Wisp: a pale drop with a bright heart, two fluttering wings and two long ribbons
+		// behind. The heart glows warm: it is hungry for the flare.
+		body = length(vec2((p.x - 0.22) * 1.25, p.y * 1.55)) - 0.28;
+		vec2 ribbon = vec2(p.x, abs(p.y - 0.13 * sin(p.x * 6.0 + beat * 5.0)));
+		body = smin(body, limb(ribbon, vec2(0.12, 0.07), vec2(-0.95, 0.3), 0.11), 0.08);
+		float flutter = 0.16 * sin(beat * 11.0 + flip * 1.57);
+		float wing = length((half_p - vec2(0.08 + flutter * 0.3, 0.36)) * vec2(1.8, 0.9)) - 0.26;
+		body = smin(body, wing, 0.06);
+		float heart = 0.8 + 0.2 * sin(beat * 6.0);
+		eyes = eye(p, vec2(0.24, 0.0), 0.24) * heart;
+		eyes = max(eyes, 0.45 * exp(-pow((length(half_p - vec2(0.08, 0.36)) - 0.16) / 0.03, 2.0)));
+		eye_color = vec3(0.95, 0.9, 0.7);
+		blink = 1.0;
+	} else if (type == 15) {
+		// Howler: a hunched wolf of the dark, a mane of spikes along its back and jaws held
+		// open, a cold fire in the throat.
+		body = length((p - vec2(-0.24, 0.0)) * vec2(0.82, 1.18)) - 0.4;
+		body = smin(body, length((p - vec2(0.3, 0.0)) * vec2(1.05, 1.45)) - 0.23, 0.1);
+		float gape = 0.07 + 0.05 * sin(beat * 2.0);
+		body = min(body, limb(half_p, vec2(0.36, gape), vec2(0.8, gape + 0.09), 0.075));
+		for (int spike = 0; spike < 5; spike++) {
+			float s = float(spike);
+			vec2 root = vec2(0.02 - 0.17 * s, 0.26 - 0.015 * s);
+			float sway = 0.04 * sin(beat * 2.0 + s);
+			body = min(body, limb(half_p, root, root + vec2(-0.22 + sway, 0.27 - 0.02 * s), 0.06));
+		}
+		float stride = 0.15 * sin(beat * 4.0 + flip * 1.57);
+		body = min(body, limb(half_p, vec2(0.02, 0.3), vec2(0.26 + stride, 0.7), 0.085));
+		body = min(body, limb(half_p, vec2(-0.5, 0.3), vec2(-0.72 - stride, 0.64), 0.095));
+		body = min(body, limb(p, vec2(-0.6, 0.0), vec2(-0.96, 0.12 * sin(beat * 3.0)), 0.07));
+		eyes = eye(half_p, vec2(0.36, 0.12), 0.07);
+		float throat = length(vec2((p.x - 0.62) * 1.0, p.y * 1.7));
+		eyes = max(eyes, (1.0 - smoothstep(0.0, 0.11, throat)) * (0.6 + 0.4 * sin(beat * 3.0)));
+		eye_color = vec3(0.68, 0.86, 1.0);
 	} else {
 		// Gloom: a hollow mouth in a crown of long arms that slowly turns.
 		float d = length(p);

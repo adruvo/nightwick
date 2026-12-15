@@ -271,6 +271,18 @@ MOD_TWO_FRONTS,Two Fronts,Dva fronty
 MOD_TWO_FRONTS_DESC,The horde splits and comes from two sides. It is a quarter smaller.,Horda sa rozdelí a ide z dvoch strán. Je o štvrtinu menšia.
 MOD_ROOTED,Rooted Posts,Zakorenené stĺpy
 MOD_ROOTED_DESC,No post can be moved after it is raised. They fire much faster.,Postavený stĺp sa nedá presunúť. Stĺpy však strieľajú oveľa rýchlejšie.
+MOD_STILL_AIR,Still Air,Bezvetrie
+MOD_STILL_AIR_DESC,"No draught tonight: embers lie where they fall and nothing gathers them by itself. Sweep them before they fade.","Dnes nefúka: uhlíky ležia, kde padli, a nič ich samo nezbiera. Pozametaj ich, kým nezhasnú."
+MOD_DRY_WELL,Dry Well,Vyschnutá studňa
+MOD_DRY_WELL_DESC,"Oil does not come back by itself. Every banished nightmare gives a little of it.","Olej sa sám nevracia. Trochu ho dá každá zahnaná mora."
+MOD_RESTLESS,Restless Dark,Nepokojná tma
+MOD_RESTLESS_DESC,"The horde changes its side twice as often. It is a little smaller.","Horda mení stranu dvakrát častejšie. Je o niečo menšia."
+MOD_ECLIPSE,Eclipse,Zatmenie
+MOD_ECLIPSE_DESC,"Every 18 seconds the moon covers the flame for 5 and takes a third of the light. Posts at the edge fall asleep.","Každých 18 sekúnd zakryje mesiac plameň na 5 a vezme tretinu svetla. Stĺpy na okraji zaspia."
+MOD_HUNGRY,Hungry Flame,Hladný plameň
+MOD_HUNGRY_DESC,"The flame eats itself, a bite every 10 seconds, down to the last one. Every ember that reaches it feeds it.","Plameň sa zožiera, každých 10 sekúnd jeden záhryz, až po posledný. Každý uhlík, ktorý k nemu doletí, ho nasýti."
+MOD_TIDES,Tide of Night,Príboj noci
+MOD_TIDES_DESC,"The horde comes in waves: 8 seconds of flood, 6 of ebb. The whole night is a little smaller.","Horda prichádza vo vlnách: 8 sekúnd príliv, 6 odliv. Celá noc je o niečo menšia."
 NIGHT_FALLEN,{n} fell into the gorge,Do rokliny spadlo: {n}
 NIGHT_MOTH_BARE,The shroud burns!,Rubáš horí!
 TUTORIAL_MARCH,"Hold {key}, point at a side and let go: all posts march there and fire faster","Podrž {key}, ukáž na stranu a pusti: všetky stĺpy sa tam presunú a strieľajú rýchlejšie"
@@ -450,6 +462,8 @@ NODE_DMG_4,White Heat,Biela páľava
 NODE_DMG_4_DESC,Posts hit 40 percent harder.,Stĺpy udierajú o 40 percent silnejšie.
 ENEMY_SHELL,Shieldback,Štítonoš
 ENEMY_WHISPER,Whisperer,Šepkár
+ENEMY_WISP,Wisp,Bludička
+ENEMY_HOWLER,Howler,Zavýjač
 ENEMY_WEAVER,The Weaver,Tkáčka
 ENEMY_NIGHT,The Night Itself,Sama Noc
 TOWER_TORCH,Torch Post,Fakľový stĺp
@@ -482,9 +496,13 @@ TUTORIAL_NIGHT_WAIT,It breathes in. Not yet: wait until the ring is closed,"Nady
 TUTORIAL_NIGHT_NOW,Now! Press {key}: the backdraft makes it choke on your light,Teraz! Stlač {key}: tlaková vlna ju zadusí tvojím svetlom
 TUTORIAL_NIGHT_NOW_TOUCH,Now! Tap the ring button: the backdraft makes it choke on your light,Teraz! Ťukni na tlačidlo s kruhmi: tlaková vlna ju zadusí tvojím svetlom
 TUTORIAL_WHISPER,"Whisperers gather in the dark. When six of them wait, they all run in. Flare at them first","V tme sa zbierajú šepkári. Keď ich čaká šesť, vbehnú všetci naraz. Zasvieť na nich skôr"
+TUTORIAL_WISP,"Wisps follow the flare: in its cone they rush in and drink your oil. Flare elsewhere, or let the posts take them first","Bludičky idú za žiarou: v jej kuželi sa rozbehnú a pijú olej. Svieť inam, alebo ich nechaj najprv stĺpom"
+TUTORIAL_HOWLER,"When a howler falls, everything near it runs mad for a moment. Bring it down far from the flame","Keď zavýjač padne, všetko pri ňom na chvíľu zbesnie. Zraz ho ďaleko od plameňa"
 NIGHT_WEAVER_FELL,The threads are torn!,Nite sa potrhali!
 NIGHT_NIGHT_CHOKED,It chokes on your light!,Dusí sa tvojím svetlom!
 NIGHT_RUSH,The whisperers run!,Šepkári vybehli!
+NIGHT_ECLIPSE,The moon covers the flame,Mesiac zakrýva plameň
+NIGHT_TIDE,The night floods in,Noc sa valí
 CLOSING_LIGHT,Behind you the whole road is awake. Nobody needs the lantern now.,Za tebou sa prebudila celá cesta. Lampáš už nikto nepotrebuje.
 CLOSING_PUT_OUT,Put the flame out,Zhasni plameň
 CLOSING_REST,"Rest now, little flame.","Odpočívaj, plamienok."
@@ -536,3 +554,80 @@ CANDLE_THIRD_OATH,"Every candle burns. All three oaths are yours at once.","Hori
 CANDLE_TO_SECOND,Until a second oath may burn beside the first: {n},Do druhej prísahy popri prvej zostáva: {n}
 CLOSING_BACK,"And the road leads back. What you beat has moved: in every place another boss waits for each of your oaths. Light the 24 candles.","A cesta vedie aj späť. Čo si porazil, sa presťahovalo: na každom mieste čaká na každú tvoju prísahu iný boss. Zapáľ 24 sviec."
 MAP_CANDLES,"The way back, waiting here: {boss}. Candles here {here} of 3, in all {n} of {all}.","Cesta späť, čaká tu: {boss}. Sviece tu {here} z 3, spolu {n} z {all}."
+ACH_FIRST_NIGHT,Until Morning,Do rána
+ACH_FIRST_NIGHT_DESC,Survive a whole night.,Prežiť celú noc.
+ACH_FIRST_DAWN,First Light,Prvé svetlo
+ACH_FIRST_DAWN_DESC,See the dawn over the Standing Stones.,Dočkať sa úsvitu nad Kamenným kruhom.
+ACH_MOTH,Dust and Wings,Prach a krídla
+ACH_MOTH_DESC,Bring down the Shroudmoth and see the dawn over the Mirror Fen.,Zraziť Rubášovú moru a dočkať sa úsvitu nad Zrkadlovou slatinou.
+ACH_BRIDGE,Both Ends Held,Oba konce udržané
+ACH_BRIDGE_DESC,See the dawn over the Broken Bridge.,Dočkať sa úsvitu nad Zlomeným mostom.
+ACH_MILL,Against the Sails,Proti krídlam
+ACH_MILL_DESC,See the dawn over the Turning Mill.,Dočkať sa úsvitu nad Otáčavým mlynom.
+ACH_STAG,A Lamp in the Ribs,Lampa v rebrách
+ACH_STAG_DESC,Bring down the Hollow Stag and see the dawn over the Thin Ice.,Zraziť Dutého jeleňa a dočkať sa úsvitu nad Tenkým ľadom.
+ACH_LIGHTHOUSE,Old Glass,Staré sklo
+ACH_LIGHTHOUSE_DESC,See the dawn over the Drowned Light.,Dočkať sa úsvitu nad Potopeným majákom.
+ACH_WEAVER,Torn Threads,Roztrhané nite
+ACH_WEAVER_DESC,Bring down the Weaver and see the dawn over the Charcoal Wood.,Zraziť Tkáčku a dočkať sa úsvitu nad Uhliarskym lesom.
+ACH_THE_NIGHT,The Last Hill,Posledný kopec
+ACH_THE_NIGHT_DESC,Make the Night Itself choke and reach the end of the road.,Zadusiť Samu Noc a dôjsť na koniec cesty.
+ACH_FIRST_CANDLE,A Candle on the Way Back,Sviečka na ceste späť
+ACH_FIRST_CANDLE_DESC,Light a candle on the way back.,Zapáliť sviečku na ceste späť.
+ACH_TWO_OATHS,Two Oaths at Once,Dve prísahy naraz
+ACH_TWO_OATHS_DESC,"Light eight candles, so that two oaths may burn together.","Zapáliť osem sviečok, aby mohli horieť dve prísahy naraz."
+ACH_ALL_CANDLES,Every Candle,Všetky sviečky
+ACH_ALL_CANDLES_DESC,Light all 24 candles of the way back.,Zapáliť všetkých 24 sviečok cesty späť.
+ACH_DEEP_NIGHT,No Morning,Bez rána
+ACH_DEEP_NIGHT_DESC,Play a deep night.,Zahrať hlbokú noc.
+ACH_DEEP_LAMP,A Deep Lamp,Hlboká lampa
+ACH_DEEP_LAMP_DESC,Hold a deep night for 2:30 and light the deep lamp of a place.,Vydržať hlbokú noc 2:30 a zapáliť hlbokú lampu miesta.
+ACH_ALL_LAMPS,Eight Deep Lamps,Osem hlbokých lámp
+ACH_ALL_LAMPS_DESC,Light the deep lamp of every place.,Zapáliť hlbokú lampu na každom mieste.
+ACH_LONG_DARK,The Long Dark,Dlhá tma
+ACH_LONG_DARK_DESC,Hold a deep night for five minutes.,Vydržať hlbokú noc päť minút.
+ACH_OATH_FLAME,Sworn to the Flame,Prísaha plameňu
+ACH_OATH_FLAME_DESC,Light all four nodes of the Oath of the Flame.,Zapáliť všetky štyri uzly Prísahy plameňa.
+ACH_OATH_MARCH,Sworn to the March,Prísaha pochodu
+ACH_OATH_MARCH_DESC,Light all four nodes of the Oath of the March.,Zapáliť všetky štyri uzly Prísahy pochodu.
+ACH_OATH_ASH,Sworn to the Ash,Prísaha popola
+ACH_OATH_ASH_DESC,Light all four nodes of the Oath of Ash.,Zapáliť všetky štyri uzly Prísahy popola.
+ACH_HALF_TREE,Half a Tree,Pol stromu
+ACH_HALF_TREE_DESC,Have half of the Ember Tree burning at once.,Mať naraz zapálenú polovicu Stromu uhlíkov.
+ACH_WHOLE_TREE,The Whole Tree,Celý strom
+ACH_WHOLE_TREE_DESC,Have every node of the Ember Tree burning at once.,Mať naraz zapálený každý uzol Stromu uhlíkov.
+ACH_FIRST_TWIST,A Night Unlike the Others,Iná noc
+ACH_FIRST_TWIST_DESC,Survive a night with a twist.,Prežiť noc so zvratom.
+ACH_ALL_TWISTS,Every Kind of Night,Každá noc iná
+ACH_ALL_TWISTS_DESC,Survive a night with each of the twelve twists.,Prežiť noc s každým z dvanástich zvratov.
+ACH_KILLS_10K,Ten Thousand,Desaťtisíc
+ACH_KILLS_10K_DESC,"Banish 10,000 nightmares.",Zahnať 10 000 nočných môr.
+ACH_KILLS_100K,A Hundred Thousand,Stotisíc
+ACH_KILLS_100K_DESC,"Banish 100,000 nightmares.",Zahnať 100 000 nočných môr.
+ACH_GREAT_HORDE,The Great Horde,Veľká horda
+ACH_GREAT_HORDE_DESC,"Survive a night with 2,000 nightmares on the field at once.",Prežiť noc s 2 000 nočnými morami naraz na poli.
+ACH_WHOLE_FLAME,Not a Scratch,Ani škrabanec
+ACH_WHOLE_FLAME_DESC,"From the sixth night of a place on, end a night with the flame as whole as it began.","Od šiestej noci miesta skončiť noc s plameňom celým, ako začal."
+ACH_ALL_KINDS,Know Your Dark,Poznaj svoju tmu
+ACH_ALL_KINDS_DESC,Meet all twelve kinds of nightmare.,Stretnúť všetkých dvanásť druhov nočných môr.
+ACH_HUNDRED_NIGHTS,A Hundred Mornings,Sto rán
+ACH_HUNDRED_NIGHTS_DESC,Survive a hundred nights.,Prežiť sto nocí.
+ACH_NO_HELP,No Help Needed,Bez pomoci
+ACH_NO_HELP_DESC,"From the Turning Mill on, win the last night of a place without losing it once.",Od Otáčavého mlyna vyhrať poslednú noc miesta bez jedinej prehry.
+MENU_RECORDS,Achievements and Boards,Úspechy a rebríčky
+RECORDS_TITLE,Records,Záznamy
+RECORDS_ACHIEVEMENTS,Achievements,Úspechy
+RECORDS_BOARDS,Deep nights,Hlboké noci
+RECORDS_COUNT,{n} of {all} unlocked,Odomknuté: {n} z {all}
+RECORDS_LOCKED,Not yet,Ešte nie
+RECORDS_UNLOCKED,Unlocked,Odomknuté
+RECORDS_LOCAL,On this device,Na tomto zariadení
+RECORDS_GLOBAL,Everyone,Všetci
+RECORDS_GLOBAL_WAITS,The board of all players opens with the Steam release. Until then your runs are kept here.,Rebríček všetkých hráčov sa otvorí s vydaním na Steame. Dovtedy sa tvoje noci ukladajú tu.
+RECORDS_GLOBAL_LOADING,Asking the board...,Pýtam sa rebríčka...
+RECORDS_GLOBAL_EMPTY,Nobody has held this deep night yet.,Túto hlbokú noc ešte nikto nevydržal.
+RECORDS_NO_RUNS,No deep night yet. It opens after the dawn of a place.,Zatiaľ žiadna hlboká noc. Otvorí sa po úsvite miesta.
+RECORDS_RUN,Night {night},Noc {night}
+RECORDS_CLOSE,Back,Späť
+TOAST_ACHIEVEMENT,Achievement: {name},Úspech: {name}
+RECORDS_LAMPS,{n} of {all} deep lamps burn,Horí {n} z {all} hlbokých lámp

@@ -101,6 +101,10 @@ func target(sim: NightSim) -> Vector3:
 			at = _nearest(sim, EnemyTypes.GLOOM, way * edge)
 		&"TUTORIAL_WHISPER":
 			at = _nearest(sim, EnemyTypes.WHISPER, way * edge)
+		&"TUTORIAL_WISP":
+			at = _nearest(sim, EnemyTypes.WISP, way * edge)
+		&"TUTORIAL_HOWLER":
+			at = _nearest(sim, EnemyTypes.HOWLER, way * edge)
 		&"TUTORIAL_NIGHT_NOW":
 			at = _on(Vector2.ZERO, 66.0)
 		&"TUTORIAL_PULSE":
@@ -265,6 +269,10 @@ func _lantern_hint(sim: NightSim, progress: Progress) -> Array[StringName]:
 		return [&"TUTORIAL_GLOOM", &"flare"]
 	if sim.kills_by_type[EnemyTypes.WHISPER] == 0 and _waiting(sim) >= WHISPERS_FROM:
 		return [&"TUTORIAL_WHISPER"]
+	if sim.alive[EnemyTypes.WISP] > 0 and sim.kills_by_type[EnemyTypes.WISP] == 0:
+		return [&"TUTORIAL_WISP", &"flare"]
+	if sim.alive[EnemyTypes.HOWLER] > 0 and sim.kills_by_type[EnemyTypes.HOWLER] == 0:
+		return [&"TUTORIAL_HOWLER"]
 	if progress.nights <= 1 and not has_flared and sim.lit_count() >= 3:
 		return [&"TUTORIAL_FLARE", &"flare"]
 	if sim.params.pulse_unlocked and not has_pulsed and sim.pulse_ready():

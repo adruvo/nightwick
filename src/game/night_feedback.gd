@@ -19,6 +19,8 @@ var _hud: NightHud
 var _shake: ScreenShake
 var _lit_posts: int = 0
 var _threads: int = 0
+var _moon_told: bool = false
+var _high_tide: bool = false
 var _collect_pop: float = 0.0
 var _collect_timer: float = 0.0
 
@@ -85,6 +87,18 @@ func react(sim: NightSim, progress: Progress, was_flaring: bool) -> void:
 			Events.toast_requested.emit(_view.tr("TOAST_NEW_ENEMY").format({"name": who}))
 
 
+## The moon that comes and the tide that swells: told once when they begin.
+func _react_to_twist(sim: NightSim) -> void:
+	if sim.twists.eclipse_warning and not _moon_told:
+		_hud.note(_view.tr("NIGHT_ECLIPSE"))
+	_moon_told = sim.twists.eclipse_warning
+	if sim.params.tides and sim.time > SpawnDirector.GRACE_SECONDS:
+		var high: bool = SpawnDirector.is_high_tide(sim.time)
+		if high and not _high_tide:
+			_hud.note(_view.tr("NIGHT_TIDE"))
+		_high_tide = high
+
+
 ## Marches, kindled stones, the gorge and the moth.
 func _react_to_place(sim: NightSim, progress: Progress) -> void:
 	if sim.towers.ev_marched:
@@ -98,6 +112,10 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 	if sim.ev_rush:
 		Audio.play_sfx(&"rush")
 		_hud.note(_view.tr("NIGHT_RUSH"))
+	_react_to_twist(sim)
+	if sim.ev_howls > 0:
+		Audio.play_sfx_limited(&"howl", 0.3)
+		_shake.add_trauma(0.15)
 	if sim.ev_fallen > 0:
 		_hud.note(_view.tr("NIGHT_FALLEN").format({"n": sim.ev_fallen}))
 	if sim.ev_rekindled:

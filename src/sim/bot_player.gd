@@ -63,6 +63,12 @@ const TWISTS: PackedStringArray = [
 	NightModifiers.LOW_WICK,
 	NightModifiers.TEMPEST,
 	NightModifiers.TWO_FRONTS,
+	NightModifiers.TIDES,
+	NightModifiers.RESTLESS,
+	NightModifiers.ECLIPSE,
+	NightModifiers.STILL_AIR,
+	NightModifiers.HUNGRY,
+	NightModifiers.DRY_WELL,
 	NightModifiers.ROOTED,
 ]
 ## An oath node is bought before common ones that cost up to this much less.
@@ -401,9 +407,14 @@ func choose_night(progress: Progress) -> String:
 		return ""
 	if progress.is_last_night() and progress.tries % 2 == 0:
 		return Progress.LAST_NIGHT
-	for id: String in TWISTS:
-		if offered.has(id):
-			return id
+	# Like a player who knows the build: a late twist that argues with the own oath is taken
+	# last. The first six are taken as before, the journey numbers were measured with them.
+	for against: bool in [false, true]:
+		for id: String in TWISTS:
+			var late: bool = NightModifiers.IDS.find(id) >= NightModifiers.FIRST_LATE
+			var argues: bool = late and NightModifiers.argues(id) == oath and not oath.is_empty()
+			if offered.has(id) and argues == against:
+				return id
 	return offered[0]
 
 
