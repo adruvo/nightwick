@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.9.1, milestone 7: the content of 1.0)
+## State (0.9.2, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -26,7 +26,7 @@ Playable from the main menu over eight places to the end of the story:
   with the night in the window between, so that nothing is hidden by the other, a cheaper ground for phones.
 - The demo holds the first two places. Save version 3, versions 1 and 2 are migrated. Version
   0.9.0: everything 1.0 needs is in, nothing was played by people yet. Version 0.9.1: the art
-  pass (see milestone 7).
+  pass, 0.9.2: bosses, grounds and phone text (see milestone 7).
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -38,8 +38,8 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 1. **Everything was proven by bots, not by people.** Build parity, the length of a place and
    the worth of a march are bot numbers. Nobody outside has played it.
 2. **Length.** Measured, not guessed (2026-12-15, bot night time, `docs/gdd.md`): the first road
-   is 111 to 142 minutes for the bot, 80 to 105 nights. The way back adds 50 to 71 minutes, the
-   eight deep lamps about 20. That is 3 to 3.9 hours of bot night time. A person plays slower,
+   is 113 to 132 minutes for the bot, 81 to 95 nights. The way back adds 51 to 73 minutes, the
+   eight deep lamps about 20. That is 3 to 3.8 hours of bot night time. A person plays slower,
    loses more nights and spends time in the tree and on the map: 6 to 9 hours is the honest
    estimate, plus the completionist part (all 30 achievements need the whole tree, 24 candles and
    all twists survived). It carries $7.99; $9.99 only if playtests show people need longer than
@@ -56,8 +56,10 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
    Howler were softened, the Eclipse made milder and the late twists held back until the
    Broken Bridge before the balance jobs passed again (the first versions made one oath 1.5 to
    1.9 times slower than another in the fen and on the last places); whether they ask a real
-   decision is a question for playtests. Seven candle nights of the way back meet a new twist and were not
-   measured again with the bot.
+   decision is a question for playtests. The way back with its seven new twists was measured
+   again in 0.9.2: 1.08 to 1.71 tries per candle, the most 6 (the stones in a tempest, flame alone).
+   The fen is now the closest place of the journey: the slowest oath 1.41 times the fastest, the
+   limit is 1.5.
 8. The tree of 90 nodes fills the whole screen late in the game. What burns is dim now and what
    can be paid glows, but it stays a large picture on a small phone.
 9. **The ash** is the easy build of the way back: nearly every candle burns at the first try.
@@ -86,7 +88,15 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
    at the edge of the light with the deepest dark right behind it; a hooded keeper beside the
    lantern; larger text on the records screen of phones. Frame time with 3000 nightmares 3.32
    to 3.45 ms (GPU 0.79 to 0.88 ms). The bright places (mill, ice, lighthouse, wood, hill) still
-   have their own grounds unchanged: only the dark around them is a little deeper.
+   have their own grounds unchanged: only the dark around them is a little deeper. In 0.9.2 the
+   four bosses got their own silhouettes with phases that show on the body (the moth spreads its
+   wings and bares a skull, the stag lowers its antlers before the charge and carries the lamp in
+   its ribs, the Weaver rears and falls curled on its back, the Night opens its maw and wears a
+   crown of horns when choked), lost thirds of a boss show as glowing cracks, skitters have a
+   body, the ground of every place keeps a faint moonlit pattern in the dark, the keeper has a
+   warm outline over the horde, the hint bar and night labels grow on phones, and the hill horde
+   was thinned (0.57 to 0.52) so the oaths stand 1.28 apart there instead of 1.45. Frame time with 3000
+   nightmares 3.42 ms (GPU 0.75 ms).
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create), Steam page and demo,
    `GameConfig.STORE_URL`, the unlock on mobile, 1.0.0 after the playtest fixes.
