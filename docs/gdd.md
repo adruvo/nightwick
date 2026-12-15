@@ -12,9 +12,10 @@ readability of Vampire Survivors. Own designs only: no levels, names or art of o
 | Places, each with its own look, rule and dawn | 8 | 8 |
 | Nodes in the tree (nodes that change behaviour) | 90 (37) | 90 (at least 35) |
 | Posts | 8 | 8 |
-| Nightmares | 10 | 12 |
+| Nightmares | 12 | 12 |
 | Bosses | 4 | 4 |
-| Twists for repeated nights | 6 | 12 |
+| Twists for repeated nights | 12 | 12 |
+| Achievements, kept on the device | 30 | 30 |
 | Endless mode | yes, one per place | yes |
 | A second road after the end | yes, 24 candles | yes |
 
@@ -211,16 +212,28 @@ device. A platform board gets the score only once the game has its own app id.
 
 ## Twists
 
-Before a night that was tried before, one of two (the last one played is not offered again):
+Before a night that was tried before, one of two (the last one played is not offered again).
+Each one changes what the hands do, and each argues with one oath more than with the others:
 
-| Twist | What changes | Embers |
-| --- | --- | --- |
-| Tempest | a strong wind walks in a circle all night, flares burn half the oil | +35 % |
-| Low Wick | small light, oil returns twice as fast | +30 % |
-| Skitter Night | four times the skitters, all nightmares a little brittle | +25 % |
-| Gloom Tide | light-eaters from the start, smaller horde, they burn twice as fast | +30 % |
-| Two Fronts | the horde splits to two sides, a quarter smaller | +45 % |
-| Rooted Posts | no post can be moved, they fire 60 percent faster | +35 % |
+| Twist | What changes | Embers | Argues with |
+| --- | --- | --- | --- |
+| Tempest | a strong wind walks in a circle all night, flares burn half the oil | +35 % | flame: the cone must chase the light |
+| Low Wick | small light, oil returns twice as fast | +30 % | flame: less room for the cone to feed |
+| Skitter Night | four times the skitters, all nightmares a little brittle | +25 % | ash: quick bodies outrun the embers |
+| Gloom Tide | light-eaters from the start, smaller horde, they burn twice as fast | +30 % | flame: the flare goes to the glooms, not to the horde |
+| Two Fronts | the horde splits to two sides, a quarter smaller | +45 % | march: one march cannot face both |
+| Rooted Posts | no post can be moved, they fire 60 percent faster | +35 % | march: never offered from the bridge on |
+| Still Air | embers neither drift nor gather themselves, only the pointer lifts them, unswept ones fade after 9 s | +40 % | ash: an ember burns only while it flies, and the pointer is also the aim of the flare |
+| Dry Well | oil does not come back by itself, every banished nightmare gives 0.9 | +40 % | flame: the flare has to be earned by kills (its oath gives oil for kills in the cone) |
+| Restless Dark | the front turns every 11 s instead of 22, the eyes open at most 5 s ahead, horde 10 percent smaller | +35 % | ash: embers lie where the horde was, the posts must already be elsewhere |
+| Eclipse | from second 12 on, every 18 s the moon covers the flame for 5 s and takes 32 percent of the light; a note comes 2.5 s ahead | +35 % | march: posts at the edge sleep, they must step in before the moon comes |
+| Hungry Flame | the flame loses a bite every 10 s, never the last one; every ember that reaches it gives 0.05 back | +35 % | march: the posts stand far out, but the embers must come home |
+| Tide of Night | the stream comes in waves, 8 s at 1.9 times and 6 s at a quarter, horde 10 percent smaller | +30 % | ash: a flood is a test of the backdraft and the burst, the ebb is the time to move |
+
+The six new ones are offered only from the Broken Bridge on: the stones and the fen teach the
+old six first. The bot takes the old ones first, a new one that argues with its own oath after
+the others and Rooted last. On the way back seven of the 24 candle nights now meet a new twist (see
+`WayBack.TWISTS`): every new twist argues there with the oath its candle is about at least once.
 
 ## Moving posts: a decision, not a chore
 
@@ -337,6 +350,8 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
 | Gleaner | 34 | 30 | 3 | 5 | depth 15 | swallows embers within 52, pays one and a half times of it when it dies |
 | Shieldback | 30 | 34 | 3 | 7 | depth 19 | its plate stops 88 percent of what comes from ahead: hit it from the side, with a blast, or stun it |
 | Whisperer | 9 | 52 | 2 | 4 | depth 21 | waits outside of the light until six are there, then all run in at once. A flare wakes them one by one |
+| Wisp | 6 | 32 | 2 | 3 | depth 10 | follows the flare: in its cone it runs 1.9 times as fast and drinks 0.6 oil a second. The flare goes elsewhere, or the posts take it first |
+| Howler | 26 | 44 | 3 | 6 | depth 17 | when it falls, everything within 110 shakes off its stun and runs 1.45 times as fast for 2.5 s. It must fall far from the flame: reach, the mortar, the glass |
 
 | Post | Damage | Every | Reach | Idea |
 | --- | --- | --- | --- | --- |
@@ -409,15 +424,15 @@ numbers of `journey_test.gd`):
 
 | Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Flame | 16.8 | 16.6 | 12.8 | 16.6 | 13.1 | 18.5 | 13.3 | 15.7 |
-| March | 16.1 | 11.8 | 12.3 | 14.9 | 19.2 | 23.0 | 12.2 | 11.2 |
-| Ash | 16.0 | 12.5 | 10.1 | 16.8 | 16.9 | 22.1 | 14.3 | 14.0 |
-| Slowest against fastest (limit 1.5) | 1.05 | 1.41 | 1.26 | 1.12 | 1.47 | 1.24 | 1.17 | 1.41 |
+| Flame | 16.8 | 16.6 | 11.0 | 16.2 | 15.5 | 24.3 | 12.9 | 11.7 |
+| March | 16.1 | 11.8 | 13.7 | 17.1 | 21.1 | 20.7 | 12.5 | 9.6 |
+| Ash | 16.0 | 12.3 | 10.1 | 21.2 | 16.9 | 23.3 | 12.9 | 12.7 |
+| Slowest against fastest (limit 1.5) | 1.05 | 1.41 | 1.35 | 1.31 | 1.36 | 1.18 | 1.04 | 1.32 |
 
-A journey is 84 to 96 nights and 116 to 129 minutes of night time, without the time spent in
+A journey is 85 to 96 nights and 117 to 129 minutes of night time, without the time spent in
 the tree and on the map. The first dawn comes on night 12 to 16. Night 1 is lost after about 30
 seconds with 28 to 36 embers (the first node costs 8), the first survived night is night 2 after
-about 77 seconds of play, the largest horde on screen is about 1550 to 2500 nightmares. 72 to 79
+about 77 seconds of play, the largest horde on screen is about 1600 to 2000 nightmares. 73 to 80
 of the 90 nodes are lit at the end. The march climbs the last hill fastest, it lives from posts
 that move and there all of them have to. The walk was 9 units a second at first: that left the
 other oaths 1.5 times slower, at 7.5 it is 1.19. The flame is slowest in the fen (1.41) since its
@@ -450,7 +465,7 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   kinds shrink by up to 30 percent and fade behind the front, so the first rows and the single
   dangers (Hulk, Gloom, Snuffer, Gleaner, Shade) stand out with a lit edge, bosses on top. Who came
   first is drawn over who came later. The rules see none of this. Deaths and hits also shine less in a great horde, or the middle of the
-  fight would be one white blot. Shots, beams, blasts, embers and the flame
+  fight would be one white blot. The Wisp is a pale drop with fluttering wings and a warm heart, the Howler a hunched wolf with a mane of spikes and a cold fire in its open jaws. Shots, beams, blasts, embers and the flame
   are drawn in code and additive glow.
 - **No-flash mode** (settings): the finished picture is compared with the last one and no part
   of it may change its brightness by more than 20 percent per second, flare, dawn, hits, beams
@@ -484,5 +499,33 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
 - **Full game**: all places and the whole tree. On mobile the same split is one unlock.
 - No store calls are made from the slice. `GameConfig.STORE_URL` is empty until the Steam
   page exists; the wishlist button then opens it. No paid random rewards, no consumables.
-- Platform hooks used: achievements `FIRST_NIGHT`, `FIRST_DAWN`, stats `kills`, `nights`.
-  The boards `deep_<place>` wait for the own app id, see `docs/release.md`.
+- Platform hooks used: 30 achievements (`Achievements.IDS`, see below), stats `kills`, `nights`,
+  `nights_won`, `twists_won`, and the boards `deep_<place>`. While the app id is 480 nothing of it
+  is written to Steam, see `docs/release.md`.
+
+## Achievements
+
+Thirty, defined in `src/sim/achievements.gd` and kept on the device by `AchievementBook`, so they
+work offline, in the demo and on phones. Most are read from the save, so an old save earns what it
+already did the next time the main menu opens. The platform gets the same unlocks once the game has
+its own app id. The main menu shows them under "Achievements and Boards", unlocked first.
+
+| Group | Achievements |
+| --- | --- |
+| The road | survive a night, the dawn of each of the eight places (four of them name the boss) |
+| The way back | the first candle, eight candles (two oaths), all 24 |
+| Deep nights | play one, light a deep lamp (2:30), all eight lamps, five minutes |
+| The tree | all four nodes of each oath, half the tree at once, the whole tree at once |
+| Twists | survive a twist, survive each of the twelve |
+| The horde | 10,000 and 100,000 banished, 2,000 on the field in a survived night, a night from depth 5 with the flame whole at the end, meet all twelve kinds, a hundred survived nights, a last night from the mill on won at the first try |
+
+The whole tree needs three oaths at once, so it comes only after all 24 candles: it is the
+completionist's last light.
+
+## Boards of the deep nights
+
+The same screen has a tab with the eight places: the best deep night of each, the three longest
+runs on this device and, where the platform keeps a board of all players and the game may use it
+(`DeepBoard.has_global`), the top three of everyone. Until then the tab says that the board of all
+players opens with the Steam release, and shows the device runs: the local list is the fallback,
+not an empty screen.

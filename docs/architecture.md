@@ -55,12 +55,21 @@ tests run thousands of ticks in milliseconds.
   `ev_*` fields say what happened in that tick; the view reads them and never decides.
 - `Progress` keeps depth, tries, dawn and post layout per place, `travel` changes the place,
   `unlight` refunds a node. `NightModifiers` are the twists: `Progress.choices` offers two,
-  `build_params` puts the chosen one into `NightParams`.
+  `build_params` puts the chosen one into `NightParams`. Most twists only set fields of
+  `NightParams` that the helpers read (`still_air` in `NightEmbers`, `front_seconds` and `tides`
+  in `SpawnDirector`, `kill_oil` in `NightSim._reap`); the moon of the eclipse and the hunger of
+  the flame need a clock and live in `NightTwists`, which also makes a deep night deeper.
 - A **deep night** is a night with `NightParams.endless`: it has no morning and gets one depth
   deeper every 22 s. `Progress.place_deep` keeps the longest one per place and `DeepBoard` (in
   `src/platform/`, held by `Platform.deep`) the list of all of them. The list lives in a
   `NullBackend` on the device; the platform gets the score only when
   `GameConfig.may_write_to_platform()` allows it.
+- `Achievements` says which of the 30 achievements a `Progress` (and a small `Tally` of nights
+  and twists won that the save does not keep) has earned. `AchievementBook` (in `src/platform/`,
+  held by `Platform.achievements`) keeps the unlocks and the tally in the local `NullBackend` and
+  passes them to the platform only when `GameConfig.may_write_to_platform()` allows it.
+  `DeepBoard.fetch_global` asks the board of all players the same way and answers at once with
+  `available = false` where there is none. `RecordsScreen` (main menu) shows both.
 - `BotPlayer` plays a night through the same `NightInput` a person gives, with posts moved one
   by one (`MOVING`), together (`MARCHING`) or never (`STATIC`). `JourneyRun` plays a whole
   journey with one oath, `StyleDuel` the same nights with all three kinds of hands. It

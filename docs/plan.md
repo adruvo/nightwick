@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (milestone 5: the whole road, and the way back)
+## State (0.9.0, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -9,20 +9,26 @@ Playable from the main menu over eight places to the end of the story:
   ground, terrain that bends the light and the horde, a rule, a last night and a dawn. Each one gives a reason to move the posts.
 - Four bosses. The Shroudmoth must be uncovered by the flare, the Hollow Stag filled with it at
   the right moment, the Weaver falls when the posts walk, the Night Itself chokes on a backdraft.
-- Eight posts, ten nightmares.
+- Eight posts, twelve nightmares (the Wisp follows the flare, the Howler maddens the horde
+  where it falls).
 - A closing scene, and after it two reasons to go on: the way back (24 candles, the bosses have
   moved, two and later three oaths burn at once) and eight deep lamps.
 - An Ember Tree with 90 nodes. Three oaths make three builds, 37 nodes change behaviour,
   every node can be put out for a full refund. The tree says what is within reach, what a node
   changes in numbers and which big one is next.
-- Six twists, and after the dawn of a place its deep night: endless, with a local best list.
+- Twelve twists, each argues with one oath, and after the dawn of a place its deep night:
+  endless, with a list of the longest runs.
+- Thirty achievements and the boards of the deep nights on one screen of the main menu. Both are
+  kept on the device; the board of all players is shown where the platform has one.
 - The march: all posts move with one order, with a preview. Posts that stand together warm
   each other.
 - 1x and 2x speed, a no-flash mode for the whole picture, a solid frame of the interface
   with the night in the window between, so that nothing is hidden by the other, a cheaper ground for phones.
-- The demo holds the first two places. Save version 3, versions 1 and 2 are migrated.
+- The demo holds the first two places. Save version 3, versions 1 and 2 are migrated. Version
+  0.9.0: everything 1.0 needs is in, nothing was played by people yet.
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
-- The Steam app id is still Valve's test app 480, so nothing is written to Steam.
+- The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
+  achievements or scores.
 
 Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 
@@ -30,12 +36,13 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 
 1. **Everything was proven by bots, not by people.** Build parity, the length of a place and
    the worth of a march are bot numbers. Nobody outside has played it.
-2. **Length.** The whole road is about 2 hours of night time for the bot, so 4 to 6 hours for a
-   person with the tree in between. The way back adds 50 to 71 minutes of bot night
-   time with 24 candles, so 2 to 3 more hours for a person, and the deep lamps stay. That makes
-   roughly 6 to 9 hours. Honest view: that carries the low end of the price ($7.99), not $9.99,
-   and only if playtests confirm the bot numbers; if people finish both roads in under 5 hours,
-   $5.99 is the fair price.
+2. **Length.** Measured, not guessed (2026-12-15, bot night time, `docs/gdd.md`): the first road
+   is 117 to 129 minutes for the bot, 85 to 96 nights. The way back adds 50 to 71 minutes, the
+   eight deep lamps about 20. That is 3 to 3.7 hours of bot night time. A person plays slower,
+   loses more nights and spends time in the tree and on the map: 6 to 9 hours is the honest
+   estimate, plus the completionist part (all 30 achievements need the whole tree, 24 candles and
+   all twists survived). It carries $7.99; $9.99 only if playtests show people need longer than
+   the bot. If people finish both roads in under 5 hours, $5.99 is the fair price.
 3. **Phones.** The 13 to 24 frames per second on the emulator were a busy computer, not a
    regression: three builds gave the same numbers side by side, 59 to 60 with 2000 nightmares
    on a quieter one (`docs/mobile.md`). Phones also get packs now. No real phone was measured.
@@ -44,8 +51,12 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
    more than 60. Only people can say whether the help is felt as help.
 6. **The stones and the fen.** Moving the posts pays least there (2.5 and 3.7 to 1 over the
    oaths, the flame alone 2.4 to 1 in the stones, the rule is 2).
-7. **Ten nightmares, not twelve.** The last two were left out: no idea for them asked the
-   player for a decision that the ten do not ask already.
+7. **The last two nightmares and the six late twists** are bot-proven only. The Wisp and the
+   Howler were softened, the Eclipse made milder and the late twists held back until the
+   Broken Bridge before the balance jobs passed again (the first versions made one oath 1.5 to
+   1.9 times slower than another in the fen and on the last places); whether they ask a real
+   decision is a question for playtests. Seven candle nights of the way back meet a new twist and were not
+   measured again with the bot.
 8. The tree of 90 nodes fills the whole screen late in the game. What burns is dim now and what
    can be paid glows, but it stays a large picture on a small phone.
 9. **The ash** is the easy build of the way back: nearly every candle burns at the first try.
@@ -57,9 +68,16 @@ bosses, 12 twists, endless mode; 8 to 10 hours plus completionists; $7.99 to $9.
 free with one unlock on mobile. Not planned: idle or offline income, and stretching the length
 by raising costs.
 
-1. **Milestone 6**: playtests with three to five people before anything new is built, frame
-   times on a real phone, then music (waits for the owner) and a sound pass by ear.
-2. **Milestone 7**: the missing twists (6 of 12), achievements, a global board for the deep
-   nights, art pass.
-3. **Release**: Steam page and demo (needs the owner's account, see `docs/release.md`),
-   `GameConfig.STORE_URL`, the unlock on mobile.
+Content check for 0.9.0 (`test_the_content_of_one_point_zero_is_there` in
+`test/unit/game_data_test.gd`): 8 places, 90 nodes of which 37 change behaviour (the test asks
+for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every place, 24 candles,
+30 achievements. Every content target is met; the length target is not proven (see above).
+
+1. **Milestone 6** (open): playtests with three to five people, frame times on a real phone, then
+   music (waits for the owner) and a sound pass by ear. Nothing more should be built before them.
+2. **Milestone 7** (done in 0.9.0): the six missing twists, the twelve nightmares, 30
+   achievements kept on the device, the records screen with the boards of the deep nights and
+   the fallback to the device, an art pass on the posts.
+3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
+   written, see `docs/release.md` for the names to create), Steam page and demo,
+   `GameConfig.STORE_URL`, the unlock on mobile, 1.0.0 after the playtest fixes.

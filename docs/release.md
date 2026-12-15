@@ -86,10 +86,17 @@ If the extension is missing, Steam is not running, or the game is started with
 
 ### Achievements and stats
 
-- Define them in Steamworks > Stats & Achievements with the same API names as the constants
-  in `GameConfig`, then publish the Steamworks changes (they are not live before that).
-- Code: `Platform.backend.unlock_achievement(id)`, `set_stat_int`, `add_stat_int`,
-  `set_stat_float`, then `store_stats()` at checkpoints (end of run), not every frame.
+- Define the 30 achievements of `Achievements.IDS` (api names `ACH_FIRST_NIGHT` to
+  `ACH_NO_HELP`; English and Slovak names and descriptions are the `ACH_*` keys in
+  `locale/strings.csv`) and the stats `stat_kills`, `stat_nights` (`GameConfig`),
+  `stat_nights_won`, `stat_twists_won` (`AchievementBook`) in Steamworks > Stats & Achievements,
+  then publish the Steamworks changes (they are not live before that). Icons: 64x64, drawn
+  from the seals of `RecordsScreen`.
+- Code: `AchievementBook.record` after every night unlocks on the device first and passes the
+  same unlocks to `Platform.backend.unlock_achievement` with `store_stats()` once per night, and
+  only when `GameConfig.may_write_to_platform()` is true. An unlock that happened offline or
+  under app id 480 reaches Steam with the next night after the switch, because the book sends
+  everything earned, not only what is new.
 
 ### Leaderboards (deep nights)
 
@@ -100,7 +107,12 @@ If the extension is missing, Steam is not running, or the game is started with
 - `DeepBoard` keeps every run on the device and shows that list. It sends the score to the
   platform only when `GameConfig.may_write_to_platform()` is true, so nothing is sent while the
   app id is 480. A test checks it against `FakeSteam`.
-- The game does not show the global board yet.
+- The records screen of the main menu shows the global board (top three per place) through
+  `DeepBoard.fetch_global` as soon as `DeepBoard.has_global()` is true: a platform backend that
+  is not the local one and may be written to. Until then it shows the runs of the device and a
+  line that the board of all players opens with the Steam release. Note: `SteamBackend.fetch_top`
+  needs the board handle from `findLeaderboard`; check it with `tools\steam_check.cmd` on the own
+  app id before the release.
 
 ### Leaderboards (daily seed runs)
 
