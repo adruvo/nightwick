@@ -3,7 +3,10 @@ extends RefCounted
 ## Short effects of a night: sparks, puffs and blasts in one MultiMesh, bolts, and the marks of
 ## a backdraft, a surge and a turn of the front with their age. The view draws the marks.
 
-enum { PUFF, SPARK, BLAST, BITE, GLINT }
+enum { PUFF, SPARK, BLAST, BITE, GLINT, SHARD, SHOCK, FLASH }
+
+## Bodies from this radius on die with a shock ring.
+const HEAVY_BODY: float = 17.0
 
 const COUNT: int = 1024
 const SURGE_SECONDS: float = 3.5
@@ -62,11 +65,18 @@ func consume(night: NightSim, posts: PackedVector2Array) -> void:
 		var type: int = int(kills[index + 2])
 		var body: float = EnemyTypes.RADIUS[type]
 		# Many at once would add up to one white blot: then only every third one puffs.
-		if not heavy or index % 9 == 0:
+		var shown: bool = not heavy or index % 9 == 0
+		if shown:
+			spawn(FLASH, at, body * 3.4)
 			spawn(PUFF, at, body * 4.5)
 		if not heavy or type >= EnemyTypes.HULK:
-			for spark: int in 2 + type:
+			# The body bursts into hot slivers, more of them the larger it was.
+			for shard: int in 3 + int(body / 7.0):
+				spawn(SHARD, at, 10.0 + body * 0.55)
+			for spark: int in 2:
 				spawn(SPARK, at, 9.0 + body * 0.3)
+		if shown and body >= HEAVY_BODY:
+			spawn(SHOCK, at, body * (7.0 if EnemyTypes.IS_BOSS[type] == 1 else 4.2))
 	var towers: NightTowers = night.towers
 	for tower: int in towers.ev_shots:
 		var from: Vector2 = towers.position(tower)
@@ -127,6 +137,13 @@ func _show_tricks(night: NightSim, posts: PackedVector2Array) -> void:
 		for step: int in range(1, 6):
 			spawn(BLAST, way * night.light * 0.32 * float(step), 60.0 + 26.0 * float(step))
 	if night.boss != null and (night.boss.ev_bare or night.boss.ev_dead):
+		# A boss that changes its phase or falls shakes the whole field: two rings, a burst.
+		var at: Vector2 = night.boss.position()
+		spawn(FLASH, at, 260.0)
+		spawn(SHOCK, at, 380.0)
+		spawn(SHOCK, at, 620.0)
 		for spark: int in 24:
-			spawn(SPARK, night.boss.position(), 26.0)
-		spawn(PUFF, night.boss.position(), 300.0)
+			spawn(SPARK, at, 26.0)
+		for shard: int in 18:
+			spawn(SHARD, at, 40.0)
+		spawn(PUFF, at, 300.0)

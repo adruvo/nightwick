@@ -52,7 +52,10 @@ func react(sim: NightSim, progress: Progress, was_flaring: bool) -> void:
 		for index: int in range(2, sim.ev_kills.size(), 3):
 			var type: int = int(sim.ev_kills[index])
 			Audio.play_sfx_limited(NightSounds.KILLS[type], 0.05, 0.18)
-			if type == EnemyTypes.HULK or EnemyTypes.IS_BOSS[type] == 1:
+			if EnemyTypes.IS_BOSS[type] == 1:
+				_shake.add_trauma(0.8)
+				HitStop.trigger(_view.get_tree(), 0.12)
+			elif type == EnemyTypes.HULK:
 				_shake.add_trauma(0.3)
 				HitStop.trigger(_view.get_tree(), 0.04)
 	if not sim.towers.ev_shots.is_empty():
@@ -133,7 +136,8 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		_threads = weaver.holding
 	if sim.boss.ev_bare:
 		Audio.play_sfx(&"choke" if sim.boss is VastBoss else &"kill_gloom")
-		_shake.add_trauma(0.3)
+		_shake.add_trauma(0.6)
+		HitStop.trigger(_view.get_tree(), 0.08)
 		_hud.note(_view.tr(_bare_key(sim.boss)), true)
 
 
