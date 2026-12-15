@@ -195,6 +195,12 @@ ground) the default bench gave frame avg 3.42 to 3.43 ms, p95 7.3 ms, a frame wi
 8.4 to 8.5 ms, sim step 3.7 ms and GPU 0.74 to 0.76 ms; 0.9.1 gave 3.32 to 3.45 ms and GPU
 0.79 to 0.88 ms on the same machine.
 
+For 0.9.3 (the light of a boss under the horde, avenues and an outer ring of slabs in the stones,
+runnels in the fen, a river under the bridge) the default bench, which plays in the stones, gave
+frame avg 3.22 to 3.26 ms, a frame with a step p95 8.1 to 8.3 ms and GPU 0.78 ms; the same build
+without the change gave 3.49 to 3.50 ms and GPU 0.74 ms two hours before (other work on the
+machine changes these by a few percent).
+
 The day before, with the processor 100 percent busy, the same bench gave p95 12.4 to 17.3 ms:
 that was the load, not the game. The HUD frame makes the window smaller, not the work.
 

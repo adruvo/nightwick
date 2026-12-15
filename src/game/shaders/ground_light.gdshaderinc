@@ -203,6 +203,8 @@ void fragment() {
 	float bright = dot(albedo, vec3(0.3, 0.5, 0.2));
 	float relief = smoothstep(0.14, 0.52, bright) - 0.6 * smoothstep(0.12, 0.0, bright);
 	dark += mix(mist_color, albedo, 0.55) * relief * 0.3 * darkness * firm;
+	// What lies far below a gorge (the river under the bridge) shows faintly through the mist.
+	dark += albedo * depth * (0.9 + 0.8 * wisps) * (1.0 - 0.5 * mist);
 	// Right behind the edge the night is deepest, a thin shadow that sets the light off.
 	dark *= 1.0 - 0.45 * exp(-pow((dist - edge - 10.0) / 11.0, 2.0)) * firm;
 	dark += mist_color * 0.25 * exp(-pow((dist - edge - 26.0) / 30.0, 2.0)) * wisps;

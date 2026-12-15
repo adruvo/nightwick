@@ -503,6 +503,12 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
 - At night every place keeps its own drawing in the dark: moonlight picks out the brighter parts
   of its ground (paving, furrows, cracks in the ice, rock layers, stumps, the road), so the eight
   places differ beyond the light as well, and the ground between stays deep for the horde.
+  The three first places, where the dark was mostly mist, got a drawing of their own in 0.9.3:
+  six paved avenues and an outer ring of great slabs run out from the Standing Stones into the
+  turf, the Mirror Fen has wet runnels that catch the moon between dark tussocks, and far below
+  the Broken Bridge a river winds over pale scree through the mist of the gorge.
+- A boss stands dark against its own light: the glow around it is drawn under the nightmares,
+  and its rings and the ring of a hint that points at it lie outside its body.
 - The keeper beside the lantern has a warm outline, so nightmares that reach the lantern do not
   swallow its dark cloak.
 - All sounds are synthesized in code (`src/core/night_sounds.gd`). Three loops run all the

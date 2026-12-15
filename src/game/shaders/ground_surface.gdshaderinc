@@ -78,8 +78,22 @@ vec4 stones_ground(vec2 world) {
 	grown = max(grown * smoothstep(0.25, 0.05, stone.x - stone.y * 0.25 + 0.1), grown * grown);
 	// A worn ring of bright flags where the old procession walked.
 	float walk = exp(-pow((dist - 170.0) / 15.0, 2.0));
+	// Further out the procession went on: six paved avenues run from the ring into the dark,
+	// and a second, older ring of great slabs closes them, so the place keeps its drawing
+	// where the turf has taken the rest.
+	float spoke = 1.0471976;
+	float turn = atan(world.y, world.x) + 0.26;
+	float off_way = dist * abs(sin(turn - spoke * floor(turn / spoke + 0.5)));
+	float avenue = (1.0 - smoothstep(22.0, 34.0, off_way)) * smoothstep(190.0, 240.0, dist);
+	float outer = exp(-pow((dist - 470.0) / 26.0, 2.0));
+	vec2 slab = cobbles(world / 58.0 + 9.0);
+	float great = max(avenue, outer);
+	vec3 flags = mix(vec3(0.5, 0.45, 0.42), vec3(0.7, 0.62, 0.54), slab.y) * (0.8 + 0.3 * grain);
+	flags *= mix(0.22, 1.0, smoothstep(0.0, 0.08, slab.x));
+	rock = mix(rock, flags, great);
 	rock *= 1.0 + 0.3 * walk;
-	return vec4(mix(rock, turf, grown * (1.0 - 0.75 * walk)), 1.0);
+	float bare = max(walk, great * 0.85);
+	return vec4(mix(rock, turf, grown * (1.0 - 0.85 * bare)), 1.0);
 }
 
 vec4 fen_ground(vec2 world) {
@@ -89,6 +103,16 @@ vec4 fen_ground(vec2 world) {
 	vec3 mud = mix(vec3(0.2, 0.17, 0.13), vec3(0.4, 0.33, 0.23), grain);
 	vec3 moss = mix(vec3(0.13, 0.22, 0.13), vec3(0.4, 0.5, 0.22), tuft * 0.65 + grain * 0.35);
 	vec3 color = mix(mud, moss, smoothstep(0.36, 0.56, wide));
+	// Wet runnels wind through the moss and catch the moon, and dark tussocks stand between
+	// them: the fen reads as a fen also where no light falls.
+	vec2 bend = world / 150.0 + vec2(value_noise(world / 90.0), value_noise(world / 90.0 + 5.0)) * 1.4;
+	float runnel = 1.0 - smoothstep(0.008, 0.026, abs(value_fbm(bend) - 0.5));
+	runnel *= smoothstep(160.0, 280.0, length(world));
+	vec3 wet = mix(vec3(0.24, 0.27, 0.3), vec3(0.36, 0.38, 0.4), grain);
+	vec2 tussock = cobbles(world / 26.0 + 4.0);
+	float hump = smoothstep(0.05, 0.3, tussock.x) * step(0.55, tussock.y) * (1.0 - runnel);
+	color = mix(color, vec3(0.1, 0.13, 0.08), hump * 0.55);
+	color = mix(color, wet, runnel * 0.8);
 	float water = 0.0;
 	float shore = 0.0;
 	for (int i = 0; i < 3; i++) {
@@ -139,7 +163,17 @@ vec4 bridge_ground(vec2 world) {
 	float courses = smoothstep(0.42, 0.5, abs(fract(below / 14.0) - 0.5));
 	vec3 wall = vec3(0.2, 0.2, 0.24) * (0.6 + 0.5 * grain) * (1.0 - 0.5 * courses);
 	wall *= exp(-max(below, 0.0) / 46.0);
-	vec3 color = mix(wall * side, slab, solid);
+	// Far below in the gorge a river winds over pale stones. It is only seen in the dark, through
+	// the mist (ground_light.gdshaderinc lifts it there), never as ground that takes a post.
+	float course = world.y - 330.0 * sin(world.x / 610.0 + 0.7) - 90.0 * sin(world.x / 230.0);
+	float bed = 1.0 - smoothstep(48.0, 64.0, abs(course));
+	float bank = exp(-pow((abs(course) - 72.0) / 20.0, 2.0));
+	float glint = smoothstep(0.62, 0.8, value_noise(vec2(world.x / 40.0 - course / 9.0, course / 6.0)));
+	vec2 scree = cobbles(world / 21.0 + 2.0);
+	vec3 below_color = vec3(0.12, 0.16, 0.26) * bed * (0.7 + 0.9 * glint);
+	below_color += vec3(0.17, 0.17, 0.2) * bank * smoothstep(0.0, 0.12, scree.x) * (0.6 + 0.6 * scree.y);
+	below_color *= 1.0 - side;
+	vec3 color = mix(wall * side + below_color, slab, solid);
 	return vec4(color, max(solid, side * 0.95));
 }
 
