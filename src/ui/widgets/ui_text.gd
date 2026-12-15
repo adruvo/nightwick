@@ -25,3 +25,8 @@ static func plain(
 	var label: Label = key(parent, variation, text, middle)
 	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	return label
+
+
+## A number that fits under a small thing: 26000 is 26k.
+static func short(number: int) -> String:
+	return str(number) if number < 10000 else "%dk" % (number / 1000)

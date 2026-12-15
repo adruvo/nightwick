@@ -129,7 +129,7 @@ a floor, not a proof: it shows that a test exists, not that the test is good.
 tools\autoplay.cmd                 1920x1080, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800        Steam Deck size
 tools\autoplay.cmd places [WxH]    every place: night, march, twist, last night, dawn, map
-tools\autoplay.cmd late [WxH]      the same from the lighthouse to the end of the road
+tools\autoplay.cmd late [WxH]      the same from the lighthouse to the end and one candle night
 tools\autoplay.cmd first [WxH]     a new player on an empty save, to the second place
 tools\autoplay.cmd crowd [WxH]     the same thick moment of every last night, to compare looks
 tools\autoplay.cmd flash           flashes measured with the no-flash mode off and on
@@ -178,19 +178,22 @@ words after the number choose the place and the ground: `tools\bench.cmd 3000 fe
 `easy` it is the scene of the first measurements (five posts, no strong nodes, the first five
 kinds), with `packs` the horde is thinned like on a phone.
 
-Measured 2026-12-14 at 1920x1080 with 3000 nightmares (the largest horde of a bot journey is
-about 2000 to 2600), all ten kinds, eight posts and the strongest nodes, on a Ryzen 5800X and an
-RTX 3070 Ti while other work kept the processor 100 percent busy:
+Measured 2026-12-15 at 1920x1080 with 3000 nightmares (the largest horde of a bot journey is
+about 1550 to 2500), all ten kinds, eight posts and the strongest nodes, on a Ryzen 5800X and an
+RTX 3070 Ti while other work kept the processor 35 to 63 percent busy:
 
 | Place | Frame avg | Frame with a step, p95 | Worst | Sim step | GPU |
 | --- | --- | --- | --- | --- | --- |
-| Stones | 6.1 ms | 14.1 ms | 19.2 ms | 6.4 ms | 1.2 ms |
-| Drowned Light | 8.5 ms | 17.3 ms | 23.7 ms | 5.9 ms | 1.6 ms |
-| Charcoal Wood | 4.8 ms | 12.4 ms | 16.0 ms | 5.0 ms | 1.1 ms |
-| Last Hill | 6.3 ms | 14.4 ms | 17.4 ms | 5.3 ms | 1.1 ms |
-| Last Hill, lite | 6.1 ms | 13.5 ms | 17.4 ms | 5.2 ms | 0.6 ms |
+| Stones | 3.1 ms | 9.3 ms | 12.7 ms | 4.2 ms | 0.6 ms |
+| Drowned Light | 3.8 ms | 10.4 ms | 12.0 ms | 3.9 ms | 0.8 ms |
+| Charcoal Wood | 2.6 ms | 8.1 ms | 9.7 ms | 3.3 ms | 0.7 ms |
+| Last Hill | 3.6 ms | 9.0 ms | 11.9 ms | 3.7 ms | 0.5 ms |
+| Last Hill, lite | 3.6 ms | 9.1 ms | 11.5 ms | 3.7 ms | 0.3 ms |
 
-The picture takes 9 to 10 draw calls. On a free processor the old places took 2.4 to 3.8 ms per
+The day before, with the processor 100 percent busy, the same bench gave p95 12.4 to 17.3 ms:
+that was the load, not the game. The HUD frame makes the window smaller, not the work.
+
+The picture takes 8 to 10 draw calls. On a free processor the old places took 2.4 to 3.8 ms per
 frame with six posts (the same day). About 1 ms of a step is the bot that plays the bench, and
 about 1.2 ms the grid for embers that burn.
 

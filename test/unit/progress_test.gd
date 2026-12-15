@@ -238,13 +238,13 @@ func test_a_respec_gives_every_ember_back() -> void:
 	progress.embers = 100000
 	for id: String in ["pulse", "oil_1", "oath_flame", "flame_oil"]:
 		assert_bool(progress.buy(id, true)).override_failure_message(id).is_true()
-	assert_str(progress.oath()).is_equal("flame")
+	assert_array(progress.oaths()).contains_exactly(["flame"])
 	assert_array(Array(progress.lit_above("oath_flame"))).is_equal(["oath_flame", "flame_oil"])
 	var spent: int = SkillTree.cost("oath_flame") + SkillTree.cost("flame_oil")
 	var before: int = progress.embers
 	assert_int(progress.unlight("oath_flame")).is_equal(spent)
 	assert_int(progress.embers).is_equal(before + spent)
-	assert_str(progress.oath()).is_empty()
+	assert_array(progress.oaths()).is_empty()
 	assert_int(progress.unlight(SkillTree.ROOT)).is_equal(0)
 	progress.unlight_all()
 	assert_int(progress.embers).is_equal(100000)

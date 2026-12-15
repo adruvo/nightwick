@@ -35,6 +35,7 @@ func play() -> void:
 	for place: int in range(_from, Places.COUNT):
 		await _place(game, place)
 	await _deep(game)
+	await _way_back(game)
 	if not _hands.has_failed():
 		print("AUTOPLAY OK: %d screenshots in %s" % [_hands.shots(), Hands.OUT_DIR])
 		_hands.get_tree().quit(0)
@@ -338,14 +339,51 @@ func _closing(game: Game) -> void:
 	await _hands.shot("ending_words")
 
 
+## A night of the way back: the card, the boss where it never stood, the candle and the map.
+func _way_back(game: Game) -> void:
+	var progress: Progress = game.progress
+	progress.travel(Places.LIGHTHOUSE, true)
+	_hands.grow(progress, "flame")
+	for place: int in WayBack.SECOND_OATH - 1:
+		progress.place_candles[place] = 2
+	game.open_tree()
+	await _hands.wait(0.6)
+	await _hands.shot("back_tree")
+	game.ask_night()
+	await _hands.wait(0.6)
+	await _hands.shot("back_cards")
+	game.twists().cards()[-1].pressed.emit()
+	if game.sim.params.candle != "flame":
+		_hands.fail("the last card did not start the night of a candle")
+	game.bot = BotPlayer.new()
+	game.bot.place_towers(game.sim)
+	await _until_time(game, 26.0)
+	await _hands.shot("back_night")
+	game.bot = null
+	game.sim.flame = 1000.0
+	game.sim.boss.mood = NightBoss.Mood.DEAD
+	game.sim.time = game.sim.params.duration
+	await _hands.wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 20.0)
+	await _hands.wait(1.4)
+	await _hands.shot("back_summary")
+	if WayBack.candles(progress) != WayBack.SECOND_OATH:
+		_hands.fail("the candle does not burn")
+	game.open_map()
+	await _hands.wait(1.2)
+	await _hands.shot("back_map")
+
+
 ## A deep night from the card to the best list.
 func _deep(game: Game) -> void:
 	game.open_tree()
 	game.ask_night()
 	await _hands.wait(0.6)
-	game.twists().cards()[-1].pressed.emit()
+	for card: Button in game.twists().cards():
+		if card.name == "Card_" + Progress.DEEP_NIGHT:
+			card.pressed.emit()
+			break
 	if not game.sim.params.endless:
-		_hands.fail("the last card did not start a deep night")
+		_hands.fail("the card did not start a deep night")
 	game.bot = BotPlayer.new()
 	game.bot.place_towers(game.sim)
 	await _until_time(game, 60.0)

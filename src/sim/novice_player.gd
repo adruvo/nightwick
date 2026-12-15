@@ -20,11 +20,13 @@ var _change_wait: float = 0.0
 var _turn: int = 0
 
 
-func play_night(progress: Progress, tick_seconds: float = 1.0 / 30.0) -> NightResult:
+func play_night(
+	progress: Progress, tick_seconds: float = 1.0 / 30.0, choice: String = ""
+) -> NightResult:
 	_nights = progress.nights
 	_busy = 2.5
 	_change_wait = CHANGE_EVERY * 2.0
-	return super(progress, tick_seconds)
+	return super(progress, tick_seconds, choice)
 
 
 ## The posts of the night before stand where they were left, whatever the wind does now.

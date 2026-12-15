@@ -128,6 +128,23 @@ static func deep_lamp(ci: Pen, area: Vector2, lit: bool, time: float) -> void:
 	NightPainter.icon(ci, "deep", at, 28.0, Palette.ACCENT_BRIGHT if lit else Palette.TEXT_DIM)
 
 
+## The three candles of the way back over a window, one in the colour of each oath.
+static func candles(ci: Pen, area: Vector2, progress: Progress, place: int, time: float) -> void:
+	for row: int in SkillTree.OATHS.size():
+		var oath: String = SkillTree.OATHS[row]
+		var turn: float = -PI * 0.5 + (float(row) - 1.0) * 0.32
+		var at: Vector2 = area * 0.5 + Vector2.RIGHT.rotated(turn) * (area.x * 0.5 - 6.0)
+		var lit: bool = WayBack.has_candle(progress, place, oath)
+		var color: Color = TreeNodeButton.OATH_COLORS[oath]
+		ci.draw_circle(at, 17.0, Palette.BACKGROUND_DEEP, true, -1.0, true)
+		ci.draw_arc(at, 16.0, 0.0, TAU, 28, color if lit else Palette.OUTLINE, 3.0, true)
+		if lit:
+			var beat: float = 34.0 + 3.0 * sin(time * 6.0 + float(row))
+			NightPainter.glow(ci, at, beat, Color(color, 0.6))
+		var dim: Color = Color(Palette.TEXT_DIM, 0.6)
+		NightPainter.icon(ci, "candle", at, 21.0, color.lightened(0.35) if lit else dim)
+
+
 static func _stones(ci: Pen, middle: Vector2, radius: float, tone: Color) -> void:
 	var s: float = radius / 110.0
 	_hill(ci, middle, radius, 0.34, 0.12, tone)

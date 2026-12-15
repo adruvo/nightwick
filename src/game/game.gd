@@ -499,6 +499,7 @@ func _show_outcome() -> void:
 		summary.run = DeepBoard.run_id(progress.run_seed, progress.nights)
 	summary.nights_to_dawn = progress.nights_to_dawn() if not progress.dawn_reached else -1
 	summary.embers_to_next = progress.embers_to_next(Platform.entitlements.is_full_game())
+	summary.candles = WayBack.candles(progress)
 	summary.continued.connect(open_tree)
 	_set_overlay(summary)
 
@@ -540,13 +541,13 @@ func _show_next_night() -> void:
 	_view.frame_light(_view.idle_light)
 
 
-func _on_setting_changed(key: StringName) -> void:
 ## The night is seen through the window in the frame of the HUD.
 func _show_through() -> void:
 	if sim != null:
 		_view.show_through(Rect2(_hud.position + _hud.field().position, _hud.field().size))
 
 
+func _on_setting_changed(key: StringName) -> void:
 	if key == &"double_speed" or key == &"":
 		_hud.show_speed(Settings.data.double_speed)
 

@@ -298,7 +298,7 @@ TREE_UNLIGHT_TITLE,Put this light out?,Zhasnúť toto svetlo?
 TREE_UNLIGHT_TEXT,Lights that go out: {n}. You get {cost} embers back.,Zhasne svetiel: {n}. Vráti sa ti {cost} uhlíkov.
 TREE_UNLIGHT_CONFIRM,Put out,Zhasnúť
 TREE_STATE_LIT_BACK,Lit. Press again to put it out and get {cost} embers back.,"Svieti. Stlač znova a zhasne, vráti sa ti {cost} uhlíkov."
-TREE_STATE_OATH,"You swore the {name}. Put it out first, it is free.","Platí {name}. Najprv ju zhasni, nič to nestojí."
+TREE_STATE_OATH,The {name} burns now. Press to swear this one instead. It is free.,"Teraz platí {name}. Stlač a prisaháš túto, nič to nestojí."
 TREE_STATE_DAWN,Opens with your first dawn.,Otvorí sa po prvom úsvite.
 OATH_FLAME,Oath of the Flame,Prísaha plameňa
 OATH_MARCH,Oath of the March,Prísaha pochodu
@@ -491,6 +491,48 @@ CLOSING_REST,"Rest now, little flame.","Odpočívaj, plamienok."
 CLOSING_TITLE,The End of the Road,Koniec cesty
 CLOSING_THANKS,Thank you for carrying it all the way here.,Ďakujeme za každý krok až sem.
 CLOSING_DEEP,"But evening comes again. Every place has a deep night, and a lamp that lights up for whoever holds it for {time}. Burning: {n} of {all}.","Lenže príde ďalší večer. Každé miesto má hlbokú noc a lampu, ktorá sa rozsvieti, keď ju vydržíš {time}. Svietia: {n} z {all}."
-CLOSING_GO_ON,To the deep nights,Do hlbokých nocí
+CLOSING_GO_ON,Back along the road,Späť po ceste
 MAP_LAMP_LIT,Its deep lamp burns. Longest night: {time}.,Jeho hlboká lampa svieti. Najdlhšia noc: {time}.
-MAP_LAMP_WAITS,Hold its deep night for {time} and its lamp lights up. Burning: {n} of {all}.,Vydrž tu hlbokú noc {time} a rozsvieti sa jej lampa. Svietia: {n} z {all}.
+MAP_LAMP_WAITS,Its deep lamp is dark: hold a deep night for {time}. Lamps {n} of {all}.,Jeho hlboká lampa nesvieti: vydrž hlbokú noc {time}. Lampy {n} z {all}.
+TREE_READY,Lights within reach now: {n},Svetlá na dosah: {n}
+TREE_READY_NONE,Nothing within reach yet,Zatiaľ nič na dosah
+TREE_GOAL,Next big light,Ďalšie veľké svetlo
+TREE_GOAL_LEFT,{n} to go,chýba {n}
+TREE_SWEAR_TITLE,Change the oath?,Zmeniť prísahu?
+TREE_SWEAR_TEXT,"The {old} goes out and you get all its embers back. The {new} is lit as far as they reach.","{old} zhasne a vrátia sa ti všetky jej uhlíky. Rozsvieti sa {new}, kam až vystačia."
+TREE_SWEAR_CONFIRM,Swear,Prisahať
+CHANGE_LIGHT,Light,Svetlo
+CHANGE_FLAME,Bites the flame survives,Uhryznutí vydrží plameň
+CHANGE_HEAL,Flame back per second,Plameň späť za sekundu
+CHANGE_OIL,Oil,Olej
+CHANGE_OIL_BACK,Oil back per second,Olej späť za sekundu
+CHANGE_DRAIN,Oil the flare burns per second,Olej na žiaru za sekundu
+CHANGE_FLARE,Strength of the flare,Sila žiary
+CHANGE_PULSE,Seconds to the next backdraft,Sekúnd do ďalšej vlny
+CHANGE_PULSE_DAMAGE,Damage of the backdraft,Zranenie vlnou
+CHANGE_SLOTS,Posts,Stĺpy
+CHANGE_DAMAGE,Damage of the posts,Zranenie stĺpmi
+CHANGE_RATE,Speed of the posts,Rýchlosť stĺpov
+CHANGE_RANGE,Reach of the posts,Dosah stĺpov
+CHANGE_SWEEP,Reach of your hand,Dosah ruky
+CHANGE_DRAFT,Speed of the embers,Rýchlosť uhlíkov
+CHANGE_EMBERS,Embers per nightmare,Uhlíkov za moru
+CHANGE_HORDE,Size of the horde,Veľkosť hordy
+CHANGE_WARN,Seconds of warning,Sekúnd na výstrahu
+CHANGE_TORCH,Light of the torches,Svetlo fakieľ
+CHANGE_BEAM,Width of the prism beam,Šírka lúča hranola
+CHANGE_WARM,Reach of the warmth,Dosah tepla
+CANDLE_ROAD,The Way Back,Cesta späť
+NIGHT_CANDLE,Candle night,Noc sviece
+CANDLE_FLAME,Candle of the Flame,Svieca plameňa
+CANDLE_MARCH,Candle of the March,Svieca pochodu
+CANDLE_ASH,Candle of Ash,Svieca popola
+CANDLE_DESC,"Waits here now: {boss}. {twist}: {what}","Teraz tu čaká: {boss}. {twist}: {what}"
+CANDLE_COUNT,Candles {n} of {all},Sviece {n} z {all}
+CANDLE_LIT,The {name} burns. {n} of {all}.,{name} horí. {n} z {all}.
+CANDLE_LOST,"The candle stays dark. What burned does not come back: next time the horde is thinner and the boss stays wounded.","Svieca zostala tmavá. Čo zhorelo, sa nevráti: horda bude redšia a boss zostane ranený."
+CANDLE_SECOND_OATH,"Eight candles: from now on two oaths burn in your tree at once.","Osem sviec: odteraz v tvojom strome platia dve prísahy naraz."
+CANDLE_THIRD_OATH,"Every candle burns. All three oaths are yours at once.","Horia všetky sviece. Všetky tri prísahy sú tvoje naraz."
+CANDLE_TO_SECOND,Until a second oath may burn beside the first: {n},Do druhej prísahy popri prvej zostáva: {n}
+CLOSING_BACK,"And the road leads back. What you beat has moved: in every place another boss waits for each of your oaths. Light the 24 candles.","A cesta vedie aj späť. Čo si porazil, sa presťahovalo: na každom mieste čaká na každú tvoju prísahu iný boss. Zapáľ 24 sviec."
+MAP_CANDLES,"The way back, waiting here: {boss}. Candles here {here} of 3, in all {n} of {all}.","Cesta späť, čaká tu: {boss}. Sviece tu {here} z 3, spolu {n} z {all}."

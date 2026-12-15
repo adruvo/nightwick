@@ -49,6 +49,13 @@ static func draw(ci: Pen, name: String, at: Vector2, s: float, color: Color) -> 
 					ci.draw_line(
 						tip, at + Vector2(13.0 * side, 6.0 * turn) * s, color, 3.2 * s, true
 					)
+		"candle":
+			ci.draw_rect(Rect2(at + Vector2(-6.0, -2.0) * s, Vector2(12.0, 19.0) * s), color)
+			ci.draw_line(
+				at + Vector2(-13.0, 17.0) * s, at + Vector2(13.0, 17.0) * s, color, 3.4 * s
+			)
+			ci.draw_circle(at + Vector2(0.0, -10.0) * s, 4.4 * s, color, true, -1.0, true)
+			ci.draw_line(at + Vector2(0.0, -10.0) * s, at + Vector2(0.0, -19.0) * s, color, 3.4 * s)
 		"rooted":
 			ci.draw_line(at + Vector2(0.0, 5.0) * s, at + Vector2(0.0, -9.0) * s, color, 4.0 * s)
 			ci.draw_circle(at + Vector2(0.0, -12.0) * s, 5.0 * s, color, true, -1.0, true)

@@ -169,34 +169,10 @@ func test_nothing_is_written_to_the_shared_steam_test_app() -> void:
 
 
 func test_the_tree_has_three_oaths_and_enough_nodes_that_change_behaviour() -> void:
-	# Effects that only make a number bigger. Everything else changes how a night is played.
-	var plain: PackedStringArray = [
-		"radius_add",
-		"flame_add",
-		"flame_regen_add",
-		"oil_add",
-		"oil_regen_mult",
-		"flare_drain_mult",
-		"flare_power_add",
-		"pulse_cooldown_mult",
-		"pulse_damage_add",
-		"pulse_push_add",
-		"slots_add",
-		"damage_mult",
-		"rate_mult",
-		"range_mult",
-		"collect_mult",
-		"draft_mult",
-		"ember_mult",
-		"horde_mult",
-	]
 	var new_rules: int = 0
 	for oath: String in SkillTree.OATHS:
 		assert_bool(SkillTree.has("oath_" + oath)).is_true()
 	for id: String in SkillTree.ids():
-		var changes: bool = false
-		var effects: Dictionary = SkillTree.effects(id)
-		for key: String in effects:
-			changes = changes or not plain.has(key)
+		var changes: bool = TreeGoal.changes_behaviour(id)
 		new_rules += 1 if changes else 0
 	assert_int(new_rules).is_greater_equal(12)

@@ -9,6 +9,8 @@ extends Control
 signal finished(choice: String)
 
 const CARD: Vector2 = Vector2(430.0, 510.0)
+## A candle tells its boss and its twist, so after the end all cards are taller.
+const CARD_TALL: Vector2 = Vector2(430.0, 620.0)
 
 var progress: Progress
 
@@ -38,14 +40,18 @@ func _ready() -> void:
 	_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_row.add_theme_constant_override("separation", 26)
 	column.add_child(_row)
-	for id: String in progress.choices():
+	var offered: PackedStringArray = progress.choices()
+	if progress.is_finished():
+		# The road is walked: one plain twist is enough, the rest is the way back.
+		offered.resize(mini(offered.size(), 1))
+	for id: String in offered:
 		var percent: int = roundi(NightModifiers.reward(id) * 100.0)
 		var more: String = tr("TWIST_REWARD").format({"n": percent})
 		var title_text: String = tr(NightModifiers.name_key(id))
 		var words: String = tr(NightModifiers.desc_key(id))
 		_row.add_child(_card(id, NightModifiers.icon(id), title_text, words, more))
 	var last_open: bool = progress.is_last_night()
-	if progress.may_rest():
+	if progress.may_rest() and not progress.is_finished():
 		var plain: String = tr("TWIST_PLAIN")
 		var same: String = tr("TWIST_PLAIN_DESC")
 		_row.add_child(_card(Progress.PLAIN_NIGHT, "flame", plain, same, tr("TWIST_PLAIN_REWARD")))
@@ -62,6 +68,8 @@ func _ready() -> void:
 		_row.add_child(
 			_card(Progress.DEEP_NIGHT, "deep", tr("NIGHT_DEEP"), tr("TWIST_DEEP_DESC"), more)
 		)
+	for oath: String in WayBack.offers(progress):
+		_add_candle(oath)
 	var hints: HintBar = HintBar.new()
 	hints.alignment = BoxContainer.ALIGNMENT_CENTER
 	hints.set_hints([&"ui_accept", &"ui_cancel"], ["HINT_SELECT", "HINT_BACK"])
@@ -74,7 +82,8 @@ func _ready() -> void:
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	back.pressed.connect(_finish.bind(""))
 	column.add_child(back)
-	UiOverlay.focus(_cards[-1] if last_open else _cards[0])
+	var waits: bool = last_open or progress.is_finished()
+	UiOverlay.focus(_cards[-1] if waits else _cards[0])
 	Juice.fade_in(self, 0.18)
 
 
@@ -88,10 +97,28 @@ func cards() -> Array[Button]:
 	return _cards
 
 
+## The way back: who waits here for this oath, and what the next candles bring.
+func _add_candle(oath: String) -> void:
+	var words: String = (
+		tr("CANDLE_DESC")
+		. format(
+			{
+				"boss": tr(EnemyTypes.NAME_KEYS[WayBack.BOSS[progress.place]]),
+				"twist": tr(NightModifiers.name_key(WayBack.twist(progress.place, oath))),
+				"what": tr(NightModifiers.desc_key(WayBack.twist(progress.place, oath))),
+			}
+		)
+	)
+	var burning: int = WayBack.candles(progress)
+	var more: String = tr("CANDLE_COUNT").format({"n": burning, "all": WayBack.ALL})
+	var title: String = tr("CANDLE_" + oath.to_upper())
+	_row.add_child(_card(WayBack.CHOICE + oath, "candle", title, words, more))
+
+
 func _card(id: String, icon: String, title: String, text: String, reward: String) -> Button:
 	var card: Button = Button.new()
-	card.name = "Card_" + id
-	card.custom_minimum_size = CARD
+	card.name = "Card_" + id.replace(":", "_")
+	card.custom_minimum_size = CARD_TALL if progress.is_finished() else CARD
 	card.pressed.connect(_finish.bind(id))
 	card.mouse_entered.connect(card.grab_focus)
 	var margin: MarginContainer = MarginContainer.new()

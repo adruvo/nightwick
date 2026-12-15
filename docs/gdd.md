@@ -16,6 +16,7 @@ readability of Vampire Survivors. Own designs only: no levels, names or art of o
 | Bosses | 4 | 4 |
 | Twists for repeated nights | 6 | 12 |
 | Endless mode | yes, one per place | yes |
+| A second road after the end | yes, 24 candles | yes |
 
 What players of comparable games complain about, and the answer here: too few places (the
 journey), replaying the same level for currency (twists), upgrades that only add numbers
@@ -159,10 +160,46 @@ there the flare is free for the horde.
 
 The dawn on the last hill has a scene of its own (`ClosingScene`). The eight places wake up one
 after the other, then the only button is "Put the flame out": the player does by hand what the
-whole game was against. After the words of the end comes the reason to go on: every place has a
+whole game was against. After the words of the end come two reasons to go on: the way back
+(below), and the deep nights. Every place has a
 **deep lamp** that lights up for a deep night of 2:30. The map shows all eight. At the end of the
 road the bot holds 2:20 to 3:55 in the first three places and 1:15 to 2:50 in the others, so the
 first lamps are close and the last ones ask for a better hand and the rest of the tree.
+
+### The way back
+
+Before, only the eight deep lamps were left after the end: about 20 minutes, the same hands
+everywhere and one build (ash) that lit nearly all of them. The second road is made of pieces
+the game already had, put against each other (`src/sim/way_back.gd`):
+
+- **What was beaten has moved.** In every place waits a boss that never stood there: the Weaver
+  in the stones, the Stag in the fen, the Shroudmoth on the bridge, the Night Itself at the mill
+  and on the ice, the Stag at the lighthouse, the Shroudmoth in the wood, the Weaver on the hill.
+- **The twist argues with the oath.** Each oath meets another twist in a place: the flame a small
+  light in the fen, the march two fronts in the stones, the ash the same on
+  the ice. So the same place asks for something else per build.
+- **A candle per oath and place, 24 in all.** A candle night lasts two minutes and ends only when
+  the morning is there and the boss has fallen. It starts at depth 23 and gets one deeper every
+  four candles. A lost one leaves the next horde thinner and the boss wounded, like a last night.
+- **The reward is a build that was not possible before.** Eight candles let a second oath burn
+  beside the first, all 24 the third. From then on it is four depths deeper.
+- The tree changes an oath in one step, the old branch is paid back in full.
+
+Measured with the bot from the saves at the end of its first road, two seeds per oath, three laps
+with the oaths in turn (2026-12-15):
+
+| | Before | Now |
+| --- | --- | --- |
+| What is left after the end | 8 deep lamps | 24 candles and 8 deep lamps |
+| Night time to finish it | about 20 min | 50 to 71 min |
+| Nights | 8 | 25 to 38 |
+| Tries per candle | | 1.04 to 1.6, the most 5 |
+| Bosses per place | 1 | 2 |
+| Builds that can win a place | one oath | every oath, then two and three at once |
+
+On the first road the bot made 17 to 25 orders a minute with every oath and flared 75 to 93
+percent of the time, so a second road with another oath alone would not have played differently.
+That is why the twists argue with the oath, and the reward is two oaths at once.
 
 ### Deep night
 
@@ -201,26 +238,27 @@ per night in the bot runs: right, and a chore. What was chosen:
 - **The eyes** open 4 s ahead of the turn, 7 s with the node Night Watch. The node Drill makes a
   march free and quick to set up.
 - **Every oath and every place asks for it.** The burning cone of the Oath of the Flame is fed
-  by the posts that stand in it, with the square of their number: alone it hardly hurts. In
+  by the posts that stand in it, with the square of their number: alone it hardly hurts. A post
+  that walked less than 22 s ago feeds it fully, one that stands longer counts 0.6. In
   the fen posts see less far, and with the Oath of the March a post that just moved looks over
   the mist. On the bridge the light goes to the end that is pressed, and posts in the dark sleep.
 
 Rejected: an automatic march (it plays itself) and a slower front (then nothing happens).
 
-Nights survived with the same tree by three kinds of hands, 3 seeds (2026-12-14, the
+Nights survived with the same tree by three kinds of hands, 3 seeds (2026-12-15, the
 numbers of the `duel_*_test.gd` files). The test asks for more than two to one for every oath over the
 journey and in every place over the oaths:
 
 | Oath | Place | Nights | Static ring | One by one | March |
 | --- | --- | --- | --- | --- | --- |
-| Flame | Stones | 45 | 12 | 25 | 24 |
-| Flame | Fen | 35 | 8 | 16 | 18 |
-| Flame | Bridge | 23 | 0 | 12 | 19 |
-| Flame | Mill | 24 | 4 | 13 | 18 |
-| Flame | Ice | 40 | 0 | 12 | 19 |
-| Flame | Lighthouse | 44 | 0 | 9 | 18 |
-| Flame | Wood | 32 | 2 | 8 | 18 |
-| Flame | Hill | 28 | 0 | 2 | 19 |
+| Flame | Stones | 45 | 10 | 24 | 24 |
+| Flame | Fen | 37 | 5 | 22 | 18 |
+| Flame | Bridge | 23 | 0 | 9 | 20 |
+| Flame | Mill | 34 | 3 | 19 | 21 |
+| Flame | Ice | 28 | 0 | 14 | 18 |
+| Flame | Lighthouse | 39 | 0 | 8 | 19 |
+| Flame | Wood | 28 | 0 | 5 | 18 |
+| Flame | Hill | 32 | 0 | 4 | 21 |
 | March | Stones | 42 | 10 | 26 | 24 |
 | March | Fen | 25 | 2 | 10 | 18 |
 | March | Bridge | 24 | 0 | 3 | 18 |
@@ -236,20 +274,20 @@ journey and in every place over the oaths:
 | Ash | Ice | 40 | 0 | 30 | 20 |
 | Ash | Lighthouse | 50 | 1 | 27 | 21 |
 | Ash | Wood | 30 | 1 | 20 | 18 |
-| Ash | Hill | 28 | 0 | 15 | 22 |
-| Every oath | Stones | 129 | 30 | 75 | 71 |
-| Every oath | Fen | 86 | 14 | 35 | 54 |
-| Every oath | Bridge | 67 | 1 | 30 | 55 |
-| Every oath | Mill | 91 | 4 | 54 | 59 |
-| Every oath | Ice | 124 | 0 | 61 | 57 |
-| Every oath | Lighthouse | 144 | 1 | 65 | 60 |
-| Every oath | Wood | 89 | 3 | 42 | 54 |
-| Every oath | Hill | 78 | 0 | 25 | 60 |
+| Ash | Hill | 31 | 0 | 17 | 22 |
+| Every oath | Stones | 129 | 28 | 74 | 71 |
+| Every oath | Fen | 88 | 11 | 41 | 54 |
+| Every oath | Bridge | 67 | 1 | 27 | 56 |
+| Every oath | Mill | 101 | 3 | 60 | 62 |
+| Every oath | Ice | 112 | 0 | 63 | 56 |
+| Every oath | Lighthouse | 139 | 1 | 64 | 61 |
+| Every oath | Wood | 85 | 1 | 39 | 54 |
+| Every oath | Hill | 85 | 0 | 29 | 62 |
 
-One by one costs 11 to 81 orders a night, marching 12 to 37. Over the journey the closest call
-is the flame, one by one, with 3.7 to 1. Over the oaths it is the stones (march 2.4 to 1) and
-the fen (one by one 2.5 to 1). Single cells are only a handful of nights: with the flame the
-stones and the fen stand at 2.0. A thicker mist would widen the fen, but makes it last too long.
+One by one costs 11 to 80 orders a night, marching 12 to 38. Over the oaths the closest calls
+are the stones (march 2.5 to 1) and the fen (one by one 3.7 to 1). The flame alone stood at 2.0
+in the stones and the fen; since a post that walked lately feeds the cone more than one that
+stood, it is 2.4 to 1 in the stones and 3.6 (march) and 4.4 (one by one) in the fen.
 From the bridge on a static ring wins next to nothing, and on the last hill nothing at all: there
 the march is the way, one by one is too slow for posts that have to keep up with the lantern.
 
@@ -343,36 +381,47 @@ second, 25 for the third to the seventh. The table lives in `src/data/skill_tree
   - **Ash**, play the embers: embers burn what they pass on their way to the lantern, those on
     the ground burn whoever steps on them, every one that arrives heals the flame a little,
     and every 120 throw a small backdraft. Past depth 15 embers burn 30 percent hotter per
-    depth: the hordes there are tougher and thinner, so fewer embers have more to do.
+    depth, up to depth 21: the hordes there are tougher and thinner, so fewer embers have more to
+    do. Without the end of it a deep night with the ash never ended.
 
 Until the first dawn the tree shows what is lit, what can be lit and one step further: 16
 nodes on the first visit instead of 90. The road and "Put all out" appear when there is
 something to do with them.
 
 Any lit node can be put out for a full refund, and so can the whole tree, as often as the
-player likes. Trying another oath costs nothing.
+player likes. Trying another oath costs nothing, and is one press: the
+old oath goes out and the new one is lit as far as the embers carry.
+
+**At a glance.** What burns settles to a dim ember, what can be paid glows with its price on an
+amber tag, what cannot be paid yet shows a ring that fills with the purse, and what is locked is
+small and has no price. Above the words of a node stand how many lights are within reach and the
+**next big light**: the cheapest way to a node that changes how a night is played (`TreeGoal`),
+with what is missing. It is marked in the tree and a press leads to it. A node tells its numbers
+as before and after (`NodeChange`). No line crosses another or runs through a foreign light, a
+test checks it.
 
 ## Pacing targets (checked by `test/balance/`)
 
 The bot plays whole journeys on fixed seeds with each oath. It is a plain player: posts
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
-first and then the cheapest node. Minutes of night time per place, 4 seeds (2026-12-14, the
+first and then the cheapest node. Minutes of night time per place, 4 seeds (2026-12-15, the
 numbers of `journey_test.gd`):
 
 | Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Flame | 16.5 | 15.8 | 11.4 | 15.7 | 17.3 | 20.2 | 14.3 | 13.2 |
+| Flame | 16.8 | 16.6 | 12.8 | 16.6 | 13.1 | 18.5 | 13.3 | 15.7 |
 | March | 16.1 | 11.8 | 12.3 | 14.9 | 19.2 | 23.0 | 12.2 | 11.2 |
-| Ash | 16.0 | 12.5 | 10.1 | 16.8 | 16.9 | 22.1 | 14.3 | 13.1 |
-| Slowest against fastest (limit 1.5) | 1.03 | 1.34 | 1.22 | 1.12 | 1.14 | 1.14 | 1.17 | 1.19 |
+| Ash | 16.0 | 12.5 | 10.1 | 16.8 | 16.9 | 22.1 | 14.3 | 14.0 |
+| Slowest against fastest (limit 1.5) | 1.05 | 1.41 | 1.26 | 1.12 | 1.47 | 1.24 | 1.17 | 1.41 |
 
-A journey is 83 to 99 nights and 116 to 131 minutes of night time, without the time spent in
+A journey is 84 to 96 nights and 116 to 129 minutes of night time, without the time spent in
 the tree and on the map. The first dawn comes on night 12 to 16. Night 1 is lost after about 30
 seconds with 28 to 36 embers (the first node costs 8), the first survived night is night 2 after
-about 77 seconds of play, the largest horde on screen is about 1600 to 2500 nightmares. 72 to 79
+about 77 seconds of play, the largest horde on screen is about 1550 to 2500 nightmares. 72 to 79
 of the 90 nodes are lit at the end. The march climbs the last hill fastest, it lives from posts
 that move and there all of them have to. The walk was 9 units a second at first: that left the
-other oaths 1.5 times slower, at 7.5 it is 1.19.
+other oaths 1.5 times slower, at 7.5 it is 1.19. The flame is slowest in the fen (1.41) since its
+cone asks for posts that walk.
 
 Moving posts must win at least twice as many nights as a static ring, with every oath and in
 every place.
@@ -407,8 +456,10 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   of it may change its brightness by more than 20 percent per second, flare, dawn, hits, beams
   and the interface included. Opening a screen gets a short exception, twice in a row at most.
   Checked on captured frames, see `docs/testing.md`.
-- The interface in a corner fades to 28 percent while nightmares are below it, and nothing of
-  it stands in the middle of the lower edge, so a horde from below is always visible.
+- The interface is a solid frame: a bar at the top and a dock at each side, and the night is
+  seen through the window between them. Before, panels faded to 28 percent over the horde, and
+  in the wood neither the horde nor the panel could be read. Now nothing lies on the other: the
+  picture is centred and zoomed for the window, so the whole light and its edge stay in view.
 - Every input answers: posts land with sparks, kills pop and drop embers that fly to the
   lantern and tick the purse up, bites shake the screen, the surge warns with an arc on its
   side, the dawn washes the whole field in daylight and burns the horde away.

@@ -43,6 +43,8 @@ Status: all eight places are playable to the end. See [docs/gdd.md](docs/gdd.md)
    with the lantern in your hand until the story ends.
 6. A place that has seen its dawn offers a deep night without a morning. Hold it for
    2:30 and the deep lamp of the place lights up, eight of them after the end.
+7. After the end the road leads back: the bosses have moved, every place has a candle for each
+   oath, and enough candles let two oaths burn at once.
 
 ## Controls
 

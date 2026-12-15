@@ -24,6 +24,7 @@ var _name: Label
 var _rule: Label
 var _state: Label
 var _go: Button
+var _candles: Label
 
 
 func _ready() -> void:
@@ -104,6 +105,7 @@ func choose(place: int) -> void:
 		_go.text = "MAP_STAY" if place == progress.place else "MAP_GO"
 	var open: bool = progress.is_open(place) and not _behind_gate(place)
 	_state.modulate = Palette.ACCENT if open else Palette.TEXT_DIM
+	_tell_candles(place)
 	place_shown.emit(place)
 
 
@@ -113,8 +115,10 @@ func _has_dawn(place: int) -> bool:
 
 func _state_line(place: int) -> String:
 	var survived: int = progress.place_depth[place]
+	if progress.is_finished():
+		return _deep_line(place)
 	if _has_dawn(place):
-		return tr("MAP_DAWN_DEEP").format({"n": survived}) + _deep_line(place)
+		return tr("MAP_DAWN_DEEP").format({"n": survived})
 	var left: int = Places.NIGHTS_TO_DAWN[place] - survived
 	if left <= 0:
 		return tr("MAP_LAST_OPEN")
@@ -123,18 +127,29 @@ func _state_line(place: int) -> String:
 
 ## After the end of the road every place has one thing left: the lamp of its deep night.
 func _deep_line(place: int) -> String:
-	if not progress.is_finished():
-		return ""
 	if progress.has_deep_lamp(place):
-		return (
-			"\n" + tr("MAP_LAMP_LIT").format({"time": Progress.clock(progress.place_deep[place])})
-		)
+		var longest: String = Progress.clock(progress.place_deep[place])
+		return tr("MAP_LAMP_LIT").format({"time": longest})
 	var told: Dictionary[String, Variant] = {
 		"time": Progress.clock(Progress.DEEP_LAMP_SECONDS),
 		"n": progress.deep_lamps(),
 		"all": Places.COUNT,
 	}
-	return "\n" + tr("MAP_LAMP_WAITS").format(told)
+	return tr("MAP_LAMP_WAITS").format(told)
+
+
+## Who waits here on the way back and which candles are still dark.
+func _tell_candles(place: int) -> void:
+	_candles.visible = progress.is_finished() and _has_dawn(place)
+	if not _candles.visible:
+		return
+	var told: Dictionary[String, Variant] = {
+		"boss": tr(EnemyTypes.NAME_KEYS[WayBack.BOSS[place]]),
+		"here": WayBack.candles_at(progress, place),
+		"n": WayBack.candles(progress),
+		"all": WayBack.ALL,
+	}
+	_candles.text = tr("MAP_CANDLES").format(told)
 
 
 func _behind_gate(place: int) -> bool:
@@ -207,6 +222,7 @@ func _build_card() -> void:
 	_rule = UiText.key(column, &"", "", true)
 	_state = UiText.key(column, &"AccentLabel", "", true)
 	_state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_candles = UiText.plain(column, &"", "", true)
 	var space: Control = Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(space)
@@ -246,4 +262,5 @@ func _draw_stop(button: Button, place: int) -> void:
 	JourneyPainter.stop(pen, button.size, place, look, place == _chosen, _time)
 	if progress.is_finished():
 		JourneyPainter.deep_lamp(pen, button.size, progress.has_deep_lamp(place), _time)
+		JourneyPainter.candles(pen, button.size, progress, place, _time)
 	pen.flush()

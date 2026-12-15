@@ -69,6 +69,10 @@ var place_lost: PackedInt32Array = PackedInt32Array()
 ## Longest deep night per place in seconds, and how many were played.
 var place_deep: PackedFloat32Array = PackedFloat32Array()
 var deep_nights: int = 0
+## The way back, see WayBack: a bit per oath whose candle burns, and nights lost since the last
+## one was lit there.
+var place_candles: PackedByteArray = PackedByteArray()
+var place_dusk: PackedInt32Array = PackedInt32Array()
 ## Twist of the last night that had one, so it is not offered twice in a row.
 var last_modifier: String = ""
 var best_seconds: float = 0.0
@@ -93,6 +97,8 @@ func _init() -> void:
 	place_dawn.resize(Places.COUNT)
 	place_lost.resize(Places.COUNT)
 	place_deep.resize(Places.COUNT)
+	place_candles.resize(Places.COUNT)
+	place_dusk.resize(Places.COUNT)
 	for index: int in Places.COUNT:
 		var layout: Array[Vector3] = []
 		_layouts.append(layout)
@@ -138,6 +144,8 @@ func _read_place(index: int, record: Dictionary) -> void:
 	place_tries[index] = maxi(_int(record, "tries"), 0)
 	place_lost[index] = maxi(_int(record, "lost"), 0)
 	place_deep[index] = maxf(_float(record, "deep"), 0.0)
+	place_candles[index] = _int(record, "candles") & 7
+	place_dusk[index] = maxi(_int(record, "dusk"), 0)
 	var reached: Variant = record.get("dawn", false)
 	place_dawn[index] = 1 if reached is bool and reached else 0
 	var layout: Variant = record.get("towers", [])
@@ -178,6 +186,8 @@ func to_dict() -> Dictionary:
 			"lost": place_lost[index],
 			"dawn": place_dawn[index] == 1,
 			"deep": snappedf(place_deep[index], 0.01),
+			"candles": place_candles[index],
+			"dusk": place_dusk[index],
 			"towers": layout,
 		}
 	return {
@@ -238,12 +248,13 @@ func travel(index: int, full_game: bool) -> bool:
 	return true
 
 
-## Oath that is sworn now, "" for none.
-func oath() -> String:
-	for id: String in owned:
-		if not SkillTree.oath(id).is_empty():
-			return SkillTree.oath(id)
-	return ""
+## Oaths that are sworn now, in the order of SkillTree.OATHS.
+func oaths() -> PackedStringArray:
+	var sworn: PackedStringArray = PackedStringArray()
+	for id: String in SkillTree.OATHS:
+		if owned.has("oath_" + id):
+			sworn.append(id)
+	return sworn
 
 
 ## The node and everything lit that stands on it.
@@ -314,8 +325,7 @@ func check_buy(id: String, full_game: bool) -> BuyCheck:
 		return BuyCheck.FULL_GAME_ONLY
 	if dawn_count() < SkillTree.dawns(id):
 		return BuyCheck.NEEDS_DAWN
-	var sworn: String = oath()
-	if not SkillTree.oath(id).is_empty() and not sworn.is_empty() and SkillTree.oath(id) != sworn:
+	if not SkillTree.oath(id).is_empty() and OathBook.is_barred(self, SkillTree.oath(id)):
 		return BuyCheck.OTHER_OATH
 	if embers < SkillTree.cost(id):
 		return BuyCheck.POOR
@@ -404,7 +414,9 @@ func build_params(choice: String = "") -> NightParams:
 	params.depth = Places.BASE_DEPTH[place] + depth
 	params.seed_value = ("%d:%d" % [run_seed, nights]).hash()
 	params.duration = NightParams.seconds_at(params.depth)
-	if choice == DEEP_NIGHT and dawn_reached:
+	if WayBack.prepare(params, self, choice):
+		choice = WayBack.twist(place, params.candle)
+	elif choice == DEEP_NIGHT and dawn_reached:
 		params.endless = true
 		params.depth = Places.LAST_DEPTH[place]
 		params.duration = DEEP_RAMP
@@ -449,6 +461,9 @@ func apply_result(result: NightResult) -> PackedStringArray:
 	play_seconds += result.seconds
 	if result.endless:
 		return _apply_deep(result)
+	if not result.candle.is_empty():
+		WayBack.settle(self, result)
+		return records
 	if result.seconds > best_seconds:
 		best_seconds = result.seconds
 		records.append("seconds")

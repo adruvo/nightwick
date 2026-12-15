@@ -13,9 +13,13 @@ const UNIT: float = 118.0
 const MIDDLE: Vector2 = Vector2(0.45, -0.2)
 const LEAST_SEEN: Vector2 = Vector2(5.8, 3.4)
 const CARD_WIDTH: float = 520.0
+const EMBERED_EDGE: Color = Color("6b431b")
 ## Lit nodes from which putting out all of them at once is offered.
 const CLEAR_FROM: int = 6
 const TAP_SHOW_MSEC: int = 600
+## Lit nodes from which on what burns begins to step back, and how many more it takes.
+const SETTLES_FROM: float = 12.0
+const SETTLES_OVER: float = 24.0
 
 var progress: Progress
 var full_game: bool = true
@@ -36,7 +40,13 @@ var _clear: Button
 var _oath: Label
 var _place: Label
 var _unit: float = UNIT
-var _icon: Control
+var _changes: Label
+var _ready_line: Label
+var _goal_button: Button
+var _goal_bar: Control
+var _goal_name: Label
+var _goal_left: Label
+var _goal: String = ""
 
 
 func _ready() -> void:
@@ -135,12 +145,25 @@ func buy(id: String) -> bool:
 
 
 func refresh() -> void:
+	_goal = TreeGoal.next(progress, full_game)
+	var settled: float = clampf(
+		(float(progress.owned_count()) - SETTLES_FROM) / SETTLES_OVER, 0.0, 1.0
+	)
 	for id: String in _buttons:
 		_buttons[id].look = _look(id)
+		_buttons[id].goal = id == _goal and settled > 0.0
+		_buttons[id].settled = settled
+		_buttons[id].saved = minf(
+			float(progress.embers) / maxf(float(SkillTree.cost(id)), 1.0), 1.0
+		)
 		_buttons[id].visible = progress.is_in_sight(id)
 		_buttons[id].queue_redraw()
 	_layout()
 	_purse.text = str(progress.embers)
+	var now: int = TreeGoal.within_reach(progress, full_game).size()
+	_ready_line.text = tr("TREE_READY").format({"n": now}) if now > 0 else tr("TREE_READY_NONE")
+	_ready_line.modulate = Palette.ACCENT if now > 0 else Palette.TEXT_DIM
+	_refresh_goal()
 	var direct_last: bool = progress.is_last_night() and not progress.needs_choice()
 	var key: String = "TREE_BEGIN_LAST" if direct_last else "TREE_BEGIN"
 	_begin.text = tr(key).format({"n": progress.night_number()})
@@ -152,9 +175,44 @@ func refresh() -> void:
 	_refresh_card()
 
 
+## The strip under the purse: what to save for, or what is left when the tree has all of it.
+func _refresh_goal() -> void:
+	_goal_button.visible = not _goal.is_empty() or progress.is_finished()
+	if not _goal.is_empty():
+		var left: int = TreeGoal.way_cost(progress, _goal) - progress.embers
+		_goal_name.text = tr(SkillTree.name_key(_goal))
+		_goal_left.text = tr("TREE_GOAL_LEFT").format({"n": left})
+	else:
+		_goal_name.text = tr("CANDLE_ROAD")
+		_goal_left.text = "%d / %d" % [WayBack.candles(progress), WayBack.ALL]
+	_goal_bar.queue_redraw()
+
+
+func _draw_goal_bar() -> void:
+	var share: float = float(WayBack.candles(progress)) / float(WayBack.ALL)
+	if not _goal.is_empty():
+		share = float(progress.embers) / float(maxi(TreeGoal.way_cost(progress, _goal), 1))
+	var area: Rect2 = Rect2(Vector2.ZERO, _goal_bar.size)
+	_goal_bar.draw_rect(area, Palette.BACKGROUND_DEEP)
+	area.size.x *= clampf(share, 0.0, 1.0)
+	_goal_bar.draw_rect(area, Palette.EMBER)
+
+
+func goal() -> String:
+	return _goal
+
+
+func _on_goal() -> void:
+	if not _goal.is_empty():
+		_buttons[_goal].grab_focus()
+
+
 ## Where the player stands and how far the dawn is.
 func _place_line() -> String:
 	var where: String = tr(Places.NAME_KEYS[progress.place])
+	if progress.is_finished():
+		var told: Dictionary = {"n": WayBack.candles(progress), "all": WayBack.ALL}
+		return "%s\n%s" % [where, tr("CANDLE_COUNT").format(told)]
 	if progress.dawn_reached:
 		return "%s\n%s" % [where, tr("MAP_DAWN_SEEN")]
 	if progress.is_last_night():
@@ -240,7 +298,10 @@ func _draw_edges() -> void:
 			var color: Color = Color(Palette.OUTLINE, 0.55)
 			var width: float = 3.0
 			if progress.has_node(id):
-				color = Palette.ACCENT
+				color = Palette.ACCENT.lerp(EMBERED_EDGE, _buttons[id].settled)
+				width = 5.0
+			elif _buttons[id].look == TreeNodeButton.Look.OPEN:
+				color = Palette.ACCENT_BRIGHT
 				width = 5.0
 			elif progress.has_node(needed):
 				color = Palette.OUTLINE_BRIGHT
@@ -274,16 +335,14 @@ func _build_card() -> void:
 	_purse.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	purse_row.add_child(_purse)
 	column.add_child(purse_row)
-	UiText.key(column, &"DimLabel", "TREE_EMBERS", true)
+	_ready_line = UiText.plain(column, &"SectionLabel", "", true)
+	_build_goal(column)
 	column.add_child(HSeparator.new())
-	_icon = Control.new()
-	_icon.custom_minimum_size = Vector2(0.0, 96.0)
-	_icon.draw.connect(_draw_card_icon)
-	column.add_child(_icon)
 	_name = UiText.key(column, &"SubHeaderLabel", "", true)
 	_oath = UiText.key(column, &"SectionLabel", "", true)
 	_description = UiText.key(column, &"", "", true)
-	_description.custom_minimum_size = Vector2(0.0, 110.0)
+	_changes = UiText.plain(column, &"CoachLabel", "", true)
+	_changes.modulate = Palette.ACCENT_BRIGHT
 	_state = UiText.plain(column, &"AccentLabel", "", true)
 	var space: Control = Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -310,6 +369,42 @@ func _build_card() -> void:
 	column.add_child(hints)
 
 
+## What the player saves for. Pressing it shows the node.
+func _build_goal(column: Control) -> void:
+	_goal_button = Button.new()
+	_goal_button.name = "Goal"
+	_goal_button.theme_type_variation = &"SmallButton"
+	_goal_button.custom_minimum_size = Vector2(0.0, 118.0)
+	_goal_button.pressed.connect(_on_goal)
+	column.add_child(_goal_button)
+	var margin: MarginContainer = MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side: String in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 12)
+	_goal_button.add_child(margin)
+	var lines: VBoxContainer = VBoxContainer.new()
+	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_theme_constant_override("separation", 2)
+	margin.add_child(lines)
+	var row: HBoxContainer = HBoxContainer.new()
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lines.add_child(row)
+	var caption: Label = UiText.key(row, &"DimLabel", "TREE_GOAL")
+	caption.autowrap_mode = TextServer.AUTOWRAP_OFF
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_goal_left = UiText.plain(row, &"DimLabel", "")
+	_goal_left.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_goal_name = UiText.plain(lines, &"CoachLabel", "")
+	_goal_name.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_goal_name.clip_text = true
+	_goal_bar = Control.new()
+	_goal_bar.custom_minimum_size = Vector2(0.0, 10.0)
+	_goal_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_goal_bar.draw.connect(_draw_goal_bar)
+	lines.add_child(_goal_bar)
+
+
 func _tool(button_name: String, key: String) -> Button:
 	var button: Button = Button.new()
 	button.name = button_name
@@ -333,6 +428,27 @@ func ask_unlight(id: String) -> void:
 	_ask(tr("TREE_UNLIGHT_TITLE"), text, _on_unlight.bind(id))
 
 
+## Asks before one oath gives way to another. Both ways are free.
+func ask_swear(oath: String) -> void:
+	var names: Dictionary = {
+		"old": tr("OATH_" + OathBook.gives_way(progress).to_upper()),
+		"new": tr("OATH_" + oath.to_upper()),
+	}
+	var text: String = tr("TREE_SWEAR_TEXT").format(names)
+	_ask(tr("TREE_SWEAR_TITLE"), text, _on_swear.bind(oath), "TREE_SWEAR_CONFIRM")
+
+
+func _on_swear(confirmed: bool, oath: String) -> void:
+	if not confirmed:
+		return
+	OathBook.swear(progress, oath, full_game)
+	Audio.play_sfx(&"buy", 0.04)
+	refresh()
+	choose("oath_" + oath)
+	Juice.pop(_buttons["oath_" + oath], 0.3, 0.6)
+	bought.emit("oath_" + oath)
+
+
 func _ask_clear() -> void:
 	var back: int = 0
 	for id: String in progress.owned:
@@ -340,8 +456,10 @@ func _ask_clear() -> void:
 	_ask(tr("TREE_CLEAR_TITLE"), tr("TREE_CLEAR_TEXT").format({"cost": back}), _on_clear)
 
 
-func _ask(title: String, text: String, answer: Callable) -> void:
-	var dialog: ConfirmDialog = ConfirmDialog.create(title, text, "TREE_UNLIGHT_CONFIRM")
+func _ask(
+	title: String, text: String, answer: Callable, yes: String = "TREE_UNLIGHT_CONFIRM"
+) -> void:
+	var dialog: ConfirmDialog = ConfirmDialog.create(title, text, yes)
 	dialog.finished.connect(answer)
 	UiOverlay.open(self, dialog, get_parent())
 
@@ -374,6 +492,8 @@ func _refresh_card() -> void:
 	if _oath.visible:
 		_oath.text = "OATH_" + oath.to_upper()
 		_oath.modulate = TreeNodeButton.OATH_COLORS[oath]
+	_changes.text = _change_lines(_chosen)
+	_changes.visible = not _changes.text.is_empty()
 	var cost: Dictionary = {"cost": SkillTree.cost(_chosen)}
 	var color: Color = Palette.ACCENT
 	match progress.check_buy(_chosen, full_game):
@@ -390,9 +510,9 @@ func _refresh_card() -> void:
 			_state.text = tr("TREE_STATE_FULL")
 			color = Palette.NIGHT
 		Progress.BuyCheck.OTHER_OATH:
-			var sworn: String = tr("OATH_" + progress.oath().to_upper())
-			_state.text = tr("TREE_STATE_OATH").format({"name": sworn})
-			color = Palette.TEXT_DIM
+			var leaving: String = tr("OATH_" + OathBook.gives_way(progress).to_upper())
+			_state.text = tr("TREE_STATE_OATH").format({"name": leaving})
+			color = Palette.ACCENT_BRIGHT
 		Progress.BuyCheck.NEEDS_DAWN:
 			var dawns: int = SkillTree.dawns(_chosen)
 			_state.text = tr("TREE_STATE_DAWN")
@@ -403,17 +523,16 @@ func _refresh_card() -> void:
 			_state.text = tr("TREE_STATE_LOCKED").format(cost)
 			color = Palette.TEXT_DIM
 	_state.modulate = color
-	_icon.queue_redraw()
 
 
-func _draw_card_icon() -> void:
-	if _chosen.is_empty():
-		return
-	var middle: Vector2 = _icon.size * 0.5
-	var pen: Pen = Pen.new(_icon)
-	NightPainter.glow(pen, middle, 80.0, Color(Palette.EMBER, 0.3))
-	NightPainter.icon(pen, SkillTree.icon(_chosen), middle, 84.0, Palette.ACCENT_BRIGHT)
-	pen.flush()
+## The numbers of a node before and after it.
+func _change_lines(id: String) -> String:
+	var lines: PackedStringArray = PackedStringArray()
+	for change: NodeChange in NodeChange.of(progress, id):
+		lines.append(
+			"%s  %s\u00a0\u2192\u00a0%s" % [tr(change.name_key), change.before, change.after]
+		)
+	return "\n".join(lines)
 
 
 func _draw_purse_icon(target: Control) -> void:
@@ -447,6 +566,9 @@ func _on_node_pressed(id: String) -> void:
 		return
 	if progress.has_node(id):
 		ask_unlight(id)
+		return
+	if progress.check_buy(id, full_game) == Progress.BuyCheck.OTHER_OATH:
+		ask_swear(SkillTree.oath(id))
 		return
 	buy(id)
 

@@ -7,6 +7,10 @@ const SETTINGS_PATH: String = "user://autoplay_settings.cfg"
 const SAVE_PATH: String = "user://autoplay_save.json"
 
 ## Scenario name from --autoplay=NAME: smoke, places, first, crowd or flash.
+## The dearest node and the purse of a player per dawn, close to what the bot has then.
+const DEAREST: PackedInt32Array = [4000, 4500, 6000, 10000, 16000, 24000, 34000, 48000, 60000]
+const PURSE: PackedInt32Array = [900, 3400, 5200, 9000, 17000, 27000, 41000, 46000, 66000]
+
 var argument: String = "smoke"
 
 var _shot_index: int = 0
@@ -148,13 +152,15 @@ func hold(action: StringName, seconds: float) -> void:
 ## Lights everything that fits one oath.
 func grow(progress: Progress, oath: String) -> void:
 	progress.unlight_all()
-	var purse: int = progress.embers
 	progress.embers = 10000000
+	var most: int = DEAREST[clampi(progress.dawn_count(), 0, DEAREST.size() - 1)]
 	for node: String in SkillTree.ids():
 		var of: String = SkillTree.oath(node)
+		if SkillTree.cost(node) > most:
+			continue
 		if (of.is_empty() or of == oath) and SkillTree.dawns(node) <= progress.dawn_count():
 			progress.buy(node, true)
-	progress.embers = maxi(purse, 5200)
+	progress.embers = PURSE[clampi(progress.dawn_count(), 0, PURSE.size() - 1)]
 
 
 func shot(label: String) -> void:

@@ -201,7 +201,7 @@ func test_bot_shops_cheapest_first_and_keeps_to_one_oath() -> void:
 	bot.shop(progress, false)
 	assert_bool(progress.has_node("deep_flame")).is_false()
 	assert_bool(progress.has_node("slot_5")).is_true()
-	assert_str(progress.oath()).is_equal(bot.oath)
+	assert_array(progress.oaths()).contains_exactly([bot.oath])
 	assert_str(bot.choose_purchase(progress, false)).is_empty()
 
 

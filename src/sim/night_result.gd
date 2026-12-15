@@ -19,6 +19,8 @@ var modifier: String = ""
 ## A deep night: no morning, the seconds are the score.
 var endless: bool = false
 var boss_rounds: int = 0
+## The oath whose candle was at stake, see WayBack.
+var candle: String = ""
 
 
 ## The result of a night as it stands now.
@@ -30,6 +32,7 @@ static func of(sim: NightSim) -> NightResult:
 	outcome.depth = params.depth
 	outcome.seconds = sim.time if params.endless else minf(sim.time, params.duration)
 	outcome.endless = params.endless
+	outcome.candle = params.candle
 	outcome.kills = sim.kills
 	outcome.held = sim.progress()
 	var bonus: float = NightSim.SURVIVE_BONUS if sim.survived else 1.0

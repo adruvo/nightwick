@@ -223,8 +223,10 @@ func step(input: NightInput) -> void:
 		flame = 0.0
 		_finish(false)
 	elif boss != null:
-		# The dawn waits for the boss, however long that takes.
-		if boss.mood == NightBoss.Mood.DEAD:
+		# The dawn waits for the boss, however long that takes. On the way back the night goes
+		# on to its morning even when the boss fell early.
+		var morning: bool = params.candle.is_empty() or time >= params.duration
+		if boss.mood == NightBoss.Mood.DEAD and morning:
 			_finish(true)
 	elif time >= params.duration and not params.endless:
 		_finish(true)

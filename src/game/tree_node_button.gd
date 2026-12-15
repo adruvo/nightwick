@@ -11,9 +11,20 @@ const OATH_COLORS: Dictionary[String, Color] = {
 	"ash": Color("d9a6ff"),
 }
 
+## A lit node in a tree that mostly burns: an ember instead of a flame.
+const EMBERED: Color = Color("4a2c12")
+const EMBERED_RING: Color = Color("b07a2c")
+const EMBERED_ICON: Color = Color("f0c069")
+
 var node_id: String = ""
 var look: Look = Look.LOCKED
 var chosen: bool = false
+## 0 to 1: how far what burns already steps back.
+var settled: float = 0.0
+## Share of the price the purse holds.
+var saved: float = 0.0
+## The next big goal of the player, see TreeGoal.
+var goal: bool = false
 ## Smaller than DIAMETER when the tree has little room.
 var diameter: float = DIAMETER
 
@@ -45,25 +56,31 @@ func _process(delta: float) -> void:
 		queue_redraw()
 
 
+## The medallion says at a glance what to do with the node. What can be lit now shines and
+## carries its price on a tag, what is being saved for fills a ring, what burns already steps
+## back the more of the tree burns, and what is far away is a small dark seed.
 func _draw() -> void:
 	var middle: Vector2 = size * 0.5
-	var radius: float = diameter * 0.5 - 3.0
+	var radius: float = (diameter * 0.5 - 3.0) * _share()
 	var fill: Color = Palette.SURFACE
 	var ring: Color = Palette.OUTLINE
 	var tint: Color = Palette.TEXT_DIM
 	var pen: Pen = Pen.new(self)
 	match look:
 		Look.LIT:
-			fill = Palette.ACCENT
-			ring = Palette.ACCENT_BRIGHT
-			tint = Palette.ACCENT_TEXT
-			NightPainter.glow(pen, middle, radius * 2.0, Color(Palette.EMBER, 0.35))
+			fill = Palette.ACCENT.lerp(EMBERED, settled)
+			ring = Palette.ACCENT_BRIGHT.lerp(EMBERED_RING, settled)
+			# Dark on bright, then bright on dark: halfway between the two nothing would be seen.
+			tint = Palette.ACCENT_TEXT if settled < 0.55 else EMBERED_ICON
+			var glow: Color = Color(Palette.EMBER, lerpf(0.35, 0.1, settled))
+			NightPainter.glow(pen, middle, radius * 2.0, glow)
 		Look.OPEN:
 			var beat: float = 0.5 + 0.5 * sin(_time * 4.0)
 			fill = Palette.SURFACE_RAISED
 			ring = Palette.ACCENT.lerp(Palette.ACCENT_BRIGHT, beat)
 			tint = Palette.ACCENT_BRIGHT
-			NightPainter.glow(pen, middle, radius * (1.7 + 0.2 * beat), Color(Palette.ACCENT, 0.22))
+			var wide: float = radius * (1.9 + 0.3 * beat)
+			NightPainter.glow(pen, middle, wide, Color(Palette.ACCENT, 0.3 + 0.2 * settled))
 		Look.POOR:
 			fill = Palette.SURFACE_RAISED
 			ring = Palette.OUTLINE_BRIGHT
@@ -77,27 +94,65 @@ func _draw() -> void:
 			ring = Palette.NIGHT
 			tint = Palette.NIGHT
 	pen.draw_circle(middle, radius, fill)
-	pen.draw_arc(middle, radius, 0.0, TAU, 48, ring, 3.5, true)
-	NightPainter.icon(pen, SkillTree.icon(node_id), middle, diameter * 0.56, tint)
+	pen.draw_arc(middle, radius, 0.0, TAU, 48, ring, 5.0 if look == Look.OPEN else 3.5, true)
+	if look == Look.POOR and saved > 0.0:
+		var to: float = -PI * 0.5 + TAU * saved
+		pen.draw_arc(middle, radius, -PI * 0.5, to, 48, Palette.ACCENT, 5.0, true)
+	var icon_size: float = radius * 1.2
+	NightPainter.icon(pen, SkillTree.icon(node_id), middle, icon_size, tint)
+	# Oath nodes carry a second ring in the colour of their oath.
+	var oath: String = SkillTree.oath(node_id)
+	if not oath.is_empty():
+		pen.draw_arc(middle, radius - 6.0, 0.0, TAU, 40, Color(OATH_COLORS[oath], 0.9), 2.5)
+	if goal:
+		_draw_goal(pen, middle, radius)
 	if chosen or has_focus():
 		var spin: float = _time * 0.8
 		for part: int in 4:
 			var from: float = spin + TAU * float(part) / 4.0
 			pen.draw_arc(middle, radius + 7.0, from, from + 1.0, 10, Color.WHITE, 3.5, true)
-	# Oath nodes carry a second ring in the colour of their oath.
-	var oath: String = SkillTree.oath(node_id)
-	if not oath.is_empty():
-		pen.draw_arc(middle, radius - 6.0, 0.0, TAU, 40, Color(OATH_COLORS[oath], 0.9), 2.5)
+	if look != Look.LIT and (look != Look.LOCKED or chosen or goal or settled <= 0.0):
+		_draw_price(pen, middle, radius)
 	pen.flush()
-	if look != Look.LIT:
-		var font: Font = get_theme_font("font", "KeycapLabel")
-		var text: String = str(SkillTree.cost(node_id))
-		var color: Color = Palette.ACCENT if look == Look.OPEN else Palette.TEXT_DIM
-		if look == Look.LOCKED:
-			color = Color(Palette.TEXT_DIM, 0.5)
-		var width: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24).x
-		var at: Vector2 = Vector2(middle.x - width * 0.5, size.y + 20.0)
+
+
+## Share of the room the node takes: a busy tree gives it to what can be done now.
+func _share() -> float:
+	match look:
+		Look.LIT:
+			return lerpf(1.0, 0.8, settled)
+		Look.OPEN:
+			return lerpf(1.0, 1.12, settled)
+		Look.LOCKED:
+			return 1.0 if goal else lerpf(1.0, 0.72, settled)
+	return 1.0
+
+
+## Rays around the next big goal.
+func _draw_goal(pen: Pen, middle: Vector2, radius: float) -> void:
+	for ray: int in 12:
+		var way: Vector2 = Vector2.RIGHT.rotated(TAU * float(ray) / 12.0)
+		var far: float = 17.0 if ray % 2 == 0 else 11.0
+		var from: Vector2 = middle + way * (radius + 6.0)
+		pen.draw_line(from, middle + way * (radius + far), Palette.EMBER, 4.0, true)
+
+
+func _draw_price(pen: Pen, middle: Vector2, radius: float) -> void:
+	var font: Font = get_theme_font("font", "KeycapLabel")
+	var text: String = UiText.short(SkillTree.cost(node_id))
+	var wide: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24).x
+	var at: Vector2 = Vector2(middle.x - wide * 0.5, middle.y + radius + 24.0)
+	var color: Color = Palette.TEXT if goal else Palette.TEXT_DIM
+	if look == Look.LOCKED and not goal:
+		color = Color(Palette.TEXT_DIM, 0.5)
+	if look == Look.OPEN:
+		color = Palette.ACCENT_TEXT
+		var tag: Rect2 = Rect2(at.x - 10.0, at.y - 22.0, wide + 20.0, 29.0)
+		pen.draw_rect(tag, Palette.ACCENT)
+		pen.flush()
+	else:
+		pen.flush()
 		draw_string_outline(
-			font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, 6, Palette.BACKGROUND_DEEP
+			font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, 8, Palette.BACKGROUND_DEEP
 		)
-		draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, color)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, color)

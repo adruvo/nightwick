@@ -13,6 +13,9 @@ var embers_to_next: int = -1
 ## Nights still to survive before the last night of the place, -1 when it is behind.
 var nights_to_dawn: int = -1
 
+## Candles that burn on the way back now.
+var candles: int = 0
+
 ## The longest deep nights of the place and which of them was this one.
 var runs: Array[LeaderboardEntry] = []
 var run: String = ""
@@ -52,7 +55,9 @@ func _ready() -> void:
 		title_key = "SUMMARY_DEEP"
 	var title: Label = UiText.key(column, &"HeaderLabel", title_key)
 	title.modulate = Palette.ACCENT_BRIGHT if result.survived else Palette.NIGHT
-	if result.survived and nights_to_dawn == 0:
+	if not result.candle.is_empty():
+		_tell_candle(column)
+	elif result.survived and nights_to_dawn == 0:
 		UiText.key(column, &"AccentLabel", "SUMMARY_DAWN_NEAR")
 	elif result.survived and nights_to_dawn > 0:
 		UiText.plain(column, &"DimLabel", tr("SUMMARY_DAWN_IN").format({"n": nights_to_dawn}))
@@ -106,6 +111,27 @@ func _ready() -> void:
 	await get_tree().process_frame
 	_panel.pivot_offset = _panel.size * 0.5
 	Juice.pop(_panel, 0.3, 0.9)
+
+
+## A night of the way back: the candle, how many burn, and what that many bring.
+func _tell_candle(column: VBoxContainer) -> void:
+	if not result.survived:
+		UiText.key(column, &"DimLabel", "CANDLE_LOST")
+		return
+	var told: Dictionary[String, Variant] = {
+		"name": tr("CANDLE_" + result.candle.to_upper()), "n": candles, "all": WayBack.ALL
+	}
+	UiText.plain(column, &"AccentLabel", tr("CANDLE_LIT").format(told))
+	var key: String = ""
+	if candles == WayBack.SECOND_OATH:
+		key = "CANDLE_SECOND_OATH"
+	elif candles == WayBack.THIRD_OATH:
+		key = "CANDLE_THIRD_OATH"
+	if not key.is_empty():
+		UiText.key(column, &"AccentLabel", key)
+	elif candles < WayBack.SECOND_OATH:
+		var left: int = WayBack.SECOND_OATH - candles
+		UiText.plain(column, &"DimLabel", tr("CANDLE_TO_SECOND").format({"n": left}))
 
 
 ## What the embers are made of besides the ones that were picked up.

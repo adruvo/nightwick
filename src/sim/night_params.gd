@@ -117,6 +117,8 @@ var stomp: bool = false
 var last_stand: float = 0.0
 var warm_wide: float = 1.0
 
+## A night of the way back: the oath whose candle is at stake, see WayBack.
+var candle: String = ""
 ## The night has no morning: it gets deeper until the flame dies.
 var endless: bool = false
 

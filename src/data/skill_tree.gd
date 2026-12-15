@@ -190,8 +190,8 @@ const NODES: Array[Dictionary] = [
 	},
 	{
 		"id": "horde_3",
-		"x": 2.5,
-		"y": 3.0,
+		"x": 2.0,
+		"y": 3.15,
 		"cost": 3000,
 		"req": ["horde_2"],
 		"fx": {"horde_mult": 1.3},
@@ -246,7 +246,7 @@ const NODES: Array[Dictionary] = [
 	{
 		"id": "mortar",
 		"x": 4.5,
-		"y": 0.0,
+		"y": -0.1,
 		"cost": 700,
 		"req": ["beam"],
 		"fx": {"unlock_tower": 3.0},
@@ -338,8 +338,8 @@ const NODES: Array[Dictionary] = [
 	},
 	{
 		"id": "flame_oil",
-		"x": -4.65,
-		"y": 0.05,
+		"x": -4.6,
+		"y": 0.15,
 		"cost": 320,
 		"req": ["oath_flame"],
 		"fx": {"cone_oil": 2.0},
@@ -348,8 +348,8 @@ const NODES: Array[Dictionary] = [
 	},
 	{
 		"id": "flame_after",
-		"x": -4.65,
-		"y": -1.1,
+		"x": -5.6,
+		"y": -0.1,
 		"cost": 700,
 		"req": ["flame_oil"],
 		"fx": {"afterglow": 2.5},
@@ -358,8 +358,8 @@ const NODES: Array[Dictionary] = [
 	},
 	{
 		"id": "flame_burst",
-		"x": -4.3,
-		"y": -2.2,
+		"x": -6.62,
+		"y": -0.15,
 		"cost": 1500,
 		"req": ["flame_after"],
 		"fx": {"flashover": 14.0},
@@ -369,8 +369,8 @@ const NODES: Array[Dictionary] = [
 	# Oath of the march: posts that never stand still.
 	{
 		"id": "oath_march",
-		"x": 3.45,
-		"y": 1.65,
+		"x": 3.35,
+		"y": 1.6,
 		"cost": 150,
 		"req": ["bell"],
 		"fx": {"march_haste": 1.0},
@@ -379,8 +379,8 @@ const NODES: Array[Dictionary] = [
 	},
 	{
 		"id": "march_jump",
-		"x": 4.55,
-		"y": 1.2,
+		"x": 4.3,
+		"y": 1.45,
 		"cost": 320,
 		"req": ["oath_march"],
 		"fx": {"spark_jumps": 4},
@@ -389,8 +389,8 @@ const NODES: Array[Dictionary] = [
 	},
 	{
 		"id": "march_brittle",
-		"x": 5.6,
-		"y": 0.7,
+		"x": 4.95,
+		"y": 0.75,
 		"cost": 700,
 		"req": ["march_jump"],
 		"fx": {"brittle": 2.0},
@@ -399,8 +399,8 @@ const NODES: Array[Dictionary] = [
 	},
 	{
 		"id": "march_light",
-		"x": 5.65,
-		"y": -0.5,
+		"x": 5.9,
+		"y": 0.62,
 		"cost": 1500,
 		"req": ["march_brittle"],
 		"fx": {"own_light": 1.0, "damage_mult": 1.2},

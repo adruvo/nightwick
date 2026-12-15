@@ -407,9 +407,13 @@ func choose_night(progress: Progress) -> String:
 	return offered[0]
 
 
-## Plays one whole night without a view and applies it to the progress.
-func play_night(progress: Progress, tick_seconds: float = 1.0 / 30.0) -> NightResult:
-	var sim: NightSim = NightSim.new(progress.build_params(choose_night(progress)), tick_seconds)
+## Plays one whole night without a view and applies it to the progress. choice is what the
+## twist panel would give, "" leaves it to the bot.
+func play_night(
+	progress: Progress, tick_seconds: float = 1.0 / 30.0, choice: String = ""
+) -> NightResult:
+	var picked: String = choose_night(progress) if choice.is_empty() else choice
+	var sim: NightSim = NightSim.new(progress.build_params(picked), tick_seconds)
 	_flaring = false
 	_look_wait = 0.0
 	_move_wait = 0.0

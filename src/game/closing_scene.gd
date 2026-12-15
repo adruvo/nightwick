@@ -186,6 +186,7 @@ func _show_end() -> void:
 		"all": Places.COUNT,
 	}
 	UiText.plain(lines, &"DimLabel", tr("CLOSING_DEEP").format(lamps), true)
+	UiText.key(lines, &"", "CLOSING_BACK", true)
 	_button = _add_button("CLOSING_GO_ON", true)
 	_button.pressed.connect(continued.emit)
 	_add_button("PAUSE_TO_MENU", false).pressed.connect(menu_requested.emit)

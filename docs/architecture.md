@@ -91,10 +91,18 @@ tests run thousands of ticks in milliseconds.
   for all posts, rings and lines. Every painter takes a `Pen`. Stones, reeds and planks are
   only drawn again when the light on them changed (`NightView._scenery_changed`), the reeds
   sway in `scenery.gdshader`.
-- `NightHud` lives in two lanes at the sides (`NightHud.LANE`). Announcements of a night go to
-  `NightNotes` in the right lane, global toasts are sent there too (`Toast.lane`). The middle
-  belongs to the light and the boss: `NightBoss.FARTHEST` and `NightView.ZOOM_BOSS` keep the
-  boss between the lanes, `test/integration/night_hud_test.gd` checks it.
+- `NightHud` is a solid frame: a bar at the top and a dock at each side. The night is seen
+  through the window between them (`NightHud.field`), and `NightView.show_through` centres and
+  zooms the picture for that window, so no panel ever lies on a nightmare and no nightmare under a
+  panel. Announcements go to `NightNotes` in the bar, global toasts too (`Toast.lane`).
+  `test/integration/night_hud_test.gd` checks the parts, `NightBoss.FARTHEST` keeps a boss inside.
+- The second road is `WayBack`: boss, twist and size of the horde per place, and which candle a
+  night is about. `Progress.build_params` asks `WayBack.prepare`, `apply_result` asks `settle`.
+  `OathBook` says which oath may burn and changes one for another.
+  A boss there must not be the one of `Places.BOSS`.
+- `TreeGoal` (what to save for) and `NodeChange` (numbers before and after) are what the tree
+  says about itself. Both are plain classes, `TreeScreen` only shows them.
+  A moved node must not let lines cross, `test/unit/tree_goal_test.gd` checks it.
 - `GroundLayer` draws the lit ground. The full shader computes every stone per pixel; the lite
   one bakes the bare ground of a place into a texture once and only lights it. Both include
   the same light code. `Settings.wants_cheap_light()` decides: phones by default.
