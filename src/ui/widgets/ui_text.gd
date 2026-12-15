@@ -44,6 +44,14 @@ static func grow_on_phone(
 	label.add_theme_font_size_override(&"font_size", roundi(float(base) * factor))
 
 
+## The same for a control already in the tree, whatever variation it inherits its size from.
+static func grow_in_tree_on_phone(control: Control, factor: float = PHONE_GROWTH) -> void:
+	if not Mobile.is_phone():
+		return
+	var base: int = control.get_theme_font_size(&"font_size")
+	control.add_theme_font_size_override(&"font_size", roundi(float(base) * factor))
+
+
 ## A number that fits under a small thing: 26000 is 26k.
 static func short(number: int) -> String:
 	return str(number) if number < 10000 else "%dk" % (number / 1000)

@@ -47,7 +47,9 @@ Google Play asks for 36 in new apps and updates since 2026-08-31.
 The picture is laid out for 1920x1080 and a phone shows it on a small glass, so text that is read
 while playing grows there (`UiText.grow_on_phone`): the hint bar 1.5 times (it only shows with a
 keyboard or a pad), the hint cards beside the lantern 1.3 times and wider, the small labels of the
-HUD 1.35 times. The records screen has its own larger text.
+HUD 1.35 times. The records screen has its own larger text. The main menu grows its words 1.4
+times and its buttons 1.3 by 1.22 (`UiText.grow_in_tree_on_phone`, for controls whose size
+comes from an inherited variation) and closes the gaps between them so all of it still fits.
 
 ## The ground on phones
 

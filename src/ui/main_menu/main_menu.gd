@@ -3,6 +3,11 @@ extends Control
 ## itself. Works with keyboard, gamepad, mouse and touch.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
+## On a phone the words of the menu grow by this much, the buttons by the other.
+const PHONE_GROWTH: float = 1.4
+const PHONE_BUTTON: Vector2 = Vector2(1.3, 1.22)
+const PHONE_SEPARATION: int = 12
+const PHONE_GAP: float = 12.0
 
 var _view: NightView
 var _sim: NightSim
@@ -19,6 +24,9 @@ var _ticker: FixedTick = FixedTick.new(60)
 @onready var _demo_badge: PanelContainer = %DemoBadge
 @onready var _version: Label = %Version
 @onready var _hints: HintBar = %Hints
+@onready var _column: VBoxContainer = %Column
+@onready var _tagline: Label = %Tagline
+@onready var _gap: Control = %Gap
 
 
 func _ready() -> void:
@@ -41,6 +49,7 @@ func _ready() -> void:
 	_play.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_progress.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_refresh_progress()
+	_grow_for_phone()
 	# An old save earns what it already did, before the list is ever opened.
 	Platform.achievements.record(Progress.from_save(Save.data), null)
 	Audio.play_night_loops()
@@ -108,6 +117,20 @@ func _start_attract() -> void:
 	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	add_child(shade)
 	move_child(shade, 1)
+
+
+## A phone shows the 1920x1080 menu on a small glass: words and buttons grow there, the gaps
+## between them shrink so that everything still fits above the footer.
+func _grow_for_phone() -> void:
+	if not Mobile.is_phone():
+		return
+	for button: Button in [_play, _records, _settings, _quit, _new_game]:
+		UiText.grow_in_tree_on_phone(button, PHONE_GROWTH)
+		button.custom_minimum_size = button.custom_minimum_size * PHONE_BUTTON
+	for label: Label in [_tagline, _progress, _version]:
+		UiText.grow_in_tree_on_phone(label, PHONE_GROWTH)
+	_column.add_theme_constant_override(&"separation", PHONE_SEPARATION)
+	_gap.custom_minimum_size.y = PHONE_GAP
 
 
 func _is_blocked() -> bool:
