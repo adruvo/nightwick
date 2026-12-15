@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.9.2, milestone 7: the content of 1.0)
+## State (0.9.3, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -26,7 +26,8 @@ Playable from the main menu over eight places to the end of the story:
   with the night in the window between, so that nothing is hidden by the other, a cheaper ground for phones.
 - The demo holds the first two places. Save version 3, versions 1 and 2 are migrated. Version
   0.9.0: everything 1.0 needs is in, nothing was played by people yet. Version 0.9.1: the art
-  pass, 0.9.2: bosses, grounds and phone text (see milestone 7).
+  pass, 0.9.2: bosses, grounds and phone text, 0.9.3: readable bosses, grounds of the first three
+  places, the phone menu and the ash of the way back (see milestone 7).
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -56,13 +57,16 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
    Howler were softened, the Eclipse made milder and the late twists held back until the
    Broken Bridge before the balance jobs passed again (the first versions made one oath 1.5 to
    1.9 times slower than another in the fen and on the last places); whether they ask a real
-   decision is a question for playtests. The way back with its seven new twists was measured
-   again in 0.9.2: 1.08 to 1.71 tries per candle, the most 6 (the stones in a tempest, flame alone).
+   decision is a question for playtests. The way back was measured again in 0.9.3: 1.00 to 2.38
+   tries per candle and lap, the most 8 (one candle of the flame beside the ash).
    The fen is now the closest place of the journey: the slowest oath 1.41 times the fastest, the
    limit is 1.5.
 8. The tree of 90 nodes fills the whole screen late in the game. What burns is dim now and what
    can be paid glows, but it stays a large picture on a small phone.
-9. **The ash** is the easy build of the way back: nearly every candle burns at the first try.
+9. **The ash** was the easy build of the way back. Since 0.9.3 every place meets it with a twist
+   that argues with it and the dark is four depths deeper while it burns: alone it needs 1.50 to
+   2.00 tries per candle (the flame 2.12 to 2.38). The march beside the ash still lights nearly
+   every candle at the first try (1.00 to 1.38).
 
 ## Road to 1.0
 
@@ -96,7 +100,13 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
    body, the ground of every place keeps a faint moonlit pattern in the dark, the keeper has a
    warm outline over the horde, the hint bar and night labels grow on phones, and the hill horde
    was thinned (0.57 to 0.52) so the oaths stand 1.28 apart there instead of 1.45. Frame time with 3000
-   nightmares 3.42 ms (GPU 0.75 ms).
+   nightmares 3.42 ms (GPU 0.75 ms). In 0.9.3 the light of a boss is drawn under the horde so the boss
+   stands dark in front of it, and its rings and the hint ring lie outside its body; the stones
+   got paved avenues and an outer ring, the fen moonlit runnels and tussocks, the gorge of the
+   bridge a river far below; the version number stands beside the key hints on the dark side of
+   the menu; the menu grows its words and buttons on phones; the ash of the way back is harder
+   (weak spot 9). Frame time with 3000 nightmares 3.22 to 3.26 ms (GPU 0.78 ms, 0.74 ms before it on the same
+   day).
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create), Steam page and demo,
    `GameConfig.STORE_URL`, the unlock on mobile, 1.0.0 after the playtest fixes.
