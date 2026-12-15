@@ -21,6 +21,8 @@ var endless: bool = false
 var boss_rounds: int = 0
 ## The oath whose candle was at stake, see WayBack.
 var candle: String = ""
+## The flame ended the night as strong as it began and never had to come back.
+var whole_flame: bool = false
 
 
 ## The result of a night as it stands now.
@@ -47,4 +49,5 @@ static func of(sim: NightSim) -> NightResult:
 	outcome.modifier = params.modifier
 	outcome.boss_rounds = sim.boss.rounds if sim.boss != null else 0
 	outcome.kills_by_type = sim.kills_by_type.duplicate()
+	outcome.whole_flame = sim.flame >= params.flame_max - 0.001 and sim.relights == params.relights
 	return outcome

@@ -1,5 +1,5 @@
 extends Control
-## Main menu: play or continue, settings, quit, new game. Behind it a small night plays by
+## Main menu: play or continue, records, settings, quit, new game. Behind it a small night plays by
 ## itself. Works with keyboard, gamepad, mouse and touch.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
@@ -11,6 +11,7 @@ var _ticker: FixedTick = FixedTick.new(60)
 
 @onready var _content: MarginContainer = %Content
 @onready var _play: Button = %Play
+@onready var _records: Button = %Records
 @onready var _settings: Button = %Settings
 @onready var _quit: Button = %Quit
 @onready var _new_game: Button = %NewGame
@@ -24,6 +25,7 @@ func _ready() -> void:
 	_start_attract()
 	SafeArea.keep(_content)
 	_play.pressed.connect(_on_play)
+	_records.pressed.connect(_on_records)
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
 	_new_game.pressed.connect(_on_new_game)
@@ -36,6 +38,8 @@ func _ready() -> void:
 	_play.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_progress.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_refresh_progress()
+	# An old save earns what it already did, before the list is ever opened.
+	Platform.achievements.record(Progress.from_save(Save.data), null)
 	Audio.play_night_loops()
 	UiOverlay.focus(_play)
 	Juice.slide_in(_content, Vector2(-60.0, 0.0), 0.4)
@@ -131,6 +135,10 @@ func _refresh_progress() -> void:
 func _on_play() -> void:
 	Audio.play_ui(&"ui_confirm")
 	SceneRouter.go_to_game()
+
+
+func _on_records() -> void:
+	UiOverlay.open(_content, RecordsScreen.new(), self)
 
 
 func _on_settings() -> void:

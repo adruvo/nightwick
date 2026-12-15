@@ -1,20 +1,18 @@
 class_name NightReport
 extends RefCounted
 ## Tells the platform what happened in a night: stats and achievements. Nothing is sent
-## while the app id is the test app of Valve.
+## while the app id is the test app of Valve, but the achievements are kept on the device.
 
 
-static func send(result: NightResult, progress: Progress) -> void:
+## Returns the achievements the night unlocked.
+static func send(result: NightResult, progress: Progress) -> PackedStringArray:
 	if result.endless:
 		# The board decides itself what may leave this device.
 		var run: String = DeepBoard.run_id(progress.run_seed, progress.nights)
 		Platform.deep.submit(result.place, result.seconds, run, progress.nights)
-	if not GameConfig.may_write_to_platform(Platform.backend.backend_name()):
-		return
-	Platform.backend.add_stat_int(GameConfig.STAT_KILLS, result.kills)
-	Platform.backend.add_stat_int(GameConfig.STAT_NIGHTS, 1)
-	if result.survived:
-		Platform.backend.unlock_achievement(GameConfig.ACHIEVEMENT_FIRST_NIGHT)
-		if result.final_night:
-			Platform.backend.unlock_achievement(GameConfig.ACHIEVEMENT_FIRST_DAWN)
-	Platform.backend.store_stats()
+	var fresh: PackedStringArray = Platform.achievements.record(progress, result)
+	if GameConfig.may_write_to_platform(Platform.backend.backend_name()):
+		Platform.backend.add_stat_int(GameConfig.STAT_KILLS, result.kills)
+		Platform.backend.add_stat_int(GameConfig.STAT_NIGHTS, 1)
+		Platform.backend.store_stats()
+	return fresh

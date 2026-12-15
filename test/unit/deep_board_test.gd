@@ -59,3 +59,41 @@ func test_nothing_is_sent_to_the_shared_steam_test_app() -> void:
 	assert_int(board.top(Places.STONES).size()).is_equal(1)
 	if not GameConfig.may_write_to_platform("steam"):
 		assert_array(Array(steam.calls)).is_empty()
+
+
+func test_the_board_of_everyone_falls_back_to_the_device_on_the_test_app() -> void:
+	var steam: FakeSteam = FakeSteam.new()
+	var backend: SteamBackend = SteamBackend.new(steam, GameConfig.STEAM_TEST_APP_ID)
+	backend.initialize()
+	var board: DeepBoard = DeepBoard.new(backend, _runs())
+	var answers: Array[bool] = []
+	board.global_received.connect(
+		func(place: int, entries: Array[LeaderboardEntry], available: bool) -> void:
+			assert_int(place).is_equal(Places.FEN)
+			assert_int(entries.size()).is_equal(0)
+			answers.append(available)
+	)
+	board.fetch_global(Places.FEN)
+	assert_bool(board.has_global()).is_false()
+	assert_array(answers).is_equal([false])
+	var alone: NullBackend = _runs()
+	assert_bool(DeepBoard.new(alone, alone).has_global()).is_false()
+
+
+func test_the_board_of_everyone_answers_for_its_place() -> void:
+	var everyone: NullBackend = _runs()
+	everyone.submit_score(DeepBoard.board(Places.MILL), 200)
+	var board: DeepBoard = DeepBoard.new(everyone, _runs())
+	assert_bool(board.has_global()).is_true()
+	var got: Array[int] = []
+	board.global_received.connect(
+		func(place: int, entries: Array[LeaderboardEntry], available: bool) -> void:
+			assert_bool(available).is_true()
+			got.append(place)
+			got.append(entries.size())
+			got.append(entries[0].score if entries.size() > 0 else 0)
+	)
+	board.fetch_global(Places.MILL)
+	assert_array(got).is_equal([Places.MILL, 1, 200])
+	everyone.fetch_top(DeepBoard.board(Places.MILL))
+	assert_int(got.size()).is_equal(3)

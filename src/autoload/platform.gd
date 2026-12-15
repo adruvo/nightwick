@@ -11,6 +11,8 @@ var iap: IapBackend
 var entitlements: Entitlements
 ## The longest deep nights, kept on this device whatever the platform is.
 var deep: DeepBoard
+## The achievements, kept on this device whatever the platform is.
+var achievements: AchievementBook
 
 var _local: NullBackend
 
@@ -24,6 +26,7 @@ func _ready() -> void:
 		_local = NullBackend.new(NULL_STORAGE_PATH)
 		_local.initialize()
 	deep = DeepBoard.new(backend, _local)
+	achievements = AchievementBook.new(backend, _local)
 	iap = _create_iap()
 	entitlements = Entitlements.new(
 		backend,

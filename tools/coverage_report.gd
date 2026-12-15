@@ -13,6 +13,7 @@ const VIEW_FOLDERS: PackedStringArray = [
 	"res://src/game/",
 	"res://src/ui/main_menu/",
 	"res://src/ui/settings/",
+	"res://src/ui/records/",
 	"res://src/ui/pause/",
 	"res://src/ui/dialogs/",
 	"res://src/ui/widgets/",

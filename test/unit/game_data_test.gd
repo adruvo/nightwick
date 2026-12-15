@@ -154,8 +154,6 @@ func test_every_data_text_key_is_translated() -> void:
 
 func test_game_config_names() -> void:
 	assert_str(GameConfig.GAME_ID).is_equal("nightwick")
-	assert_str(GameConfig.ACHIEVEMENT_FIRST_DAWN).is_not_empty()
-	assert_str(GameConfig.ACHIEVEMENT_FIRST_NIGHT).is_not_empty()
 	assert_str(GameConfig.STAT_KILLS).is_not_equal(GameConfig.STAT_NIGHTS)
 
 
@@ -175,4 +173,19 @@ func test_the_tree_has_three_oaths_and_enough_nodes_that_change_behaviour() -> v
 	for id: String in SkillTree.ids():
 		var changes: bool = TreeGoal.changes_behaviour(id)
 		new_rules += 1 if changes else 0
-	assert_int(new_rules).is_greater_equal(12)
+	assert_int(new_rules).is_greater_equal(35)
+
+
+## The content targets of 1.0 in docs/plan.md.
+func test_the_content_of_one_point_zero_is_there() -> void:
+	assert_int(Places.COUNT).is_equal(8)
+	assert_int(SkillTree.count()).is_equal(90)
+	assert_int(TowerTypes.COUNT).is_equal(8)
+	assert_int(EnemyTypes.COMMON.size()).is_equal(12)
+	var bosses: int = 0
+	for type: int in EnemyTypes.COUNT:
+		bosses += EnemyTypes.IS_BOSS[type]
+	assert_int(bosses).is_equal(4)
+	assert_int(NightModifiers.IDS.size()).is_equal(12)
+	assert_int(Achievements.IDS.size()).is_equal(30)
+	assert_int(WayBack.ALL).is_equal(24)

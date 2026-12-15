@@ -454,7 +454,9 @@ func _begin_ending() -> void:
 	_last_result = sim.result()
 	_last_records = progress.apply_result(_last_result)
 	save_progress()
-	NightReport.send(_last_result, progress)
+	for id: String in NightReport.send(_last_result, progress):
+		var title: String = tr(Achievements.name_key(id))
+		Events.toast_requested.emit(tr("TOAST_ACHIEVEMENT").format({"name": title}))
 	var tween: Tween = create_tween()
 	if _last_result.survived:
 		Audio.play_sfx(&"dawn" if _last_result.final_night else &"night_won")

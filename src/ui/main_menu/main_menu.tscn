@@ -67,6 +67,13 @@ size_flags_horizontal = 0
 theme_type_variation = &"PrimaryButton"
 text = "MENU_PLAY"
 
+[node name="Records" type="Button" parent="Content/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(460, 84)
+layout_mode = 2
+size_flags_horizontal = 0
+text = "MENU_RECORDS"
+
 [node name="Settings" type="Button" parent="Content/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(460, 84)
