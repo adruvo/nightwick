@@ -90,8 +90,14 @@ tests run thousands of ticks in milliseconds.
   Capacities of those arrays are multiples of `SwarmTexture.WIDTH`.
 - Nightmares are one MultiMesh drawn three times with the uniform `layer`: the crowd, the single
   dangers over it, the bosses on top. `crowd` (from the number alive) thins the small ones and
-  dims deaths and hits, so a great horde does not turn into one mass.
-- `NightEffects` turns the `ev_*` fields of a step into sparks, bolts and marks. `NightControls`
+  dims deaths and hits, so a great horde does not turn into one mass. Each body is ink dark with
+  an outline in the colour of its kind and casts its own shadow inside its quad (a halo and a
+  blob that falls down the screen), so the horde reads on every ground without a second pass.
+- The lantern has a keeper beside it (`NightPainter.keeper`, `keeper_hand`), drawn in the same
+  `Pen` layer as the lantern, inside the ring of the gauges.
+- `NightEffects` turns the `ev_*` fields of a step into sparks, bolts and marks. A death is a
+  flash, a puff and hot shards, a large body adds a shock ring; a boss that changes its phase
+  or falls gets two rings, and `NightFeedback` adds a longer shake and hit-stop. `NightControls`
   holds what the hands do, `Game` turns it into orders. `HudPainter` and `UiText` are the shared
   small pictures and labels of the screens.
 - Phones get packs: above `NightParams.pack_from` nightmares the stream sends one body for two or

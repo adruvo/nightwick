@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.9.0, milestone 7: the content of 1.0)
+## State (0.9.1, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -25,7 +25,8 @@ Playable from the main menu over eight places to the end of the story:
 - 1x and 2x speed, a no-flash mode for the whole picture, a solid frame of the interface
   with the night in the window between, so that nothing is hidden by the other, a cheaper ground for phones.
 - The demo holds the first two places. Save version 3, versions 1 and 2 are migrated. Version
-  0.9.0: everything 1.0 needs is in, nothing was played by people yet.
+  0.9.0: everything 1.0 needs is in, nothing was played by people yet. Version 0.9.1: the art
+  pass (see milestone 7).
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -77,7 +78,15 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
    music (waits for the owner) and a sound pass by ear. Nothing more should be built before them.
 2. **Milestone 7** (done in 0.9.0): the six missing twists, the twelve nightmares, 30
    achievements kept on the device, the records screen with the boards of the deep nights and
-   the fallback to the device, an art pass on the posts.
+   the fallback to the device, an art pass on the posts. In 0.9.1 the art pass on the rest:
+   ink dark nightmares with an outline in the colour of their kind and a shadow of their own,
+   so the horde reads on every ground; a moonlit top edge; a jump on every hit and a stomp in
+   the step of the Hulk; deaths that burst into a flash and hot shards, large ones with a shock
+   ring; boss phases and boss deaths with two rings, a longer shake and hit-stop; a living seam
+   at the edge of the light with the deepest dark right behind it; a hooded keeper beside the
+   lantern; larger text on the records screen of phones. Frame time with 3000 nightmares 3.32
+   to 3.45 ms (GPU 0.79 to 0.88 ms). The bright places (mill, ice, lighthouse, wood, hill) still
+   have their own grounds unchanged: only the dark around them is a little deeper.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create), Steam page and demo,
    `GameConfig.STORE_URL`, the unlock on mobile, 1.0.0 after the playtest fixes.
