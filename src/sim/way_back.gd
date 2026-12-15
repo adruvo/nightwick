@@ -19,6 +19,9 @@ const FIRST_DEPTH: int = 23
 const DEEPER_EVERY: int = 4
 ## Two oaths at once are much stronger than one: so much deeper it gets with them.
 const DEEPER_WITH_TWO: int = 4
+## The ash lit nearly every candle at the first try, alone and beside another oath: while it
+## burns the dark of this road is this much deeper.
+const DEEPER_WITH_ASH: int = 4
 ## Who waits where. Never the boss of the first road.
 const BOSS: PackedInt32Array = [
 	EnemyTypes.WEAVER,
@@ -37,11 +40,11 @@ const HORDE: PackedFloat32Array = [1.1, 0.67, 0.8, 1.05, 1.05, 0.8, 1.1, 1.1]
 const TWISTS: Array[Array] = [
 	[NightModifiers.TEMPEST, NightModifiers.TWO_FRONTS, NightModifiers.STILL_AIR],
 	[NightModifiers.DRY_WELL, NightModifiers.ECLIPSE, NightModifiers.SKITTERS],
-	[NightModifiers.GLOOM_TIDE, NightModifiers.SKITTERS, NightModifiers.TWO_FRONTS],
-	[NightModifiers.SKITTERS, NightModifiers.HUNGRY, NightModifiers.TEMPEST],
-	[NightModifiers.TIDES, NightModifiers.GLOOM_TIDE, NightModifiers.LOW_WICK],
+	[NightModifiers.GLOOM_TIDE, NightModifiers.SKITTERS, NightModifiers.RESTLESS],
+	[NightModifiers.SKITTERS, NightModifiers.HUNGRY, NightModifiers.STILL_AIR],
+	[NightModifiers.LOW_WICK, NightModifiers.GLOOM_TIDE, NightModifiers.TIDES],
 	[NightModifiers.GLOOM_TIDE, NightModifiers.TWO_FRONTS, NightModifiers.RESTLESS],
-	[NightModifiers.TEMPEST, NightModifiers.GLOOM_TIDE, NightModifiers.TWO_FRONTS],
+	[NightModifiers.TEMPEST, NightModifiers.GLOOM_TIDE, NightModifiers.SKITTERS],
 	[NightModifiers.TWO_FRONTS, NightModifiers.SKITTERS, NightModifiers.TIDES],
 ]
 
@@ -95,6 +98,7 @@ static func offers(progress: Progress) -> PackedStringArray:
 static func depth(progress: Progress) -> int:
 	var burning: int = candles(progress)
 	var more: int = DEEPER_WITH_TWO if burning >= SECOND_OATH else 0
+	more += DEEPER_WITH_ASH if progress.oaths().has("ash") else 0
 	return FIRST_DEPTH + burning / DEEPER_EVERY + more
 
 

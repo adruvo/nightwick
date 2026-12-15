@@ -176,9 +176,13 @@ the game already had, put against each other (`src/sim/way_back.gd`):
 - **What was beaten has moved.** In every place waits a boss that never stood there: the Weaver
   in the stones, the Stag in the fen, the Shroudmoth on the bridge, the Night Itself at the mill
   and on the ice, the Stag at the lighthouse, the Shroudmoth in the wood, the Weaver on the hill.
-- **The twist argues with the oath.** Each oath meets another twist in a place: the flame a small
-  light in the fen, the march two fronts in the stones, the ash the same on
-  the ice. So the same place asks for something else per build.
+- **The twist argues with the oath.** Each oath meets another twist in a place: the flame a low
+  wick on the ice, the march two fronts in the stones, the ash the tide of night on the ice. So the same
+  place asks for something else per build. Since 0.9.3 every place meets the ash with a twist that
+  argues with it (skitters, still air, restless dark or the tides), the flame in six places and the
+  march in four.
+- **The ash makes the dark deeper.** The ash lit nearly every candle at the first try. While it
+  burns, alone or beside another oath, a candle night is `WayBack.DEEPER_WITH_ASH` depths deeper.
 - **A candle per oath and place, 24 in all.** A candle night lasts two minutes and ends only when
   the morning is there and the boss has fallen. It starts at depth 23 and gets one deeper every
   four candles. A lost one leaves the next horde thinner and the boss wounded, like a last night.
@@ -187,20 +191,27 @@ the game already had, put against each other (`src/sim/way_back.gd`):
 - The tree changes an oath in one step, the old branch is paid back in full.
 
 Measured with the bot from the saves at the end of its first road, two seeds per oath, three laps
-with the oaths in turn, measured again for 0.9.2 with the 12 twists (2026-12-15):
+with the oaths in turn, measured again for 0.9.3 with the ash four depths deeper (2026-12-15):
 
 | | Before | Now |
 | --- | --- | --- |
 | What is left after the end | 8 deep lamps | 24 candles and 8 deep lamps |
-| Night time to finish it | about 20 min | 51 to 73 min |
-| Nights | 8 | 26 to 41 |
-| Tries per candle | | 1.08 to 1.71, the most 6 (stones in a tempest, sworn flame) |
+| Night time to finish it | about 20 min | 52 to 76 min |
+| Nights | 8 | 27 to 42 |
+| Tries per candle | | 1.00 to 2.38 a lap, the most 8 (one candle of flame beside ash) |
+| Ash alone, tries per candle | | 1.50 and 2.00 (0.9.2: 1.38 and 1.25; the flame alone 2.12 and 2.38) |
 | Bosses per place | 1 | 2 |
 | Builds that can win a place | one oath | every oath, then two and three at once |
 
 On the first road the bot made 17 to 25 orders a minute with every oath and flared 75 to 93
 percent of the time, so a second road with another oath alone would not have played differently.
 That is why the twists argue with the oath, and the reward is two oaths at once.
+
+In 0.9.2 the ash alone lit 11 of 16 candles at the first try and beside another oath nearly all.
+Twists that argue with it in all eight places changed nothing measurable (1.25 to 1.50 tries per
+candle), so the dark is deeper while it burns: three depths gave 1.62 and 1.88, five 1.75 and 2.25
+with one candle needing eight tries, four 1.50 and 2.00. The march beside the ash still lights its
+candles at the first try (1.00 to 1.38); that pair is the strongest build of the second road.
 
 ### Deep night
 

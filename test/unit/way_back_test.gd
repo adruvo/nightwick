@@ -47,6 +47,18 @@ func test_every_oath_meets_another_twist_in_a_place() -> void:
 	assert_str(WayBack.twist(-1, "flame")).is_empty()
 
 
+func test_the_twists_of_the_way_back_argue_with_the_oath() -> void:
+	var against: Dictionary[String, int] = {}
+	for place: int in Places.COUNT:
+		for oath: String in SkillTree.OATHS:
+			if NightModifiers.argues(WayBack.twist(place, oath)) == oath:
+				against[oath] = against.get(oath, 0) + 1
+	for oath: String in SkillTree.OATHS:
+		assert_int(against.get(oath, 0)).override_failure_message(oath).is_greater_equal(4)
+	# The ash lit nearly every candle at the first try: every place now argues with it.
+	assert_int(against.get("ash", 0)).is_equal(Places.COUNT)
+
+
 func test_the_way_back_opens_after_the_last_dawn_for_the_sworn_oath() -> void:
 	var progress: Progress = _finished("march")
 	assert_array(Array(WayBack.offers(progress))).contains_exactly(["march"])
@@ -66,6 +78,15 @@ func test_a_candle_night_has_its_own_rules() -> void:
 	assert_float(params.duration).is_equal(WayBack.SECONDS)
 	# Not sworn, so not offered.
 	assert_str(progress.build_params(WayBack.CHOICE + "ash").candle).is_empty()
+
+
+func test_the_way_back_is_deeper_while_the_ash_burns() -> void:
+	var flame: Progress = _finished("flame")
+	var ash: Progress = _finished("ash")
+	assert_int(WayBack.depth(ash)).is_equal(WayBack.depth(flame) + WayBack.DEEPER_WITH_ASH)
+	ash.travel(Places.FEN, true)
+	var params: NightParams = ash.build_params(WayBack.CHOICE + "ash")
+	assert_int(params.depth).is_equal(WayBack.FIRST_DEPTH + WayBack.DEEPER_WITH_ASH)
 
 
 func test_a_lost_candle_night_leaves_the_next_one_easier_and_the_road_as_it_was() -> void:
