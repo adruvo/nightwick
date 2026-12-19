@@ -52,6 +52,9 @@ const float SIZES[16] = float[16](
 	62.0, 108.0
 );
 
+#include "res://src/game/shaders/shapes.gdshaderinc"
+#include "res://src/game/shaders/night_body.gdshaderinc"
+
 bool is_boss(int type) {
 	return type == 5 || type == 9 || type == 12 || type == 13;
 }
@@ -162,8 +165,15 @@ void vertex() {
 			local.y += 5.0 * sin(beat * 1.4);
 			local.x += 3.0 * sin(beat * 2.3);
 		} else if (type == 13) {
-			// The Night: swells while it has no body, gasps when it has one.
-			local *= 1.0 + mix(0.07 * sin(beat * 9.0), 0.04 * sin(beat * 1.2), v_slow);
+			if (boss_mood == 3) {
+				// The Night choked: it heaves at every gasp, and shudders in its last third.
+				local *= 1.0 + 0.06 * night_gasp(beat);
+				float last = night_last(clamp(floor((1.0 - boss_hp) * 3.0 + 0.02), 0.0, 2.0));
+				local += vec2(2.5 * sin(time * 37.0), 2.0 * sin(time * 29.0)) * last;
+			} else {
+				// Without a body it swells like a held breath.
+				local *= 1.0 + mix(0.07 * sin(beat * 9.0), 0.04 * sin(beat * 1.2), v_slow);
+			}
 		} else if (type == 14) {
 			// Wisp: drifts in loose loops like a moth around a candle.
 			local.y += 6.0 * sin(beat * 3.1);
@@ -193,37 +203,6 @@ void vertex() {
 		float behind = smoothstep(50.0, 230.0, dist - reach) * crowd * (1.0 - v_lit);
 		v_front = mix(1.0, BEHIND[layer], behind);
 	}
-}
-
-float circle(vec2 p, vec2 c, float r) {
-	return length(p - c) - r;
-}
-
-float smin(float a, float b, float k) {
-	float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0);
-	return mix(b, a, h) - k * h * (1.0 - h);
-}
-
-float limb(vec2 p, vec2 a, vec2 b, float thick) {
-	vec2 along = b - a;
-	float at = clamp(dot(p - a, along) / dot(along, along), 0.0, 1.0);
-	return length(p - a - along * at) - thick * (1.0 - 0.6 * at);
-}
-
-float eye(vec2 p, vec2 c, float r) {
-	return 1.0 - smoothstep(r * 0.4, r, length(p - c));
-}
-
-// Turns a point counter-clockwise by a.
-vec2 turned(vec2 p, float a) {
-	float c = cos(a);
-	float s = sin(a);
-	return vec2(p.x * c - p.y * s, p.x * s + p.y * c);
-}
-
-// An ellipse with radii r, close enough to a distance for the edge.
-float oval(vec2 p, vec2 c, vec2 r) {
-	return (length((p - c) / r) - 1.0) * min(r.x, r.y);
 }
 
 // Thirds of its health a boss has lost, 0 to 2: each one opens another glowing crack in it.
@@ -534,45 +513,47 @@ void fragment() {
 	} else if (type == 13) {
 		// The Night: a drifting shroud of torn dark hung with eyes, around a maw of teeth. When
 		// it breathes the maw gapes, the mist spirals into it and every eye opens on the flame.
-		// Choked, it has to take a body: a black crown of horns, its maw shut into a glowing
-		// seam, its eyes closed.
-		float d = length(p);
-		float at_turn = atan(p.y, p.x);
-		float breathe = boss_mood == 2 ? 1.0 - v_slow : 0.0;
-		float choked = boss_mood == 3 ? 1.0 : 0.0;
-		float swirl = at_turn + breathe * (1.6 * d - beat * 0.9);
-		// Arms of mist of every length, so it never reads as a wheel; they twist into the maw.
-		float torn = 0.5 * sin(swirl * 5.0 + beat * 0.5) + 0.5 * sin(swirl * 8.0 - beat * 0.7 + 1.0);
-		torn = 0.22 * torn * abs(torn) + 0.05 * sin(swirl * 21.0 + d * 9.0 - beat * 1.6);
-		// A crown of seven horns when it has a body.
-		float horns = pow(abs(cos(at_turn * 3.5)), 6.0) * 0.26 - 0.06;
-		body = d - 0.66 - mix(torn, horns, choked);
-		float mouth = mix(0.16 + 0.26 * breathe, 0.02, choked);
-		float teeth = 0.06 * pow(abs(sin(at_turn * 9.0)), 0.6) * (1.0 - choked);
-		body = max(body, mouth + teeth - d);
-		// It turns its eyes on the flame when it is about to breathe.
-		float watch = max(boss_warn, breathe);
-		for (int look = 0; look < 11; look++) {
-			float l = float(look);
-			float where = l * 2.399 + 0.12 * sin(beat * 0.5 + l);
-			vec2 spot = vec2(cos(where), sin(where)) * (0.43 + 0.16 * fract(l * 0.618));
-			float open = mix(smoothstep(-0.2, 0.5, sin(time * 0.9 + l * 2.1)), 1.0, watch);
-			open *= 1.0 - choked * 0.92;
-			vec2 off_eye = p - spot;
-			float lid = length(vec2(off_eye.x * 1.1, off_eye.y / max(open, 0.08)));
-			float iris = 1.0 - smoothstep(0.03, 0.075, lid);
-			// A dark pupil that looks towards the lantern.
-			float pupil = 1.0 - smoothstep(0.012, 0.03, length(off_eye - vec2(0.03 * watch, 0.0)));
-			eyes = max(eyes, iris * (1.0 - 0.8 * pupil * watch));
+		// Choked, it has to take a body, see night_body.gdshaderinc.
+		if (boss_mood == 3) {
+			vec2 q = p * NIGHT_FIT;
+			float lost = lost_thirds();
+			float gasp = night_gasp(beat);
+			body = night_body(q, beat, gasp) / NIGHT_FIT;
+			eyes = max(night_light(q, beat, gasp, lost), night_corona(q, body, beat, lost));
+			eye_color = night_glow_color(lost);
+		} else {
+			float d = length(p);
+			float at_turn = atan(p.y, p.x);
+			float breathe = boss_mood == 2 ? 1.0 - v_slow : 0.0;
+			float swirl = at_turn + breathe * (1.6 * d - beat * 0.9);
+			// Arms of mist of every length, so it never reads as a wheel; they twist into the maw.
+			float torn = 0.5 * sin(swirl * 5.0 + beat * 0.5) + 0.5 * sin(swirl * 8.0 - beat * 0.7 + 1.0);
+			torn = 0.22 * torn * abs(torn) + 0.05 * sin(swirl * 21.0 + d * 9.0 - beat * 1.6);
+			body = d - 0.66 - torn;
+			float mouth = 0.16 + 0.26 * breathe;
+			float teeth = 0.06 * pow(abs(sin(at_turn * 9.0)), 0.6);
+			body = max(body, mouth + teeth - d);
+			// It turns its eyes on the flame when it is about to breathe.
+			float watch = max(boss_warn, breathe);
+			for (int look = 0; look < 11; look++) {
+				float l = float(look);
+				float where = l * 2.399 + 0.12 * sin(beat * 0.5 + l);
+				vec2 spot = vec2(cos(where), sin(where)) * (0.43 + 0.16 * fract(l * 0.618));
+				float open = mix(smoothstep(-0.2, 0.5, sin(time * 0.9 + l * 2.1)), 1.0, watch);
+				vec2 off_eye = p - spot;
+				float lid = length(vec2(off_eye.x * 1.1, off_eye.y / max(open, 0.08)));
+				float iris = 1.0 - smoothstep(0.03, 0.075, lid);
+				// A dark pupil that looks towards the lantern.
+				float pupil = 1.0 - smoothstep(0.012, 0.03, length(off_eye - vec2(0.03 * watch, 0.0)));
+				eyes = max(eyes, iris * (1.0 - 0.8 * pupil * watch));
+			}
+			// What it has drunk burns in its throat.
+			float throat = exp(-pow((d - mouth - 0.05) / 0.07, 2.0)) * breathe;
+			eyes = max(eyes, throat * (0.7 + 0.3 * sin(at_turn * 6.0 - beat * 5.0)));
+			eyes = max(eyes, cracks(p, body));
+			eye_color = mix(vec3(0.78, 0.8, 1.0), vec3(1.0, 0.6, 0.22), breathe);
+			eye_color = mix(eye_color, vec3(1.0, 0.32, 0.25), boss_warn * (1.0 - breathe) * 0.7);
 		}
-		// What it has drunk burns in its throat; choked, it leaks through the shut seam.
-		float throat = exp(-pow((d - mouth - 0.05) / 0.07, 2.0)) * breathe;
-		eyes = max(eyes, throat * (0.7 + 0.3 * sin(at_turn * 6.0 - beat * 5.0)));
-		float seam = abs(p.y + 0.04 * sin(p.x * 22.0)) - 0.015;
-		eyes = max(eyes, (1.0 - smoothstep(0.0, 0.03, seam)) * step(abs(p.x), 0.3) * choked);
-		eyes = max(eyes, cracks(p, body));
-		eye_color = mix(vec3(0.78, 0.8, 1.0), vec3(1.0, 0.6, 0.22), max(breathe, choked));
-		eye_color = mix(eye_color, vec3(1.0, 0.32, 0.25), boss_warn * (1.0 - breathe) * 0.7);
 		blink = 1.0;
 	} else if (type == 14) {
 		// Wisp: a pale drop with a bright heart, two fluttering wings and two long ribbons
@@ -695,7 +676,10 @@ void fragment() {
 		color = mix(color, bone, skull * (1.0 - socket));
 		color = mix(color, mix(eye_color * 1.3, vec3(0.03), v_slow), skull * socket);
 	}
-	if (type == 13) {
+	if (type == 13 && boss_mood == 3) {
+		// Choked: ink and old bone under the light that leaks out of it.
+		color = mix(color, night_ink(p * NIGHT_FIT, body * NIGHT_FIT), solid * (1.0 - glow) * 0.9);
+	} else if (type == 13) {
 		// A haze without an edge until it chokes and has to take a body.
 		float haze = (1.0 - smoothstep(0.45, 1.0, length(p))) * v_slow;
 		alpha = max(mix(alpha, alpha * 0.82, v_slow), haze * 0.5 * v_far);

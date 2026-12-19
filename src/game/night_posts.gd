@@ -160,8 +160,14 @@ static func boss_aura(ci: Pen, boss: NightBoss, time: float) -> void:
 	if not boss.is_awake():
 		return
 	var at: Vector2 = boss.position()
-	if boss is VastBoss and boss.mood != NightBoss.Mood.BARE:
-		NightPainter.glow(ci, at, 190.0, Color(0.4, 0.38, 0.95, 0.2))
+	if boss is VastBoss:
+		if boss.mood != NightBoss.Mood.BARE:
+			NightPainter.glow(ci, at, 190.0, Color(0.4, 0.38, 0.95, 0.2))
+			return
+		# Choked, the light it swallowed shines out behind it and it stands dark against it.
+		var gasp: float = 0.8 + 0.2 * sin(time * 2.3)
+		NightPainter.glow(ci, at, 270.0, Color(1.0, 0.58, 0.24, 0.34 * gasp))
+		NightPainter.glow(ci, at, 150.0, Color(1.0, 0.8, 0.5, 0.3 * gasp))
 		return
 	if boss is WeaverBoss and boss.mood == NightBoss.Mood.CIRCLE:
 		NightPainter.glow(ci, at, 130.0, Color(0.6, 0.55, 0.9, 0.18))

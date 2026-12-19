@@ -3,6 +3,9 @@ extends Control
 ## Draws a night: lit ground, nightmares and embers as MultiMeshes, towers, the lantern
 ## and short effects. It only reads the sim. Without a sim it shows a quiet lantern.
 
+## The Night Itself broke apart at this place of the world, see NightFall.
+signal night_broke(at: Vector2)
+
 const ENEMY_SHADER: Shader = preload("res://src/game/shaders/enemies.gdshader")
 const EMBER_SHADER: Shader = preload("res://src/game/shaders/embers.gdshader")
 const SCENERY_SHADER: Shader = preload("res://src/game/shaders/scenery.gdshader")
@@ -94,6 +97,7 @@ var _flare: float = 0.0
 var _danger: float = 0.0
 var _post_at: PackedVector2Array = PackedVector2Array()
 var _posts_shown: int = 0
+var _fall: NightFall
 
 
 func _ready() -> void:
@@ -124,6 +128,9 @@ func _ready() -> void:
 			_enemy_mesh = _add_mesh(look, NightSim.MAX_ENEMIES)
 		else:
 			_show_mesh(_enemy_mesh, look)
+	_fall = NightFall.new()
+	_fall.burst.connect(_on_night_burst)
+	_world.add_child(_fall)
 	_actors = _add_layer(_draw_actors, false)
 	_ghost = _add_layer(_draw_ghost, false)
 	_ghost.modulate = Color(1.0, 1.0, 1.0, 0.7)
@@ -255,6 +262,7 @@ func frame_light(radius: float, with_boss: bool = false) -> void:
 
 func clear_effects() -> void:
 	_effects.clear()
+	_fall.stop()
 	march_spots.clear()
 	_posts_shown = 0
 
@@ -262,6 +270,18 @@ func clear_effects() -> void:
 ## Turns the events of the last sim step into effects. Call after every step.
 func consume_events(night: NightSim) -> void:
 	_effects.consume(night, _post_at)
+	if night.boss is VastBoss and night.boss.ev_dead:
+		_fall.start(night.boss.position())
+
+
+## True while the Night Itself is still breaking apart.
+func night_falling() -> bool:
+	return _fall.is_playing()
+
+
+func _on_night_burst(at: Vector2) -> void:
+	_effects.boss_burst(at, 1.6)
+	night_broke.emit(at)
 
 
 func spawn_fx(kind: int, at: Vector2, fx_size: float) -> void:

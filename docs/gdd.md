@@ -538,8 +538,13 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   Weaver rears and lifts its front legs before it spins, draws them in while its threads hold and
   the web on its back burns, and lies on its back with its legs curled up when it falls. The
   Night Itself is torn mist hung with eyes around a maw of teeth that gapes and swallows the mist
-  when it breathes, its eyes all turned on the flame, and a black crown of horns with a shut,
-  glowing seam when it chokes.
+  when it breathes, its eyes all turned on the flame. Choked it takes a body (0.9.6): a mask of
+  old bone with shut, glowing eyes and a sewn maw under a crown of horns, a torn mantle of mist
+  behind it, the light it swallowed burning around its edge like the sun around an eclipse and
+  leaking out through veins in the dark. It heaves at every gasp; in its last third the eyes
+  tear open, a crack splits the mask and it shudders. When it falls it cracks open with light,
+  swells, bursts into pieces that fly apart and burn away, and rays run out over the hill
+  (`NightFall`, about two seconds, with the loudest shake of the game).
 - At night every place keeps its own drawing in the dark: moonlight picks out the brighter parts
   of its ground (paving, furrows, cracks in the ice, rock layers, stumps, the road), so the eight
   places differ beyond the light as well, and the ground between stays deep for the horde.

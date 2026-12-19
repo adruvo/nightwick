@@ -98,7 +98,11 @@ tests run thousands of ticks in milliseconds.
   The boss layer also gets what the boss does (`boss_mood`, `boss_warn`, `boss_hp`,
   `boss_stolen`, set by `NightView._update_enemies`), so a boss changes its silhouette with its
   phase and shows a glowing crack for every third of its health it has lost. The rules never read
-  any of it. The light around a boss is drawn under the nightmares (`NightView._aura`,
+  any of it. The body the Night Itself takes when it chokes is in `night_body.gdshaderinc`, shared
+  with `night_fall.gdshader`: `NightFall` draws its end over the place it fell (the rules are done
+  with it in one step), and `NightView.night_broke` tells `NightFeedback` when it bursts. Shapes
+  all body shaders use are in `shapes.gdshaderinc`. The light around a boss is drawn under the
+  nightmares (`NightView._aura`,
   `NightPosts.boss_aura`), so the boss stands as a dark silhouette in front of it; its rings
   (`NightPosts.boss`) and the ring of a hint that points at it stand outside its body
   (`NightPosts.boss_reach`), never across its face.

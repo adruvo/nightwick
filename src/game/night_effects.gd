@@ -63,6 +63,9 @@ func consume(night: NightSim, posts: PackedVector2Array) -> void:
 	for index: int in range(0, kills.size(), 3):
 		var at: Vector2 = Vector2(kills[index], kills[index + 1])
 		var type: int = int(kills[index + 2])
+		if type == EnemyTypes.NIGHT:
+			# Its end has a picture of its own, NightFall, that bursts a moment later.
+			continue
 		var body: float = EnemyTypes.RADIUS[type]
 		# Many at once would add up to one white blot: then only every third one puffs.
 		var shown: bool = not heavy or index % 9 == 0
@@ -136,14 +139,20 @@ func _show_tricks(night: NightSim, posts: PackedVector2Array) -> void:
 		var way: Vector2 = Vector2.RIGHT.rotated(night.aim_angle)
 		for step: int in range(1, 6):
 			spawn(BLAST, way * night.light * 0.32 * float(step), 60.0 + 26.0 * float(step))
-	if night.boss != null and (night.boss.ev_bare or night.boss.ev_dead):
-		# A boss that changes its phase or falls shakes the whole field: two rings, a burst.
-		var at: Vector2 = night.boss.position()
-		spawn(FLASH, at, 260.0)
-		spawn(SHOCK, at, 380.0)
-		spawn(SHOCK, at, 620.0)
-		for spark: int in 24:
-			spawn(SPARK, at, 26.0)
-		for shard: int in 18:
-			spawn(SHARD, at, 40.0)
-		spawn(PUFF, at, 300.0)
+	if night.boss == null:
+		return
+	if night.boss.ev_bare or (night.boss.ev_dead and not (night.boss is VastBoss)):
+		boss_burst(night.boss.position(), 1.0)
+
+
+## A boss that changes its phase or falls shakes the whole field: two rings, a burst. scale
+## makes it larger.
+func boss_burst(at: Vector2, scale: float) -> void:
+	spawn(FLASH, at, 260.0 * scale)
+	spawn(SHOCK, at, 380.0 * scale)
+	spawn(SHOCK, at, 620.0 * scale)
+	for spark: int in int(24.0 * scale):
+		spawn(SPARK, at, 26.0 * scale)
+	for shard: int in int(18.0 * scale):
+		spawn(SHARD, at, 40.0 * scale)
+	spawn(PUFF, at, 300.0 * scale)

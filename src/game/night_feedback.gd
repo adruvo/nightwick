@@ -29,6 +29,7 @@ func _init(view: NightView, hud: NightHud, shake: ScreenShake) -> void:
 	_view = view
 	_hud = hud
 	_shake = shake
+	_view.night_broke.connect(_on_night_broke)
 
 
 func reset() -> void:
@@ -139,6 +140,14 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		_shake.add_trauma(0.6)
 		HitStop.trigger(_view.get_tree(), 0.08)
 		_hud.note(_view.tr(_bare_key(sim.boss)), true)
+
+
+## The Night Itself bursts: the loudest moment of the game, then the morning.
+func _on_night_broke(_at: Vector2) -> void:
+	Audio.play_sfx(&"blast")
+	Audio.play_sfx(&"choke")
+	_shake.add_trauma(1.0)
+	HitStop.trigger(_view.get_tree(), 0.14)
 
 
 static func _bare_key(boss: NightBoss) -> String:

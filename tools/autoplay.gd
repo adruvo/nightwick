@@ -9,6 +9,7 @@ extends "res://tools/autoplay_hands.gd"
 ##      tools\autoplay.cmd late       the same from the lighthouse to the end of the road
 ##      tools\autoplay.cmd first      a new player from an empty save to the second place
 ##      tools\autoplay.cmd crowd      the thickest moment of every place, always the same one
+##      tools\autoplay.cmd end        the Night Itself in frame sequences, the end, the credits
 ##      tools\autoplay.cmd flash      measures flashes with the no flash setting off and on
 ## Exit code 0 means every step saw the screen it expected.
 
@@ -16,6 +17,7 @@ const PlacesWalk: GDScript = preload("res://tools/autoplay_places.gd")
 const FirstWalk: GDScript = preload("res://tools/autoplay_first.gd")
 const CrowdWalk: GDScript = preload("res://tools/autoplay_crowd.gd")
 const FlashWalk: GDScript = preload("res://tools/autoplay_flash.gd")
+const EndWalk: GDScript = preload("res://tools/autoplay_end.gd")
 
 
 func _play(scenario: String) -> void:
@@ -32,6 +34,9 @@ func _play(scenario: String) -> void:
 		"crowd":
 			var crowd: CrowdWalk = CrowdWalk.new(self)
 			await crowd.play()
+		"end":
+			var end: EndWalk = EndWalk.new(self)
+			await end.play()
 		"flash":
 			var flash: FlashWalk = FlashWalk.new(self)
 			await flash.play()

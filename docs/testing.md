@@ -132,6 +132,8 @@ tools\autoplay.cmd places [WxH]    every place: night, march, twist, last night,
 tools\autoplay.cmd late [WxH]      the same from the lighthouse to the end and one candle night
 tools\autoplay.cmd first [WxH]     a new player on an empty save, to the second place
 tools\autoplay.cmd crowd [WxH]     the same thick moment of every last night, to compare looks
+tools\autoplay.cmd end [WxH]       the Night Itself breathing, choked, in its last third and its fall
+                                   as frame sequences, the end of the road, the credits of the menu
 tools\autoplay.cmd flash           flashes measured with the no-flash mode off and on
 tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```

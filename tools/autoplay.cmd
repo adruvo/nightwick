@@ -7,13 +7,14 @@ rem   tools\autoplay.cmd late [WxH]    the same from the lighthouse to the end o
 rem   tools\autoplay.cmd first [WxH]   a new player from an empty save to the second place
 rem   tools\autoplay.cmd places 1280x800 sk   the last argument is the language
 rem   tools\autoplay.cmd crowd [WxH]   the thickest moment of every place, always the same
+rem   tools\autoplay.cmd end [WxH]     the Night Itself frame by frame, the end, the credits
 rem   tools\autoplay.cmd flash         measures flashes with the no flash setting off and on
 setlocal
 cd /d "%~dp0.."
 call "%~dp0_godot.cmd" || exit /b 1
 set "WALK=smoke"
 set "PACE="
-for %%W in (places late first crowd flash) do if /i "%~1"=="%%W" set "WALK=%%W"
+for %%W in (places late first crowd end flash) do if /i "%~1"=="%%W" set "WALK=%%W"
 if "%WALK%"=="flash" set "PACE=--fixed-fps 60"
 if not "%WALK%"=="smoke" shift
 set "SIZE=%~1"
