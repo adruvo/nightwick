@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.9.4, milestone 7: the content of 1.0)
+## State (0.9.5, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -11,11 +11,11 @@ Playable from the main menu over eight places to the end of the story:
   the right moment, the Weaver falls when the posts walk, the Night Itself chokes on a backdraft.
 - Eight posts, twelve nightmares (the Wisp follows the flare, the Howler maddens the horde
   where it falls).
-- A closing scene, and after it two reasons to go on: the way back (24 candles, the bosses have
+- A closing scene with the credits rolling through the morning, and after it two reasons to go on: the way back (24 candles, the bosses have
   moved, two and later three oaths burn at once) and eight deep lamps.
 - An Ember Tree with 90 nodes. Three oaths make three builds, 37 nodes change behaviour,
   every node can be put out for a full refund. The tree says what is within reach, what a node
-  changes in numbers and which big one is next.
+  changes in numbers, the main numbers of the whole lantern and which big one is next.
 - Twelve twists, each argues with one oath, and after the dawn of a place its deep night:
   endless, with a list of the longest runs.
 - Thirty achievements and the boards of the deep nights on one screen of the main menu. Both are
@@ -28,7 +28,8 @@ Playable from the main menu over eight places to the end of the story:
   0.9.0: everything 1.0 needs is in, nothing was played by people yet. Version 0.9.1: the art
   pass, 0.9.2: bosses, grounds and phone text, 0.9.3: readable bosses, grounds of the first three
   places, the phone menu and the ash of the way back, 0.9.4: the march beside the ash, the fen and
-  the Stag at night, and a first look with fresh eyes (see milestone 7).
+  the Stag at night, and a first look with fresh eyes (see milestone 7), 0.9.5: the card of the
+  tree, the summary on phones and the end of the road (see milestone 7).
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -121,13 +122,32 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
    5. the number at the top right never said it counts embers (fixed: "embers" under it);
    6. the summary said "For holding on: 15" (fixed: "+15 embers for holding on");
    7. English percentages with a space, "45 % more embers" (fixed);
-   8. phone: the summary text is small next to the large key hints (open);
+   8. phone: the summary text is small next to the large key hints (fixed in 0.9.5);
    9. the tree leaves a wide empty band between itself and the card, late nodes reach the left
-      edge (open);
+      edge (the band on the card is filled in 0.9.5; the left edge stays open);
    10. no music, and sound never heard by a person (open, waits for the owner).
    The menu that looked dim in the first picture of a run was its fade in, not a fault. Frame
    time with 3000 nightmares, builds interleaved on a busy machine: median 4.40 against 4.03 ms,
    GPU 0.72 against 0.73 ms.
+   In 0.9.5 the card of the tree fills the empty band between the words of a node and "Begin
+   night" with the main numbers of the whole lantern (light, oil, flame, posts, damage, speed);
+   what the chosen node changes is lit and shows the number it would have, and rows that do not
+   fit a low screen are left out. The summary uses two columns on phones, with its words a third
+   larger, and on every screen for a deep night or a candle night. A fresh audit of the end as a
+   demanding player (the last hill, the Night Itself, the closing scene, the map, a deep night
+   and the way back at 1920x1080, 1280x800 and phone size) found:
+   1. the summary of a deep night ran past the top and the bottom of a 1080 screen, the candle
+      summary filled it to the edge (fixed: two columns);
+   2. the posts slid up behind "The End of the Road" and stood across its words (fixed: the posts
+      fade in the morning before the words come);
+   3. no credits at all, and the licence of the engine was nowhere in the game (fixed: a roll of
+      names through the morning, a press ends it);
+   4. phone: the panel of the end had small text (fixed: wider, its words a third larger);
+   5. the Night Itself, choked, is a flat disc with a squiggle; it reads, but is the weakest of the
+      four bosses to look at (open);
+   6. the credits are seen only at the end of the road, not from the main menu (open).
+   Frame time with 3000 nightmares, builds interleaved on a very busy machine: mean 7.57 against
+   7.64 ms, GPU 0.74 to 0.88 against 0.78 to 0.91 ms.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create), Steam page and demo,
    `GameConfig.STORE_URL`, the unlock on mobile, 1.0.0 after the playtest fixes.
