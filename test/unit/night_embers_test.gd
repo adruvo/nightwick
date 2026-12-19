@@ -71,3 +71,19 @@ func test_too_many_embers_are_banked_not_lost() -> void:
 	sim.embers.bank_all()
 	assert_int(sim.embers.count).is_equal(0)
 	assert_float(sim.embers.bank).is_equal(float(NightEmbers.MAX_EMBERS + 10))
+
+
+func test_embers_ask_less_of_brittleness_than_the_posts() -> void:
+	var sim: NightSim = _sim()
+	# The march and a far node together: a slowed nightmare takes 3.4 times a hit of a post.
+	sim.params.brittle = 2.4
+	var post: int = sim.spawn_enemy(EnemyTypes.HULK, 200.0, 0.0)
+	var ember: int = sim.spawn_enemy(EnemyTypes.HULK, -200.0, 0.0)
+	sim.e_slow[post] = 1.0
+	sim.e_slow[ember] = 1.0
+	var full: float = sim.e_hp[post]
+	sim.damage(post, 10.0)
+	sim.grid.build(sim)
+	sim.grid.damage_near(sim, -200.0, 0.0, 10.0, 10.0, 1, NightEmbers.BRITTLE_MOST)
+	assert_float(full - sim.e_hp[post]).is_equal_approx(34.0, 0.01)
+	assert_float(full - sim.e_hp[ember]).is_equal_approx(14.0, 0.01)

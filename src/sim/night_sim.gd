@@ -287,7 +287,7 @@ func pack(index: int, size: int) -> void:
 	e_look[index] = float(e_type[index]) + PACK_LOOK
 
 
-func damage(index: int, amount: float) -> void:
+func damage(index: int, amount: float, brittle_most: float = INF) -> void:
 	if e_hp[index] <= 0.0:
 		return
 	if EnemyTypes.IS_BOSS[e_type[index]] == 1:
@@ -295,7 +295,7 @@ func damage(index: int, amount: float) -> void:
 		e_hit[index] = maxf(e_hit[index], 0.6)
 		return
 	if params.brittle > 0.0 and e_slow[index] > 0.0:
-		amount *= 1.0 + params.brittle
+		amount *= 1.0 + minf(params.brittle, brittle_most)
 	e_hp[index] -= amount
 	e_hit[index] = 1.0
 

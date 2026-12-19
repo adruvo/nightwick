@@ -179,10 +179,14 @@ the game already had, put against each other (`src/sim/way_back.gd`):
 - **The twist argues with the oath.** Each oath meets another twist in a place: the flame a low
   wick on the ice, the march two fronts in the stones, the ash the tide of night on the ice. So the same
   place asks for something else per build. Since 0.9.3 every place meets the ash with a twist that
-  argues with it (skitters, still air, restless dark or the tides), the flame in six places and the
-  march in four.
+  argues with it (skitters, still air, restless dark or the tides), the flame in seven places and
+  the march in four.
 - **The ash makes the dark deeper.** The ash lit nearly every candle at the first try. While it
-  burns, alone or beside another oath, a candle night is `WayBack.DEEPER_WITH_ASH` depths deeper.
+  burns, alone or beside another oath, a candle night is `WayBack.DEEPER_WITH_ASH` depths deeper,
+  and beside the march `WayBack.DEEPER_MARCH_AND_ASH` more (since 0.9.4).
+- **Embers are not made brittle by the march.** The march makes a slowed nightmare three times as
+  brittle for the posts; for the embers it counts only as much as a lone oath of ash can make it
+  (`NightEmbers.BRITTLE_MOST`). On the first road nothing changes: there only one oath burns.
 - **A candle per oath and place, 24 in all.** A candle night lasts two minutes and ends only when
   the morning is there and the boss has fallen. It starts at depth 23 and gets one deeper every
   four candles. A lost one leaves the next horde thinner and the boss wounded, like a last night.
@@ -191,15 +195,16 @@ the game already had, put against each other (`src/sim/way_back.gd`):
 - The tree changes an oath in one step, the old branch is paid back in full.
 
 Measured with the bot from the saves at the end of its first road, two seeds per oath, three laps
-with the oaths in turn, measured again for 0.9.3 with the ash four depths deeper (2026-12-15):
+with the oaths in turn, measured again for 0.9.4 (2026-12-15):
 
 | | Before | Now |
 | --- | --- | --- |
 | What is left after the end | 8 deep lamps | 24 candles and 8 deep lamps |
-| Night time to finish it | about 20 min | 52 to 76 min |
-| Nights | 8 | 27 to 42 |
-| Tries per candle | | 1.00 to 2.38 a lap, the most 8 (one candle of flame beside ash) |
-| Ash alone, tries per candle | | 1.50 and 2.00 (0.9.2: 1.38 and 1.25; the flame alone 2.12 and 2.38) |
+| Night time to finish it | about 20 min | 59 to 72 min |
+| Nights | 8 | 31 to 41 |
+| Tries per candle | | 1.12 to 2.25 a lap, the most 5 (0.9.3: 1.00 to 2.38, the most 8) |
+| Ash alone, tries per candle | | 1.38 and 1.88 (0.9.2: 1.38 and 1.25; the flame alone 2.00 and 2.12) |
+| March and ash together | | march 1.25 and 1.75, ash 1.12 to 1.50 (0.9.3: 1.00 to 1.38) |
 | Bosses per place | 1 | 2 |
 | Builds that can win a place | one oath | every oath, then two and three at once |
 
@@ -210,8 +215,20 @@ That is why the twists argue with the oath, and the reward is two oaths at once.
 In 0.9.2 the ash alone lit 11 of 16 candles at the first try and beside another oath nearly all.
 Twists that argue with it in all eight places changed nothing measurable (1.25 to 1.50 tries per
 candle), so the dark is deeper while it burns: three depths gave 1.62 and 1.88, five 1.75 and 2.25
-with one candle needing eight tries, four 1.50 and 2.00. The march beside the ash still lights its
-candles at the first try (1.00 to 1.38); that pair is the strongest build of the second road.
+with one candle needing eight tries, four 1.50 and 2.00. The march beside the ash still lit its
+candles at the first try (1.00 to 1.38); that pair was the strongest build of the second road.
+
+In 0.9.4 the pair got a cap and a cost. The march made slowed nightmares 3.4 times as brittle and
+the embers used all of it: capping that for embers alone moved the pair from 1.05 to 1.15 tries a
+candle (a quick check from the end saves, both oaths sworn, 18 runs of eight candles). The dark is
+also deeper while the two burn together: four depths more gave 1.00 to 1.75, six 1.12 to 1.75 in
+the full laps. The same four depths for the ash beside any oath made the flame and the ash 2.1 to
+3.4 tries a candle in the quick check, so it is the march and the ash only. The one candle of eight tries (the flame
+beside the ash in the fen, under a dry well) was the dry well, not the pair: in the fen the flame
+lost 5, 5, 1, 2, 8 and 1 times with it. The fen now gives the flame a low wick (4 and 5 tries at
+worst) and the dry well went to the mill, where the flame had needed one try (now 4 at worst). With six depths
+the ash in the stones under still air failed eight times at depth 43, the deepest candle of the
+road; the stones now give the ash the tides (still air stays at the mill, 5 tries at worst).
 
 ### Deep night
 
@@ -505,7 +522,8 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   wings are folded into a narrow dart while it is wrapped, thrown wide open with two great eyes
   when the flare strips it, swept back in a dive, and every lost third tears a notch out of them.
   The Hollow Stag carries a crown of antlers high while it prowls and swings it forward when it
-  lowers its head to charge; its cage of ribs is a cold hollow until a lamp burns in it. The
+  lowers its head to charge; its cage of ribs is a cold hollow until a lamp burns in it, a warm
+  coal and a soft glow on the ground (0.9.4), never a white blot over the bones. The
   Weaver rears and lifts its front legs before it spins, draws them in while its threads hold and
   the web on its back burns, and lies on its back with its legs curled up when it falls. The
   Night Itself is torn mist hung with eyes around a maw of teeth that gapes and swallows the mist
@@ -517,7 +535,8 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   The three first places, where the dark was mostly mist, got a drawing of their own in 0.9.3:
   six paved avenues and an outer ring of great slabs run out from the Standing Stones into the
   turf, the Mirror Fen has wet runnels that catch the moon between dark tussocks, and far below
-  the Broken Bridge a river winds over pale scree through the mist of the gorge.
+  the Broken Bridge a river winds over pale scree through the mist of the gorge. Since 0.9.4 the
+  runnels of the fen are wider, with dark peat banks and a thin sheen, so they read in the mist.
 - A boss stands dark against its own light: the glow around it is drawn under the nightmares,
   and its rings and the ring of a hint that points at it lie outside its body.
 - The keeper beside the lantern has a warm outline, so nightmares that reach the lantern do not

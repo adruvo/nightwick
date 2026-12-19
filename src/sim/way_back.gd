@@ -22,6 +22,10 @@ const DEEPER_WITH_TWO: int = 4
 ## The ash lit nearly every candle at the first try, alone and beside another oath: while it
 ## burns the dark of this road is this much deeper.
 const DEEPER_WITH_ASH: int = 4
+## The march beside the ash still lit nearly every candle at the first try (1.00 to 1.25 tries
+## a candle, the flame beside the ash 1.1 to 2.4): while the two burn together the dark is this
+## much deeper again.
+const DEEPER_MARCH_AND_ASH: int = 6
 ## Who waits where. Never the boss of the first road.
 const BOSS: PackedInt32Array = [
 	EnemyTypes.WEAVER,
@@ -38,10 +42,10 @@ const HORDE: PackedFloat32Array = [1.1, 0.67, 0.8, 1.05, 1.05, 0.8, 1.1, 1.1]
 ## The twist per place, for the oaths in the order of SkillTree.OATHS: flame, march, ash.
 ## Never ROOTED: this road is about posts that walk.
 const TWISTS: Array[Array] = [
-	[NightModifiers.TEMPEST, NightModifiers.TWO_FRONTS, NightModifiers.STILL_AIR],
-	[NightModifiers.DRY_WELL, NightModifiers.ECLIPSE, NightModifiers.SKITTERS],
+	[NightModifiers.TEMPEST, NightModifiers.TWO_FRONTS, NightModifiers.TIDES],
+	[NightModifiers.LOW_WICK, NightModifiers.ECLIPSE, NightModifiers.SKITTERS],
 	[NightModifiers.GLOOM_TIDE, NightModifiers.SKITTERS, NightModifiers.RESTLESS],
-	[NightModifiers.SKITTERS, NightModifiers.HUNGRY, NightModifiers.STILL_AIR],
+	[NightModifiers.DRY_WELL, NightModifiers.HUNGRY, NightModifiers.STILL_AIR],
 	[NightModifiers.LOW_WICK, NightModifiers.GLOOM_TIDE, NightModifiers.TIDES],
 	[NightModifiers.GLOOM_TIDE, NightModifiers.TWO_FRONTS, NightModifiers.RESTLESS],
 	[NightModifiers.TEMPEST, NightModifiers.GLOOM_TIDE, NightModifiers.SKITTERS],
@@ -98,7 +102,9 @@ static func offers(progress: Progress) -> PackedStringArray:
 static func depth(progress: Progress) -> int:
 	var burning: int = candles(progress)
 	var more: int = DEEPER_WITH_TWO if burning >= SECOND_OATH else 0
-	more += DEEPER_WITH_ASH if progress.oaths().has("ash") else 0
+	var sworn: PackedStringArray = progress.oaths()
+	if sworn.has("ash"):
+		more += DEEPER_WITH_ASH + (DEEPER_MARCH_AND_ASH if sworn.has("march") else 0)
 	return FIRST_DEPTH + burning / DEEPER_EVERY + more
 
 

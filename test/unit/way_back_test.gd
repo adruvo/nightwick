@@ -73,7 +73,7 @@ func test_a_candle_night_has_its_own_rules() -> void:
 	var params: NightParams = progress.build_params(WayBack.CHOICE + "flame")
 	assert_str(params.candle).is_equal("flame")
 	assert_int(params.boss).is_equal(EnemyTypes.STAG)
-	assert_str(params.modifier).is_equal(NightModifiers.DRY_WELL)
+	assert_str(params.modifier).is_equal(NightModifiers.LOW_WICK)
 	assert_int(params.depth).is_equal(WayBack.FIRST_DEPTH)
 	assert_float(params.duration).is_equal(WayBack.SECONDS)
 	# Not sworn, so not offered.
@@ -87,6 +87,18 @@ func test_the_way_back_is_deeper_while_the_ash_burns() -> void:
 	ash.travel(Places.FEN, true)
 	var params: NightParams = ash.build_params(WayBack.CHOICE + "ash")
 	assert_int(params.depth).is_equal(WayBack.FIRST_DEPTH + WayBack.DEEPER_WITH_ASH)
+
+
+func test_the_march_beside_the_ash_is_deeper_still() -> void:
+	var flame_ash: Progress = _finished("flame")
+	var march_ash: Progress = _finished("march")
+	for progress: Progress in [flame_ash, march_ash]:
+		progress.place_candles.fill(1 << SkillTree.OATHS.find("ash"))
+		OathBook.swear(progress, "ash", true)
+		assert_int(progress.oaths().size()).is_equal(2)
+	assert_int(WayBack.depth(march_ash)).is_equal(
+		WayBack.depth(flame_ash) + WayBack.DEEPER_MARCH_AND_ASH
+	)
 
 
 func test_a_lost_candle_night_leaves_the_next_one_easier_and_the_road_as_it_was() -> void:

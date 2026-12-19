@@ -21,6 +21,10 @@ const TRAP_REACH: float = 26.0
 const TRAP_TICKS: int = 10
 const TRAP_WEAR: float = 0.6
 const BURST_REACH: float = 0.75
+## A slowed nightmare is brittle to embers only as much as a lone oath of ash can make it. The
+## march made it three times as brittle, and beside the ash that lit every candle of the way
+## back at the first try: the posts keep that, the embers do not.
+const BRITTLE_MOST: float = 0.4
 const AUTO_DELAY: float = 0.3
 const GLEAN_TICKS: int = 4
 const GLEAN_SQUARED: float = EnemyTypes.GLEAN_REACH * EnemyTypes.GLEAN_REACH
@@ -101,7 +105,9 @@ func step(sim: NightSim, input: NightInput) -> void:
 			flying += dt
 			flight[index] = flying
 			if burn > 0.0:
-				sim.grid.damage_near(sim, ember_x, ember_y, BURN_REACH, burn, BURN_LIMIT)
+				sim.grid.damage_near(
+					sim, ember_x, ember_y, BURN_REACH, burn, BURN_LIMIT, BRITTLE_MOST
+				)
 			var advance: float = (FLY_SPEED + FLY_ACCEL * flying) * dt
 			if distance <= advance + COLLECT_DISTANCE:
 				gone = true
@@ -123,7 +129,10 @@ func step(sim: NightSim, input: NightInput) -> void:
 			x[index] = ember_x - ember_x / distance * draft
 			y[index] = ember_y - ember_y / distance * draft
 		if trap > 0.0 and not gone and flying <= 0.0 and (index + sim.ticks) % TRAP_TICKS == 0:
-			if sim.grid.damage_near(sim, ember_x, ember_y, TRAP_REACH, trap) > 0:
+			var trapped: int = sim.grid.damage_near(
+				sim, ember_x, ember_y, TRAP_REACH, trap, 9999, BRITTLE_MOST
+			)
+			if trapped > 0:
 				age[index] += TRAP_WEAR
 		if gone:
 			_remove(index)

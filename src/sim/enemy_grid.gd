@@ -48,9 +48,15 @@ func next(index: int) -> int:
 
 
 ## Damages nightmares within reach, up to limit of them. reach must not exceed CELL.
-## Returns how many.
+## brittle_most caps what brittleness adds to this damage (see NightSim.damage). Returns how many.
 func damage_near(
-	sim: NightSim, x: float, y: float, reach: float, amount: float, limit: int = 9999
+	sim: NightSim,
+	x: float,
+	y: float,
+	reach: float,
+	amount: float,
+	limit: int = 9999,
+	brittle_most: float = INF
 ) -> int:
 	var hits: int = 0
 	var squared: float = reach * reach
@@ -65,7 +71,7 @@ func damage_near(
 				var dx: float = sim.e_x[index] - x
 				var dy: float = sim.e_y[index] - y
 				if dx * dx + dy * dy <= squared:
-					sim.damage(index, amount)
+					sim.damage(index, amount, brittle_most)
 					hits += 1
 					if hits >= limit:
 						return hits
