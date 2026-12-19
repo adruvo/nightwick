@@ -15,6 +15,9 @@ const WINDOW_MODES: PackedStringArray = [
 const LIGHT_QUALITIES: PackedStringArray = [
 	"SETTINGS_LIGHT_AUTO", "SETTINGS_LIGHT_HIGH", "SETTINGS_LIGHT_LOW"
 ]
+## A phone shows the screen on a small glass: words grow by this much and the panel is wider.
+const PHONE_TEXT: float = 1.4
+const PHONE_PANEL: float = 1760.0
 
 var _first_control: Control
 var _listening_action: StringName = &""
@@ -27,11 +30,15 @@ var _closing: bool = false
 @onready var _hints: HintBar = %Hints
 @onready var _reset: Button = %Reset
 @onready var _back: Button = %Back
+@onready var _panel: PanelContainer = %Panel
 
 
 func _ready() -> void:
 	SafeArea.keep(_content)
 	_build_rows()
+	if Mobile.is_phone():
+		_panel.custom_minimum_size.x = PHONE_PANEL
+		UiText.grow_all_on_phone(_content, PHONE_TEXT)
 	_back.pressed.connect(close)
 	_reset.pressed.connect(_on_reset)
 	_hints.set_hints(
@@ -274,6 +281,7 @@ func _on_reset_answer(confirmed: bool) -> void:
 		child.queue_free()
 	_bind_buttons.clear()
 	_build_rows()
+	UiText.grow_all_on_phone(_rows, PHONE_TEXT)
 	UiOverlay.focus(_first_control)
 	Events.toast_requested.emit("TOAST_SETTINGS_RESET")
 

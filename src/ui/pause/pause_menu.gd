@@ -6,6 +6,10 @@ signal resumed
 signal menu_requested
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
+## A phone shows the menu on a small glass: larger words, taller buttons, a wider panel.
+const PHONE_TEXT: float = 1.4
+const PHONE_PANEL: float = 860.0
+const PHONE_BUTTON: float = 108.0
 
 var _content: CenterContainer
 var _panel: PanelContainer
@@ -47,6 +51,12 @@ func _ready() -> void:
 	gap2.custom_minimum_size = Vector2(0.0, 8.0)
 	column.add_child(gap2)
 	column.add_child(hints)
+	if Mobile.is_phone():
+		_panel.custom_minimum_size.x = PHONE_PANEL
+		UiText.grow_all_on_phone(column, PHONE_TEXT)
+		for child: Node in column.get_children():
+			if child is Button:
+				(child as Button).custom_minimum_size.y = PHONE_BUTTON
 	UiOverlay.focus(_resume)
 	Juice.fade_in(self, 0.14)
 	await get_tree().process_frame

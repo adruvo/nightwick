@@ -52,6 +52,19 @@ static func grow_in_tree_on_phone(control: Control, factor: float = PHONE_GROWTH
 	control.add_theme_font_size_override(&"font_size", roundi(float(base) * factor))
 
 
+## Grows every label and button under root on phones, the key hints left out: they grow on
+## their own. Call when root is in the tree.
+static func grow_all_on_phone(root: Node, factor: float = PHONE_GROWTH) -> void:
+	if not Mobile.is_phone():
+		return
+	for child: Node in root.get_children():
+		if child is HintBar:
+			continue
+		if child is Label or child is Button:
+			grow_in_tree_on_phone(child as Control, factor)
+		grow_all_on_phone(child, factor)
+
+
 ## A number that fits under a small thing: 26000 is 26k.
 static func short(number: int) -> String:
 	return str(number) if number < 10000 else "%dk" % (number / 1000)

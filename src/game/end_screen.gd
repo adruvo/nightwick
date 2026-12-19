@@ -20,6 +20,8 @@ const TITLE_KEYS: PackedStringArray = [
 
 ## Where the lantern stands behind this screen, as a share of the width.
 const VIEW_X: float = 0.29
+## A phone shows the panel on a small glass: wider, with larger words.
+const PHONE_PANEL: float = 1080.0
 
 var progress: Progress
 var demo: bool = false
@@ -91,6 +93,10 @@ func _ready() -> void:
 	_continue.name = "Continue"
 	_continue.pressed.connect(continued.emit)
 	_button(buttons, "PAUSE_TO_MENU", false).pressed.connect(menu_requested.emit)
+	if Mobile.is_phone():
+		panel.custom_minimum_size.x = PHONE_PANEL
+		UiText.grow_all_on_phone(column)
+		title.add_theme_font_size_override("font_size", 80)
 	var first: Control = buttons.get_child(0)
 	UiOverlay.focus(first)
 	Juice.fade_in(self, 0.8)
