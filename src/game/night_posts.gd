@@ -222,15 +222,16 @@ static func _stag_aura(ci: Pen, stag: StagBoss, at: Vector2, time: float) -> voi
 	if stag.mood != NightBoss.Mood.BARE:
 		NightPainter.glow(ci, at, 130.0, Color(0.4, 0.7, 0.95, 0.16))
 		return
-	var beat: float = 0.7 + 0.3 * sin(time * 9.0)
-	NightPainter.glow(ci, at, 170.0, Color(1.0, 0.5, 0.14, 0.75 * beat))
+	# Warm, not white: the lamp lights the snow around it, the bones stay readable in front.
+	var beat: float = 0.75 + 0.25 * sin(time * 9.0)
+	NightPainter.glow(ci, at, 150.0, Color(1.0, 0.46, 0.12, 0.4 * beat))
 	if stag.pinned:
 		return
 	# Sparks of the stolen light trail behind it.
 	for spark: int in 7:
 		var behind: float = stag.angle - 0.07 * float(spark + 1) * stag.heading()
 		var off: Vector2 = Vector2.RIGHT.rotated(behind) * at.length()
-		NightPainter.glow(ci, off, 26.0 - 3.0 * float(spark), Color(1.0, 0.66, 0.3, 0.5))
+		NightPainter.glow(ci, off, 24.0 - 3.0 * float(spark), Color(1.0, 0.6, 0.26, 0.3))
 
 
 ## Threads of the weaver: from its body to every post that is tied, and turns around the post.

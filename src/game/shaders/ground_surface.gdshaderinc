@@ -106,13 +106,19 @@ vec4 fen_ground(vec2 world) {
 	// Wet runnels wind through the moss and catch the moon, and dark tussocks stand between
 	// them: the fen reads as a fen also where no light falls.
 	vec2 bend = world / 150.0 + vec2(value_noise(world / 90.0), value_noise(world / 90.0 + 5.0)) * 1.4;
-	float runnel = 1.0 - smoothstep(0.008, 0.026, abs(value_fbm(bend) - 0.5));
-	runnel *= smoothstep(160.0, 280.0, length(world));
-	vec3 wet = mix(vec3(0.24, 0.27, 0.3), vec3(0.36, 0.38, 0.4), grain);
+	float off_line = abs(value_fbm(bend) - 0.5);
+	float far_out = smoothstep(160.0, 280.0, length(world));
+	float runnel = (1.0 - smoothstep(0.012, 0.034, off_line)) * far_out;
+	// Dark peat banks on both sides and a pale sheen of the moon along the middle.
+	float bank = (1.0 - smoothstep(0.03, 0.06, off_line)) * (1.0 - runnel) * far_out;
+	float sheen = (1.0 - smoothstep(0.0, 0.01, off_line)) * far_out;
+	vec3 wet = mix(vec3(0.3, 0.35, 0.38), vec3(0.38, 0.43, 0.46), grain);
 	vec2 tussock = cobbles(world / 26.0 + 4.0);
 	float hump = smoothstep(0.05, 0.3, tussock.x) * step(0.55, tussock.y) * (1.0 - runnel);
 	color = mix(color, vec3(0.1, 0.13, 0.08), hump * 0.55);
+	color = mix(color, vec3(0.07, 0.07, 0.05), bank * 0.6);
 	color = mix(color, wet, runnel * 0.8);
+	color += vec3(0.06, 0.08, 0.1) * sheen * (0.6 + 0.4 * grain);
 	float water = 0.0;
 	float shore = 0.0;
 	for (int i = 0; i < 3; i++) {

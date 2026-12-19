@@ -201,6 +201,10 @@ frame avg 3.22 to 3.26 ms, a frame with a step p95 8.1 to 8.3 ms and GPU 0.78 ms
 without the change gave 3.49 to 3.50 ms and GPU 0.74 ms two hours before (other work on the
 machine changes these by a few percent).
 
+For 0.9.4 (a warmer lamp in the Stag, runnels of the fen, the word under the embers) the
+machine was busy and the same build swung by 25 percent between runs, so both builds were run
+three times in turn: frame avg median 4.40 against 4.03 ms, GPU 0.72 against 0.73 ms.
+
 The day before, with the processor 100 percent busy, the same bench gave p95 12.4 to 17.3 ms:
 that was the load, not the game. The HUD frame makes the window smaller, not the work.
 

@@ -450,7 +450,8 @@ void fragment() {
 		float heart = length((p - vec2(-0.36, 0.0)) * vec2(1.0, 1.5));
 		float full = max(1.0 - v_slow, boss_stolen);
 		float lick = 0.8 + 0.2 * sin(beat * 8.0 + p.x * 12.0);
-		eyes = max(eyes, (1.0 - smoothstep(0.05, 0.3 + 0.08 * boss_stolen, heart)) * full * lick);
+		// A coal in the cage, not a sun: the ribs stay dark in front of it.
+		eyes = max(eyes, (1.0 - smoothstep(0.03, 0.24 + 0.04 * boss_stolen, heart)) * full * lick * 0.5);
 		// While it is empty the cage is a cold hollow, a ring of frost light inside.
 		eyes = max(eyes, exp(-pow(cage / 0.025, 2.0)) * 0.4 * v_slow);
 		eyes = max(eyes, cracks(p, body));
