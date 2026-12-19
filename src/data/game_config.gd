@@ -35,7 +35,8 @@ const LEADERBOARD_DEEP: String = "deep_%s"
 const STAT_KILLS: String = "stat_kills"
 const STAT_NIGHTS: String = "stat_nights"
 
-## Store page the demo end screen opens. Empty until the real app id exists.
+## Store page for the browser when it is not the Steam page of STEAM_APP_ID. Nothing opens
+## while the app id is 480, see StorePage.
 const STORE_URL: String = ""
 
 const SUPPORTED_LOCALES: PackedStringArray = ["en", "sk"]

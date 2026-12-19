@@ -481,7 +481,14 @@ func test_demo_end_screen_offers_the_wishlist() -> void:
 	await get_tree().process_frame
 	var wishlist: Button = end.find_child("Wishlist", true, false)
 	assert_object(wishlist).is_not_null()
+	var toasts: Array[String] = []
+	var listen: Callable = func(text: String) -> void: toasts.append(text)
+	Events.toast_requested.connect(listen)
 	wishlist.pressed.emit()
+	Events.toast_requested.disconnect(listen)
+	# On the test app 480 no store opens, the player is told it comes later.
+	if not StorePage.is_ready():
+		assert_array(toasts).is_equal(["DEMO_WISHLIST_SOON"])
 	remove_child(end)
 
 

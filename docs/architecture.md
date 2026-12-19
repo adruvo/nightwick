@@ -201,7 +201,8 @@ PlatformBackend <-----------------------------------/
 - In `NullBackend` and `NullIap` purchases succeed only in debug builds
   (`simulate_purchases`), so a release build without a real store never hands out paid items.
 
-Game code asks `owns(...)` and never calls a store SDK.
+Game code asks `owns(...)` and never calls a store SDK. The store page of the full game opens
+through `StorePage.open(Platform.backend)`, which does nothing while the app id is 480.
 
 ## Save
 

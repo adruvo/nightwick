@@ -571,8 +571,10 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   offers "Wishlist the full game", "Keep playing" and the main menu. The other places stand on the
   map behind a gate, the deep nodes are marked "Waits in the full game".
 - **Full game**: all places and the whole tree. On mobile the same split is one unlock.
-- No store calls are made from the slice. `GameConfig.STORE_URL` is empty until the Steam
-  page exists; the wishlist button then opens it. No paid random rewards, no consumables.
+- The wishlist button (the end of the demo and the gate on the map) opens the store page only
+  once the game has its own Steam app id (`StorePage`): in the Steam overlay, or in the browser
+  when there is no overlay. While the app id is Valve's test app 480 it only says that the page
+  comes with the Steam release. No paid random rewards, no consumables.
 - Platform hooks used: 30 achievements (`Achievements.IDS`, see below), stats `kills`, `nights`,
   `nights_won`, `twists_won`, and the boards `deep_<place>`. While the app id is 480 nothing of it
   is written to Steam, see `docs/release.md`.

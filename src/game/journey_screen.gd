@@ -167,10 +167,8 @@ func _on_go() -> void:
 	if _behind_gate(_chosen):
 		if not demo:
 			unlock_requested.emit()
-		elif GameConfig.STORE_URL.is_empty():
+		elif StorePage.open(Platform.backend) == StorePage.Answer.SOON:
 			Events.toast_requested.emit("DEMO_WISHLIST_SOON")
-		else:
-			OS.shell_open(GameConfig.STORE_URL)
 		return
 	if not progress.travel(_chosen, full_game):
 		Audio.play_ui(&"ui_error")

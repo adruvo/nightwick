@@ -230,3 +230,43 @@ func test_game_config_ids_are_consistent() -> void:
 	assert_str(GameConfig.LEADERBOARD_DAILY).is_not_empty()
 	assert_int(GameConfig.STEAM_APP_ID).is_greater(0)
 	assert_array(Array(GameConfig.SUPPORTED_LOCALES)).contains(["en", "sk"])
+
+
+## A backend that has a store page to show, like Steam with its overlay.
+class PageBackend:
+	extends NullBackend
+	var asked: Array[int] = []
+
+	func open_store_page(app_id: int = 0) -> bool:
+		asked.append(app_id)
+		return true
+
+
+func test_store_page_waits_for_the_own_app_id() -> void:
+	var opened: Array[String] = []
+	var opener: Callable = func(url: String) -> void: opened.append(url)
+	var backend: PageBackend = PageBackend.new()
+	# Valve's test app: nothing opens, neither the overlay nor the browser.
+	var answer: StorePage.Answer = StorePage.open(backend, GameConfig.STEAM_TEST_APP_ID, opener)
+	assert_int(answer).is_equal(StorePage.Answer.SOON)
+	assert_bool(StorePage.is_ready(GameConfig.STEAM_TEST_APP_ID)).is_false()
+	assert_array(backend.asked).is_empty()
+	assert_array(opened).is_empty()
+	# Its own app id: the platform shows the page.
+	answer = StorePage.open(backend, 1234, opener)
+	assert_int(answer).is_equal(StorePage.Answer.PLATFORM)
+	assert_array(backend.asked).is_equal([1234])
+	assert_array(opened).is_empty()
+	# Without a platform page the browser opens the Steam page of that id.
+	answer = StorePage.open(NullBackend.new(), 1234, opener)
+	assert_int(answer).is_equal(StorePage.Answer.BROWSER)
+	assert_array(opened).is_equal([StorePage.url(1234)])
+	if GameConfig.STORE_URL.is_empty():
+		assert_str(StorePage.url(1234)).is_equal("https://store.steampowered.com/app/1234")
+
+
+func test_the_shipped_build_opens_no_store_on_the_test_app() -> void:
+	if GameConfig.STEAM_APP_ID == GameConfig.STEAM_TEST_APP_ID:
+		assert_bool(StorePage.is_ready()).is_false()
+	else:
+		assert_bool(StorePage.is_ready()).is_true()

@@ -110,9 +110,7 @@ func _button(parent: Control, key: String, primary: bool) -> Button:
 	return button
 
 
-## No store call in the slice: the page opens only once a real store address is set.
+## The store page opens only once the game has its own app id, see StorePage.
 func _on_wishlist() -> void:
-	if GameConfig.STORE_URL.is_empty():
+	if StorePage.open(Platform.backend) == StorePage.Answer.SOON:
 		Events.toast_requested.emit("DEMO_WISHLIST_SOON")
-	else:
-		OS.shell_open(GameConfig.STORE_URL)
