@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.9.5, milestone 7: the content of 1.0)
+## State (0.9.6, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -11,7 +11,8 @@ Playable from the main menu over eight places to the end of the story:
   the right moment, the Weaver falls when the posts walk, the Night Itself chokes on a backdraft.
 - Eight posts, twelve nightmares (the Wisp follows the flare, the Howler maddens the horde
   where it falls).
-- A closing scene with the credits rolling through the morning, and after it two reasons to go on: the way back (24 candles, the bosses have
+- A closing scene with the credits rolling through the morning (the credits can also be opened
+  from the main menu), and after it two reasons to go on: the way back (24 candles, the bosses have
   moved, two and later three oaths burn at once) and eight deep lamps.
 - An Ember Tree with 90 nodes. Three oaths make three builds, 37 nodes change behaviour,
   every node can be put out for a full refund. The tree says what is within reach, what a node
@@ -29,7 +30,8 @@ Playable from the main menu over eight places to the end of the story:
   pass, 0.9.2: bosses, grounds and phone text, 0.9.3: readable bosses, grounds of the first three
   places, the phone menu and the ash of the way back, 0.9.4: the march beside the ash, the fen and
   the Stag at night, and a first look with fresh eyes (see milestone 7), 0.9.5: the card of the
-  tree, the summary on phones and the end of the road (see milestone 7).
+  tree, the summary on phones and the end of the road, 0.9.6: the body and the fall of the Night
+  Itself, the credits in the menu, the store button and the menus on phones (see milestone 7).
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -144,10 +146,30 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
       names through the morning, a press ends it);
    4. phone: the panel of the end had small text (fixed: wider, its words a third larger);
    5. the Night Itself, choked, is a flat disc with a squiggle; it reads, but is the weakest of the
-      four bosses to look at (open);
-   6. the credits are seen only at the end of the road, not from the main menu (open).
+      four bosses to look at (fixed in 0.9.6);
+   6. the credits are seen only at the end of the road, not from the main menu (fixed in 0.9.6).
    Frame time with 3000 nightmares, builds interleaved on a very busy machine: mean 7.57 against
    7.64 ms, GPU 0.74 to 0.88 against 0.78 to 0.91 ms.
+   In 0.9.6 the Night Itself, choked, takes a body that reads at a glance: a mask of old bone with
+   shut, glowing eyes and a sewn maw under a crown of horns, a torn mantle behind it and the light
+   it swallowed burning around its edge like the sun around an eclipse. It heaves at every gasp,
+   in its last third its eyes tear open, a crack splits the mask and it shudders. Its fall has a
+   picture of its own: it cracks with light, swells, bursts into pieces that burn away and rays
+   run out over the hill, with the loudest shake of the game (checked frame by frame,
+   `tools\autoplay.cmd end`). The credits open from the main menu (keyboard, pad, mouse, touch,
+   Back returns the focus). On phones the lantern stands free beside the panel at the end of the
+   road. An audit of settings, pause, records and the end of the demo at 1920x1080, 1280x800 and
+   phone size found:
+   1. phone: settings, the pause menu and the panel of a dawn had text of desktop size, a third
+      smaller than the key hints under them (fixed: their words grow by 1.35 to 1.4, panels are
+      wider, pause buttons taller);
+   2. the wishlist button would open whatever `STORE_URL` said, also on Valve's test app 480
+      (fixed: `StorePage` opens the Steam page only with the own app id, in the overlay or the
+      browser; on 480 a toast says it comes with the Steam release);
+   3. the music slider moves a sound that does not exist yet (open, waits for the music);
+   4. the boards repeat "On this device" in every row (open, small).
+   `tools\bench.cmd 3000`, three rounds each, 0.9.5 and 0.9.6 in turn: 3.48 and 3.53 ms a frame
+   on the stones, 4.01 and 3.99 ms on the last hill.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
-   written, see `docs/release.md` for the names to create), Steam page and demo,
-   `GameConfig.STORE_URL`, the unlock on mobile, 1.0.0 after the playtest fixes.
+   written, see `docs/release.md` for the names to create, and the wishlist button opens the
+   store page), Steam page and demo, the unlock on mobile, 1.0.0 after the playtest fixes.
