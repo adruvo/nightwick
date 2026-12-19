@@ -164,7 +164,10 @@ there the flare is free for the horde.
 
 The dawn on the last hill has a scene of its own (`ClosingScene`). The eight places wake up one
 after the other, then the only button is "Put the flame out": the player does by hand what the
-whole game was against. After the words of the end come two reasons to go on: the way back
+whole game was against. The posts fade, and the names roll up through the morning
+(`CreditsRoll`: who made it, the engine, GodotSteam, the fonts, how many nights the player carried
+the lantern, the licence of the engine); a press ends the roll. After the words of the end come
+two reasons to go on: the way back
 (below), and the deep nights. Every place has a
 **deep lamp** that lights up for a deep night of 2:30. The map shows all eight. At the end of the
 road the bot holds 2:20 to 3:55 in the first three places and 1:15 to 2:50 in the others, so the

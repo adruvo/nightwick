@@ -2,12 +2,13 @@ class_name ClosingScene
 extends Control
 ## The end of the road, after the dawn on the last hill. The places behind wake up one after
 ## the other, then the player does the one thing the whole game was against: puts the flame
-## out. After that come the words of the end and the reason to come back, see Progress.deep_lamps.
+## out. After that the names roll up (CreditsRoll), then come the words of the end and the reason
+## to come back, see Progress.deep_lamps.
 
 signal continued
 signal menu_requested
 
-enum Step { ROAD, LIGHT, OUT, END }
+enum Step { ROAD, LIGHT, OUT, CREDITS, END }
 
 ## Seconds before a place on the road wakes up after the one before it.
 const WAKE_EVERY: float = 0.55
@@ -18,6 +19,7 @@ const OUT_SECONDS: float = 4.2
 const SEEDS: int = 46
 const SUN: Color = Color("ffc46b")
 const WINDOW: Vector2 = Vector2(146.0, 146.0)
+const PHONE_PANEL: float = 1400.0
 
 var progress: Progress
 ## The night behind this screen, its lantern goes out with the button.
@@ -32,6 +34,7 @@ var _windows: Array[Control] = []
 var _sun: Control
 var _low: VBoxContainer
 var _button: Button
+var _credits: CreditsRoll
 
 
 func _ready() -> void:
@@ -99,7 +102,7 @@ func _process(delta: float) -> void:
 				_offer_to_put_out()
 		Step.OUT:
 			if _clock >= OUT_SECONDS:
-				_show_end()
+				_roll_credits()
 	if not Juice.reduced_motion or _time < 6.0:
 		_sun.queue_redraw()
 	if not Juice.reduced_motion or _clock < delta * 2.0 or step == Step.ROAD:
@@ -119,11 +122,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		_go_on()
 	elif step == Step.LIGHT and _button == null:
 		_offer_to_put_out()
+	elif step == Step.CREDITS:
+		_credits.finish()
 
 
 func _exit_tree() -> void:
 	if view != null:
 		view.show_gauges = true
+		view.posts_rest = 0.0
 
 
 ## The button that waits now: first it puts the flame out, at the end it walks on.
@@ -161,9 +167,33 @@ func _offer_to_put_out() -> void:
 	UiOverlay.focus(_button)
 
 
+## The credits climb through the morning under the road of windows. The posts rest now: they
+## fade, so nothing of them stands behind the words that follow.
+func _roll_credits() -> void:
+	step = Step.CREDITS
+	_clock = 0.0
+	_words.text = ""
+	if view != null:
+		create_tween().tween_property(view, "posts_rest", 1.0, 2.0)
+	_credits = CreditsRoll.new()
+	_credits.nights = progress.nights
+	_credits.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_credits.offset_top = WINDOW.y + 90.0
+	add_child(_credits)
+	Juice.fade_in(_credits, 0.8)
+	_credits.finished.connect(_show_end)
+
+
+func credits() -> CreditsRoll:
+	return _credits
+
+
 func _show_end() -> void:
+	if _credits != null:
+		_credits.queue_free()
 	_enter(Step.END, "CLOSING_TITLE")
 	if view != null:
+		view.posts_rest = 1.0
 		# The lantern stays in the picture above the words.
 		view.slide_to(Vector2(view.anchor.x, 0.38), 1.2)
 	var panel: PanelContainer = PanelContainer.new()
@@ -187,6 +217,12 @@ func _show_end() -> void:
 	}
 	UiText.plain(lines, &"DimLabel", tr("CLOSING_DEEP").format(lamps), true)
 	UiText.key(lines, &"", "CLOSING_BACK", true)
+	if Mobile.is_phone():
+		# Wider, so the larger words of a phone do not make the panel taller than the screen.
+		panel.custom_minimum_size.x = PHONE_PANEL
+		for line: Node in lines.get_children():
+			if line is Label:
+				UiText.grow_in_tree_on_phone(line as Label)
 	_button = _add_button("CLOSING_GO_ON", true)
 	_button.pressed.connect(continued.emit)
 	_add_button("PAUSE_TO_MENU", false).pressed.connect(menu_requested.emit)

@@ -323,7 +323,8 @@ func _kept(game: Game, moment: Callable) -> void:
 	)
 
 
-## The end of the road: the places wake up, the flame is put out, the words of the end.
+## The end of the road: the places wake up, the flame is put out, the names roll up, the words
+## of the end.
 func _closing(game: Game) -> void:
 	var closing: ClosingScene = game.overlay()
 	await _hands.wait(2.2)
@@ -334,6 +335,12 @@ func _closing(game: Game) -> void:
 	await _hands.key(KEY_ENTER)
 	await _hands.wait(2.4)
 	await _hands.shot("ending_rest")
+	await _hands.wait_until(func() -> bool: return closing.step == ClosingScene.Step.CREDITS, 12.0)
+	await _hands.wait(6.0)
+	await _hands.shot("ending_credits")
+	await _hands.wait(9.0)
+	await _hands.shot("ending_licenses")
+	await _hands.key(KEY_ENTER)
 	await _hands.wait_until(func() -> bool: return closing.step == ClosingScene.Step.END, 12.0)
 	await _hands.wait(1.4)
 	await _hands.shot("ending_words")

@@ -79,8 +79,9 @@ tests run thousands of ticks in milliseconds.
 - `src/game/game.gd` is the only controller: night -> ending -> summary -> tree -> twist
   cards -> night, or the end screen and the journey map after the last night. `NightView` draws the world (ground shader, one
   MultiMesh for nightmares, one for embers, one for effects), `NightHud`, `TreeScreen`,
-  `JourneyScreen`, `TwistPanel`, `SummaryPanel`, `EndScreen` and `ClosingScene` (the end of the road, only after the last hill)
-  are plain Controls built in code.
+  `JourneyScreen`, `TwistPanel`, `SummaryPanel`, `EndScreen` and `ClosingScene` (the end of the road, only after the last hill,
+  with its `CreditsRoll`) are plain Controls built in code. `NightView.posts_rest` fades the
+  posts there, through `Pen.mark` and `Pen.fade_from`.
 - On the last hill the ground runs under the lantern: `GroundLayer` adds `walked` to the place it
   looks up, and `hill_ground` repeats every 1200 units so that the baked one for phones can wrap.
 - `NightTraces` draws what the night leaves on the ground (cracks, smoke, fires), `MillSails`

@@ -539,6 +539,15 @@ func test_the_end_of_the_road_waits_for_the_player_to_put_the_flame_out() -> voi
 	closing.button().pressed.emit()
 	assert_int(closing.step).is_equal(ClosingScene.Step.OUT)
 	closing._process(ClosingScene.OUT_SECONDS + 0.1)
+	# The names roll up, and a press ends them.
+	assert_int(closing.step).is_equal(ClosingScene.Step.CREDITS)
+	assert_object(closing.credits()).is_not_null()
+	closing._process(1.0)
+	assert_bool(closing.credits().is_done()).is_false()
+	var press: InputEventAction = InputEventAction.new()
+	press.action = &"ui_accept"
+	press.pressed = true
+	closing._unhandled_input(press)
 	assert_int(closing.step).is_equal(ClosingScene.Step.END)
 	var went_on: Array[bool] = [false]
 	closing.continued.connect(func() -> void: went_on[0] = true)

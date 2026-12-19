@@ -511,6 +511,13 @@ CLOSING_TITLE,The End of the Road,Koniec cesty
 CLOSING_THANKS,Thank you for carrying it all the way here.,Ďakujeme za každý krok až sem.
 CLOSING_DEEP,"But evening comes again. Every place has a deep night, and a lamp that lights up for whoever holds it for {time}. Burning: {n} of {all}.","Lenže príde ďalší večer. Každé miesto má hlbokú noc a lampu, ktorá sa rozsvieti, keď ju vydržíš {time}. Svietia: {n} z {all}."
 CLOSING_GO_ON,Back along the road,Späť po ceste
+CREDITS_MADE,A game by,Hru vytvoril
+CREDITS_ENGINE,Made with,Vytvorené v
+CREDITS_STEAM,Steam integration,Prepojenie so Steamom
+CREDITS_FONTS,Fonts,Písma
+CREDITS_CARRIED,The lantern was carried by,Lampáš niesol
+CREDITS_YOU,"you, through {n} nights","ty, cez {n} nocí"
+CREDITS_LICENSES,Licenses,Licencie
 MAP_LAMP_LIT,Its deep lamp burns. Longest night: {time}.,Jeho hlboká lampa svieti. Najdlhšia noc: {time}.
 MAP_LAMP_WAITS,Its deep lamp is dark: hold a deep night for {time}. Lamps {n} of {all}.,Jeho hlboká lampa nesvieti: vydrž hlbokú noc {time}. Lampy {n} z {all}.
 TREE_READY,Lights within reach now: {n},Svetlá na dosah: {n}

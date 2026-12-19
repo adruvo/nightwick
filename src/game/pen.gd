@@ -43,6 +43,19 @@ func flush() -> void:
 	_indices = PackedInt32Array()
 
 
+## How much was drawn so far, to fade it later with fade_from.
+func mark() -> int:
+	return _colors.size()
+
+
+## Multiplies the alpha of everything drawn since mark() by keep.
+func fade_from(start: int, keep: float) -> void:
+	for index: int in range(start, _colors.size()):
+		var color: Color = _colors[index]
+		color.a *= keep
+		_colors[index] = color
+
+
 func draw_set_transform(at: Vector2, turn: float = 0.0, scale: Vector2 = Vector2.ONE) -> void:
 	_move = Transform2D(turn, scale, 0.0, at)
 	_moved = _move != Transform2D.IDENTITY

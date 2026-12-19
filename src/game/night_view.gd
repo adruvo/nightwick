@@ -57,6 +57,8 @@ var cursor_visible: bool = false
 var cursor_reach: float = 0.0
 ## Flame and oil arcs around the lantern.
 var show_gauges: bool = true
+## The posts fade away in the morning at the end of the road: 0 stands, 1 is gone.
+var posts_rest: float = 0.0
 
 var _time: float = 0.0
 var _world: Node2D
@@ -460,6 +462,8 @@ func _draw_actors() -> void:
 		NightTraces.lens(pen, ground, dawn)
 	if sim != null:
 		heat = 0.35 + 0.65 * sim.flame / maxf(sim.params.flame_max, 1.0)
+	if sim != null and posts_rest < 1.0:
+		var start: int = pen.mark()
 		var towers: NightTowers = sim.towers
 		NightTraces.ice(pen, sim, _post_at)
 		for index: int in towers.count:
@@ -476,6 +480,8 @@ func _draw_actors() -> void:
 		NightPosts.threads(pen, sim, _post_at, _time)
 		if show_gauges:
 			NightPosts.gauges(pen, sim)
+		if posts_rest > 0.0:
+			pen.fade_from(start, 1.0 - posts_rest)
 	heat *= 1.0 - out_amount
 	NightPainter.keeper(pen, Vector2.ZERO, KEEPER_SCALE, _time, heat)
 	NightPainter.lantern(pen, Vector2.ZERO, 1.0, _time, heat + _flare * 0.3)
