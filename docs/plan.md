@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.9.3, milestone 7: the content of 1.0)
+## State (0.9.4, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -27,7 +27,8 @@ Playable from the main menu over eight places to the end of the story:
 - The demo holds the first two places. Save version 3, versions 1 and 2 are migrated. Version
   0.9.0: everything 1.0 needs is in, nothing was played by people yet. Version 0.9.1: the art
   pass, 0.9.2: bosses, grounds and phone text, 0.9.3: readable bosses, grounds of the first three
-  places, the phone menu and the ash of the way back (see milestone 7).
+  places, the phone menu and the ash of the way back, 0.9.4: the march beside the ash, the fen and
+  the Stag at night, and a first look with fresh eyes (see milestone 7).
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -57,16 +58,18 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
    Howler were softened, the Eclipse made milder and the late twists held back until the
    Broken Bridge before the balance jobs passed again (the first versions made one oath 1.5 to
    1.9 times slower than another in the fen and on the last places); whether they ask a real
-   decision is a question for playtests. The way back was measured again in 0.9.3: 1.00 to 2.38
-   tries per candle and lap, the most 8 (one candle of the flame beside the ash).
+   decision is a question for playtests. The way back was measured again in 0.9.4: 1.12 to 2.25
+   tries per candle and lap, the most 5 (0.9.3: 1.00 to 2.38, the most 8).
    The fen is now the closest place of the journey: the slowest oath 1.41 times the fastest, the
    limit is 1.5.
 8. The tree of 90 nodes fills the whole screen late in the game. What burns is dim now and what
    can be paid glows, but it stays a large picture on a small phone.
 9. **The ash** was the easy build of the way back. Since 0.9.3 every place meets it with a twist
-   that argues with it and the dark is four depths deeper while it burns: alone it needs 1.50 to
-   2.00 tries per candle (the flame 2.12 to 2.38). The march beside the ash still lights nearly
-   every candle at the first try (1.00 to 1.38).
+   that argues with it and the dark is four depths deeper while it burns: alone it needs 1.38 to
+   1.88 tries per candle (the flame 2.00 to 2.12). The march beside the ash lit nearly every
+   candle at the first try (1.00 to 1.38); since 0.9.4 the embers do not take the brittleness of
+   the march and the dark is six depths deeper again while the two burn: 1.12 to 1.75. It is
+   still the easiest pair, by a little.
 
 ## Road to 1.0
 
@@ -106,7 +109,25 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
    bridge a river far below; the version number stands beside the key hints on the dark side of
    the menu; the menu grows its words and buttons on phones; the ash of the way back is harder
    (weak spot 9). Frame time with 3000 nightmares 3.22 to 3.26 ms (GPU 0.78 ms, 0.74 ms before it on the same
-   day).
+   day). In 0.9.4 the march beside the ash got a cap and a cost (weak spot 9), the outlier of eight
+   tries (a dry well in the fen) went away with a new twist there, the Stag carries a warm coal
+   instead of a white sun, the runnels of the fen read in the dark, and a first look with fresh
+   eyes over the first 30 minutes, a late night and a candle night (autoplay at 1920x1080,
+   1280x800 and phone size) listed the ten worst things:
+   1. phone: the card of the tree ran past the right edge, its key hints cut off (fixed);
+   2. phone: "Posts 1/1" was cut by the edge of its dock (fixed: it breaks into two lines);
+   3. the stolen lamp of the Stag was a white blot over its ribs (fixed);
+   4. the fen in the dark was flat teal mist (fixed: runnels with dark banks and a sheen);
+   5. the number at the top right never said it counts embers (fixed: "embers" under it);
+   6. the summary said "For holding on: 15" (fixed: "+15 embers for holding on");
+   7. English percentages with a space, "45 % more embers" (fixed);
+   8. phone: the summary text is small next to the large key hints (open);
+   9. the tree leaves a wide empty band between itself and the card, late nodes reach the left
+      edge (open);
+   10. no music, and sound never heard by a person (open, waits for the owner).
+   The menu that looked dim in the first picture of a run was its fade in, not a fault. Frame
+   time with 3000 nightmares, builds interleaved on a busy machine: median 4.40 against 4.03 ms,
+   GPU 0.72 against 0.73 ms.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create), Steam page and demo,
    `GameConfig.STORE_URL`, the unlock on mobile, 1.0.0 after the playtest fixes.
