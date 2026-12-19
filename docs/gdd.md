@@ -62,7 +62,10 @@ in the player's hands.
 Every night either unlocks something or visibly moves the purse toward the next node. The
 summary after each night shows how far the flame was held on a line from moon to sun, time,
 nightmares banished, embers gathered, which of them are records (not after the first night,
-where everything is one), and how many embers are missing for the next node.
+where everything is one), and how many embers are missing for the next node. A deep night, a
+candle night and every summary on a phone use two columns: the words on the left, the numbers
+and the button on the right, so a long summary never runs past the screen and a phone can show
+its words a third larger.
 
 ## The journey
 

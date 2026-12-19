@@ -4,6 +4,10 @@ extends Control
 
 signal continued
 
+## A panel with two columns: on a phone, and wherever one column would be taller than the
+## screen (a deep night with its list, a candle with its words).
+const WIDE_WIDTH: float = 1640.0
+
 var result: NightResult
 var records: PackedStringArray = PackedStringArray()
 var night_number: int = 1
@@ -40,7 +44,23 @@ func _ready() -> void:
 	center.add_child(_panel)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 12)
-	_panel.add_child(column)
+	# Two columns show the words on the left and the numbers on the right, so that a phone can
+	# grow its text and a long summary still fits a low screen.
+	var body: VBoxContainer = column
+	if Mobile.is_phone() or result.endless or not result.candle.is_empty():
+		_panel.custom_minimum_size = Vector2(WIDE_WIDTH, 0.0)
+		var sides: HBoxContainer = HBoxContainer.new()
+		sides.add_theme_constant_override("separation", 56)
+		_panel.add_child(sides)
+		sides.add_child(column)
+		body = VBoxContainer.new()
+		body.add_theme_constant_override("separation", 12)
+		for side: VBoxContainer in [column, body]:
+			side.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body.alignment = BoxContainer.ALIGNMENT_END
+		sides.add_child(body)
+	else:
+		_panel.add_child(column)
 	var caption: Label = UiText.plain(column, &"SectionLabel", "")
 	caption.text = (
 		"%s - %s"
@@ -76,13 +96,14 @@ func _ready() -> void:
 	line.draw.connect(HudPainter.wick.bind(line, result.held, sun, Palette.SURFACE))
 	line.visible = not result.endless
 	column.add_child(line)
-	column.add_child(HSeparator.new())
+	if body == column:
+		column.add_child(HSeparator.new())
 	if result.endless:
 		_list_runs(column)
 	var minutes: String = "%d:%02d" % [int(result.seconds) / 60, int(result.seconds) % 60]
-	_row(column, "SUMMARY_TIME", minutes, _is_record("seconds"))
-	_row(column, "SUMMARY_KILLS", str(result.kills), _is_record("kills"))
-	_embers = _row(column, "SUMMARY_EMBERS", "0", _is_record("embers"))
+	_row(body, "SUMMARY_TIME", minutes, _is_record("seconds"))
+	_row(body, "SUMMARY_KILLS", str(result.kills), _is_record("kills"))
+	_embers = _row(body, "SUMMARY_EMBERS", "0", _is_record("embers"))
 	_embers.modulate = Palette.ACCENT_BRIGHT
 	var extras: PackedStringArray = _extras()
 	if not extras.is_empty():
@@ -94,17 +115,18 @@ func _ready() -> void:
 		UiText.plain(column, &"DimLabel", tr("SUMMARY_NEXT").format({"n": embers_to_next}))
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 10.0)
-	column.add_child(gap)
+	body.add_child(gap)
 	_continue = Button.new()
 	_continue.name = "Continue"
 	_continue.text = "SUMMARY_CONTINUE"
 	_continue.theme_type_variation = &"PrimaryButton"
 	_continue.custom_minimum_size = Vector2(0.0, 88.0)
 	_continue.pressed.connect(_on_continue)
-	column.add_child(_continue)
+	body.add_child(_continue)
 	var hints: HintBar = HintBar.new()
 	hints.set_hints([&"ui_accept"], ["HINT_SELECT"])
-	column.add_child(hints)
+	body.add_child(hints)
+	_grow_on_phone(_panel)
 	UiOverlay.focus(_continue)
 	Juice.fade_in(self, 0.3)
 	_count_up()
@@ -174,6 +196,20 @@ func _list_runs(column: VBoxContainer) -> void:
 			cell.theme_type_variation = &"AccentLabel" if entry.player_id == run else &"DimLabel"
 			grid.add_child(cell)
 	column.add_child(HSeparator.new())
+
+
+## Every word grows on a phone; the title is large enough already.
+func _grow_on_phone(under: Node) -> void:
+	if not Mobile.is_phone():
+		return
+	for child: Node in under.get_children():
+		if child is HintBar:
+			continue
+		if child is Label or child is Button:
+			var control: Control = child
+			if control.theme_type_variation != &"HeaderLabel":
+				UiText.grow_in_tree_on_phone(control)
+		_grow_on_phone(child)
 
 
 func continue_button() -> Button:
