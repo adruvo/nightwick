@@ -68,6 +68,7 @@ TOAST_CONTROLS_RESET,Controls reset.,Ovládanie obnovené.
 MENU_CONTINUE,Continue - night {n},Pokračovať - noc {n}
 MENU_PROGRESS,"{place}. {embers} embers, {lit} lights lit","{place}. {embers} uhlíkov, {lit} zapálených svetiel"
 MENU_NEW_GAME,New game,Nová hra
+MENU_CREDITS,Credits,Tvorcovia
 NEW_GAME_TITLE,Start over?,Začať odznova?
 NEW_GAME_TEXT,All embers and every lit light will be lost.,Stratíš všetky uhlíky aj zapálené svetlá.
 NEW_GAME_CONFIRM,Start over,Začať odznova

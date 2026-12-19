@@ -98,11 +98,26 @@ text = "MENU_QUIT"
 custom_minimum_size = Vector2(0, 20)
 layout_mode = 2
 
-[node name="NewGame" type="Button" parent="Content/Stack/Column"]
+[node name="Small" type="HBoxContainer" parent="Content/Stack/Column"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(460, 64)
+custom_minimum_size = Vector2(460, 0)
 layout_mode = 2
 size_flags_horizontal = 0
+theme_override_constants/separation = 12
+
+[node name="Credits" type="Button" parent="Content/Stack/Column/Small"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(224, 64)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"SmallButton"
+text = "MENU_CREDITS"
+
+[node name="NewGame" type="Button" parent="Content/Stack/Column/Small"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(224, 64)
+layout_mode = 2
+size_flags_horizontal = 3
 theme_type_variation = &"SmallButton"
 text = "MENU_NEW_GAME"
 

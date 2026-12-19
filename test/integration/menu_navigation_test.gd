@@ -118,6 +118,40 @@ func test_records_open_with_both_tabs_and_close_with_escape() -> void:
 	assert_str(_focused()).is_equal("Records")
 
 
+func test_credits_open_from_the_menu_and_close_with_escape() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	for step: int in 4:
+		await _key(runner, KEY_DOWN)
+	assert_str(_focused()).is_equal("Credits")
+	await _key(runner, KEY_ENTER)
+	await runner.simulate_frames(2)
+	var screen: CreditsScreen = runner.find_child("CreditsScreen", true, false)
+	assert_object(screen).is_not_null()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(screen.back_button())
+	# The roll goes round: at its end it starts again from the bottom.
+	screen.roll().finish()
+	assert_bool(screen.roll().is_done()).is_false()
+	await _key(runner, KEY_ESCAPE)
+	await runner.simulate_frames(3)
+	assert_object(runner.find_child("CreditsScreen", true, false)).is_null()
+	assert_str(_focused()).is_equal("Credits")
+
+
+func test_gamepad_b_closes_the_credits() -> void:
+	var runner: GdUnitSceneRunner = scene_runner(MENU)
+	await runner.simulate_frames(3)
+	var credits: Button = runner.find_child("Credits")
+	credits.grab_focus()
+	await _pad(runner, JOY_BUTTON_A)
+	await runner.simulate_frames(2)
+	assert_object(runner.find_child("CreditsScreen", true, false)).is_not_null()
+	await _pad(runner, JOY_BUTTON_B)
+	await runner.simulate_frames(3)
+	assert_object(runner.find_child("CreditsScreen", true, false)).is_null()
+	assert_str(_focused()).is_equal("Credits")
+
+
 func test_gamepad_a_opens_settings_and_b_closes_it() -> void:
 	var runner: GdUnitSceneRunner = scene_runner(MENU)
 	await runner.simulate_frames(3)

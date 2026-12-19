@@ -1,7 +1,8 @@
 class_name CreditsRoll
 extends Control
 ## Who made the game and what it is made with, rolling up over the morning at the end of the
-## road. A press ends it at once. The licence of the engine closes it.
+## road and in CreditsScreen of the main menu. A press ends it at once. The licence of the
+## engine closes it.
 
 signal finished
 
@@ -22,6 +23,8 @@ const PEOPLE: Array[Array] = [
 
 ## Nights the player carried the lantern, told near the end.
 var nights: int = 0
+## Where the names start, as a share of the height from the top: 1 is just under the lower edge.
+var start_at: float = 1.0
 
 var _lines: VBoxContainer
 var _done: bool = false
@@ -47,8 +50,9 @@ func _ready() -> void:
 			else:
 				_line(&"CoachLabel", words, false)
 		_gap(44.0)
-	_line(&"SectionLabel", "CREDITS_CARRIED", true)
-	_line(&"CoachLabel", tr("CREDITS_YOU").format({"n": nights}), false)
+	if nights > 0:
+		_line(&"SectionLabel", "CREDITS_CARRIED", true)
+		_line(&"CoachLabel", tr("CREDITS_YOU").format({"n": nights}), false)
 	_gap(120.0)
 	_line(&"SectionLabel", "CREDITS_LICENSES", true)
 	var license: Label = _line(&"DimLabel", Engine.get_license_text(), false)
@@ -61,7 +65,7 @@ func _process(delta: float) -> void:
 	if not _started:
 		# The first frame after the layout: the names start just under the lower edge.
 		_started = true
-		_lines.position.y = size.y
+		_lines.position.y = size.y * start_at
 	_lines.position.x = (size.x - WIDTH) * 0.5
 	_lines.position.y -= SPEED * delta
 	if _lines.position.y + _lines.size.y < 0.0:
@@ -75,6 +79,14 @@ func finish() -> void:
 	_done = true
 	set_process(false)
 	finished.emit()
+
+
+## Rolls the names again from the lower edge.
+func restart() -> void:
+	start_at = 1.0
+	_done = false
+	_started = false
+	set_process(true)
 
 
 func is_done() -> bool:

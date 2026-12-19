@@ -84,6 +84,7 @@ tests run thousands of ticks in milliseconds.
   posts there, through `Pen.mark` and `Pen.fade_from`.
 - On the last hill the ground runs under the lantern: `GroundLayer` adds `walked` to the place it
   looks up, and `hill_ground` repeats every 1200 units so that the baked one for phones can wrap.
+- `CreditsScreen` (main menu) shows the same `CreditsRoll` as the end of the road, over the dark.
 - `NightTraces` draws what the night leaves on the ground (cracks, smoke, fires), `MillSails`
   is one node that only turns.
 - What moves is drawn by shaders, not by loops: `SwarmTexture` copies whole arrays of the sim

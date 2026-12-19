@@ -1,6 +1,6 @@
 extends Control
-## Main menu: play or continue, records, settings, quit, new game. Behind it a small night plays by
-## itself. Works with keyboard, gamepad, mouse and touch.
+## Main menu: play or continue, records, settings, quit, credits, new game. Behind it a small
+## night plays by itself. Works with keyboard, gamepad, mouse and touch.
 
 const SETTINGS_SCENE: PackedScene = preload("res://src/ui/settings/settings_screen.tscn")
 ## On a phone the words of the menu grow by this much, the buttons by the other.
@@ -20,6 +20,8 @@ var _ticker: FixedTick = FixedTick.new(60)
 @onready var _settings: Button = %Settings
 @onready var _quit: Button = %Quit
 @onready var _new_game: Button = %NewGame
+@onready var _credits: Button = %Credits
+@onready var _small: HBoxContainer = %Small
 @onready var _progress: Label = %Progress
 @onready var _demo_badge: PanelContainer = %DemoBadge
 @onready var _version: Label = %Version
@@ -37,6 +39,7 @@ func _ready() -> void:
 	_settings.pressed.connect(_on_settings)
 	_quit.pressed.connect(_on_quit)
 	_new_game.pressed.connect(_on_new_game)
+	_credits.pressed.connect(_on_credits)
 	_demo_badge.visible = Platform.entitlements.is_demo()
 	_version.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_version.text = "v%s" % str(ProjectSettings.get_setting("application/config/version", ""))
@@ -124,11 +127,12 @@ func _start_attract() -> void:
 func _grow_for_phone() -> void:
 	if not Mobile.is_phone():
 		return
-	for button: Button in [_play, _records, _settings, _quit, _new_game]:
+	for button: Button in [_play, _records, _settings, _quit, _new_game, _credits]:
 		UiText.grow_in_tree_on_phone(button, PHONE_GROWTH)
 		button.custom_minimum_size = button.custom_minimum_size * PHONE_BUTTON
 	for label: Label in [_tagline, _progress, _version]:
 		UiText.grow_in_tree_on_phone(label, PHONE_GROWTH)
+	_small.custom_minimum_size.x *= PHONE_BUTTON.x
 	_column.add_theme_constant_override(&"separation", PHONE_SEPARATION)
 	_gap.custom_minimum_size.y = PHONE_GAP
 
@@ -170,6 +174,10 @@ func _on_records() -> void:
 func _on_settings() -> void:
 	var screen: Control = SETTINGS_SCENE.instantiate()
 	UiOverlay.open(_content, screen, self)
+
+
+func _on_credits() -> void:
+	UiOverlay.open(_content, CreditsScreen.new(), self)
 
 
 func _on_new_game() -> void:
