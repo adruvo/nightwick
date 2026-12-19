@@ -264,6 +264,11 @@ func test_lost_night_shows_summary_saves_and_opens_the_tree() -> void:
 	assert_bool(tree.buy("flame_3")).is_false()
 	tree.choose("slot_2")
 	assert_str(tree.chosen()).is_equal("slot_2")
+	await runner.simulate_frames(3)
+	# The numbers of the lantern take only the room the card has: nothing is pushed off it.
+	assert_int(tree.numbers().shown() % 2).is_equal(0)
+	var bottom: float = tree.begin_button().get_global_rect().end.y
+	assert_float(bottom).is_less_equal(tree.get_global_rect().end.y)
 	await _key(runner, KEY_Q)
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(tree.begin_button())
 	await _key(runner, KEY_ENTER)

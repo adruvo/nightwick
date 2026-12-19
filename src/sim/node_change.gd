@@ -31,10 +31,22 @@ const ROWS: Array[Array] = [
 	["warm_wide", "CHANGE_WARM", Told.PERCENT],
 ]
 
+## The numbers the tree shows of the whole lantern: effect, key of a short name, how it is told.
+const OVERVIEW: Array[Array] = [
+	["radius_add", "CHANGE_LIGHT", Told.WHOLE],
+	["oil_add", "CHANGE_OIL", Told.WHOLE],
+	["flame_add", "TREE_NOW_FLAME", Told.WHOLE],
+	["slots_add", "CHANGE_SLOTS", Told.WHOLE],
+	["damage_mult", "TREE_NOW_DAMAGE", Told.PERCENT],
+	["rate_mult", "TREE_NOW_SPEED", Told.PERCENT],
+]
+
 ## Key of the name of the number, and how it reads before and after.
 var name_key: String = ""
 var before: String = ""
 var after: String = ""
+## In the overview: the node in question changes this number.
+var touched: bool = false
 
 
 ## Every number a node changes. A lit node tells what it gives now against going without it.
@@ -57,6 +69,34 @@ static func of(progress: Progress, id: String) -> Array[NodeChange]:
 		change.before = _tell(_read(without, effect), told)
 		change.after = _tell(_read(with, effect), told)
 		found.append(change)
+	return found
+
+
+## The main numbers of the lantern as everything lit makes them now. `before` is now, `after`
+## is with the node `id` lit as well (the same when it burns already or touches nothing).
+static func overview(progress: Progress, id: String) -> Array[NodeChange]:
+	var found: Array[NodeChange] = []
+	var now: NightParams = NightParams.new()
+	for other: String in SkillTree.ids():
+		if progress.has_node(other):
+			_light(now, other)
+	var with: NightParams = now
+	var effects: Dictionary = SkillTree.effects(id) if SkillTree.has(id) else {}
+	if not effects.is_empty() and not progress.has_node(id):
+		with = NightParams.new()
+		for other: String in SkillTree.ids():
+			if progress.has_node(other):
+				_light(with, other)
+		_light(with, id)
+	for row: Array in OVERVIEW:
+		var effect: String = row[0]
+		var told: Told = row[2]
+		var number: NodeChange = NodeChange.new()
+		number.name_key = row[1]
+		number.before = _tell(_read(now, effect), told)
+		number.after = _tell(_read(with, effect), told)
+		number.touched = effects.has(effect)
+		found.append(number)
 	return found
 
 

@@ -394,6 +394,11 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
 
 ## Ember Tree
 
+The card beside the tree shows the chosen node, what it changes in numbers, and under it the
+main numbers of the whole lantern (light, oil, flame, posts, damage, speed). What the node
+changes is lit there and shows the number it would have. Rows that do not fit a low screen are
+left out, so the button never moves off the card.
+
 90 nodes. 33 wait for the full game: 3 deep nodes for the first dawn, 5 strong ones for the
 second, 25 for the third to the seventh. The table lives in `src/data/skill_tree.gd` and `src/data/skill_far_nodes.gd`.
 

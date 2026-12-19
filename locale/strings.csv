@@ -516,6 +516,10 @@ MAP_LAMP_WAITS,Its deep lamp is dark: hold a deep night for {time}. Lamps {n} of
 TREE_READY,Lights within reach now: {n},Svetlá na dosah: {n}
 TREE_READY_NONE,Nothing within reach yet,Zatiaľ nič na dosah
 TREE_GOAL,Next big light,Ďalšie veľké svetlo
+TREE_NOW,Your lantern now,Tvoj lampáš teraz
+TREE_NOW_FLAME,Flame,Plameň
+TREE_NOW_DAMAGE,Damage,Zranenie
+TREE_NOW_SPEED,Speed,Rýchlosť
 TREE_GOAL_LEFT,{n} to go,chýba {n}
 TREE_SWEAR_TITLE,Change the oath?,Zmeniť prísahu?
 TREE_SWEAR_TEXT,"The {old} goes out and you get all its embers back. The {new} is lit as far as they reach.","{old} zhasne a vrátia sa ti všetky jej uhlíky. Rozsvieti sa {new}, kam až vystačia."

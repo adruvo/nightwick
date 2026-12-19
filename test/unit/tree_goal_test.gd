@@ -60,6 +60,31 @@ func test_a_number_is_told_before_and_after() -> void:
 			assert_str(change.after).override_failure_message(id).is_not_equal(change.before)
 
 
+func test_the_overview_lights_what_a_node_changes_and_keeps_the_rest() -> void:
+	var progress: Progress = Progress.new()
+	var damage: String = ""
+	for id: String in SkillTree.ids():
+		if SkillTree.effects(id).has("damage_mult") and not progress.has_node(id):
+			damage = id
+			break
+	assert_str(damage).is_not_empty()
+	var numbers: Array[NodeChange] = NodeChange.overview(progress, damage)
+	assert_int(numbers.size()).is_equal(NodeChange.OVERVIEW.size())
+	for index: int in numbers.size():
+		var number: NodeChange = numbers[index]
+		assert_str(tr(number.name_key)).is_not_equal(number.name_key)
+		var effect: String = NodeChange.OVERVIEW[index][0]
+		var touched: bool = SkillTree.effects(damage).has(effect)
+		assert_bool(number.touched).is_equal(touched)
+		if touched:
+			assert_str(number.after).is_not_equal(number.before)
+		else:
+			assert_str(number.after).is_equal(number.before)
+	progress.owned[damage] = true
+	for number: NodeChange in NodeChange.overview(progress, damage):
+		assert_str(number.after).is_equal(number.before)
+
+
 func test_no_line_of_the_tree_crosses_another_or_runs_through_a_foreign_light() -> void:
 	var lines: Array[PackedStringArray] = []
 	for id: String in SkillTree.ids():

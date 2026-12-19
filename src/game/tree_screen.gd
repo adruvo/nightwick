@@ -47,6 +47,9 @@ var _goal_bar: Control
 var _goal_name: Label
 var _goal_left: Label
 var _goal: String = ""
+var _card: PanelContainer
+## The main numbers of the lantern under the words of the node.
+var _numbers: TreeNumbers
 
 
 func _ready() -> void:
@@ -63,6 +66,7 @@ func _ready() -> void:
 	_graph.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_graph.draw.connect(_draw_edges)
 	_graph.resized.connect(_layout)
+	resized.connect(_fit_numbers)
 	add_child(_graph)
 	for id: String in SkillTree.ids():
 		var button: TreeNodeButton = TreeNodeButton.new()
@@ -224,6 +228,10 @@ func map_button() -> Button:
 	return _map
 
 
+func numbers() -> TreeNumbers:
+	return _numbers
+
+
 func clear_button() -> Button:
 	return _clear
 
@@ -311,6 +319,7 @@ func _draw_edges() -> void:
 
 func _build_card() -> void:
 	var card: PanelContainer = PanelContainer.new()
+	_card = card
 	card.theme_type_variation = &"CardPanel"
 	card.anchor_left = 1.0
 	card.anchor_right = 1.0
@@ -350,6 +359,8 @@ func _build_card() -> void:
 	var space: Control = Control.new()
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	column.add_child(space)
+	_numbers = TreeNumbers.new()
+	column.add_child(_numbers)
 	var tools: HBoxContainer = HBoxContainer.new()
 	tools.add_theme_constant_override("separation", 12)
 	column.add_child(tools)
@@ -370,6 +381,12 @@ func _build_card() -> void:
 	hints.alignment = BoxContainer.ALIGNMENT_CENTER
 	hints.set_hints([&"ui_accept", &"action_secondary"], ["TREE_HINT_LIGHT", "TREE_HINT_BEGIN"])
 	column.add_child(hints)
+
+
+## Shows as many numbers as the card has room for.
+func _fit_numbers() -> void:
+	if _card != null and _numbers != null:
+		_numbers.fit(_card, _card.get_parent_area_size().y - 80.0)
 
 
 ## What the player saves for. Pressing it shows the node.
@@ -497,6 +514,8 @@ func _refresh_card() -> void:
 		_oath.modulate = TreeNodeButton.OATH_COLORS[oath]
 	_changes.text = _change_lines(_chosen)
 	_changes.visible = not _changes.text.is_empty()
+	_numbers.show_node(progress, _chosen)
+	_fit_numbers.call_deferred()
 	var cost: Dictionary = {"cost": SkillTree.cost(_chosen)}
 	var color: Color = Palette.ACCENT
 	match progress.check_buy(_chosen, full_game):

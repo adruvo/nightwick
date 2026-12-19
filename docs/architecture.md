@@ -123,8 +123,9 @@ tests run thousands of ticks in milliseconds.
   night is about. `Progress.build_params` asks `WayBack.prepare`, `apply_result` asks `settle`.
   `OathBook` says which oath may burn and changes one for another.
   A boss there must not be the one of `Places.BOSS`.
-- `TreeGoal` (what to save for) and `NodeChange` (numbers before and after) are what the tree
-  says about itself. Both are plain classes, `TreeScreen` only shows them.
+- `TreeGoal` (what to save for) and `NodeChange` (numbers before and after, and
+  `NodeChange.overview`, the main numbers of the whole lantern) are what the tree says about
+  itself. Both are plain classes, `TreeScreen` and its `TreeNumbers` only show them.
   A moved node must not let lines cross, `test/unit/tree_goal_test.gd` checks it.
 - `GroundLayer` draws the lit ground. The full shader computes every stone per pixel; the lite
   one bakes the bare ground of a place into a texture once and only lights it. Both include
