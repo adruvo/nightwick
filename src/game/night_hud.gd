@@ -364,6 +364,12 @@ func _build_purse(dock: Control) -> void:
 	_embers_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_embers_label.text = "0"
 	dock.add_child(_embers_label)
+	# A bare number in a corner says nothing to a new player: it is named.
+	var embers_name: Label = _label(&"DimLabel")
+	embers_name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_INHERIT
+	embers_name.text = "HUD_EMBERS"
+	embers_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	dock.add_child(embers_name)
 	_speed = _small_button("SpeedButton", "1x")
 	_speed.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_speed.tooltip_text = "ACTION_SPEED"
@@ -408,6 +414,9 @@ func _build_boss() -> Control:
 func _build_posts(dock: Control) -> void:
 	_slots_label = _label(&"KeycapLabel")
 	_slots_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	# With the larger letters of a phone "Posts 1/1" is wider than the dock: it breaks instead.
+	_slots_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_slots_label.custom_minimum_size.x = DOCK - PADDING * 2.0
 	dock.add_child(_slots_label)
 	_tray = VBoxContainer.new()
 	_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE

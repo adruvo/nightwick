@@ -118,14 +118,15 @@ SUMMARY_LOST_TEXT,The flame lasted {held} percent of the night. Feed your embers
 SUMMARY_TIME,Time held,Vydržaný čas
 SUMMARY_KILLS,Nightmares banished,Zahnané mory
 SUMMARY_EMBERS,Embers gathered,Nazbierané uhlíky
-SUMMARY_HOLD,for holding on: {n},za výdrž: {n}
+SUMMARY_HOLD,+{n} embers for holding on,+{n} uhlíkov za výdrž
 SUMMARY_NEXT,Embers missing for the next light: {n},Do ďalšieho svetla chýba uhlíkov: {n}
 SUMMARY_READY,You can light something new,Môžeš zapáliť nové svetlo
-SUMMARY_BONUS,Morning bonus: 25 %,Ranný bonus: 25 %
+SUMMARY_BONUS,Morning bonus: 25%,Ranný bonus: 25 %
 SUMMARY_RECORD,Best yet,Rekord
 SUMMARY_CONTINUE,To the ember tree,K stromu uhlíkov
 TREE_TITLE,The Ember Tree,Strom uhlíkov
 TREE_EMBERS,embers to spend,uhlíky na nové svetlá
+HUD_EMBERS,embers,uhlíky
 TREE_BEGIN,Begin night {n},Začať noc {n}
 TREE_BEGIN_LAST,Face the last night,Postaviť sa poslednej noci
 TREE_HINT_LIGHT,Light,Zapáliť
@@ -252,7 +253,7 @@ DAWN_ROAD_TEXT,The road leads on. Your tree and your embers come with you.,Cesta
 DAWN_LAST_TEXT,"This is as far as the road goes for now. Every place can be walked again, and its deep night has no end.",Ďalej cesta zatiaľ nevedie. Na každé miesto sa dá vrátiť a jeho hlboká noc nemá koniec.
 TWIST_TITLE,The dark has changed,Tma sa zmenila
 TWIST_TEXT,You know this night. Choose how it comes back.,"Túto noc už poznáš. Vyber, aká sa vráti."
-TWIST_REWARD,{n} % more embers,O {n} % viac uhlíkov
+TWIST_REWARD,{n}% more embers,O {n} % viac uhlíkov
 TWIST_PLAIN,As It Was,Ako predtým
 TWIST_PLAIN_DESC,"The same night without a twist, and the horde is a little thinner.","Tá istá noc bez zmeny, len horda je o niečo redšia."
 TWIST_PLAIN_REWARD,No extra embers,Bez uhlíkov navyše
@@ -301,7 +302,7 @@ TOAST_NO_OIL,Not enough oil to march.,Na pochod je málo oleja.
 SUMMARY_DAWN_IN,You held until morning. Nights left to survive: {n}.,Plameň vydržal do rána. Zostáva prežiť nocí: {n}.
 SUMMARY_DAWN_NEAR,You held until morning. Only the last night is left.,Plameň vydržal do rána. Zostáva už len posledná noc.
 SUMMARY_LOST_LAST,So close. What burned tonight does not come back: next time the horde is thinner.,"Bolo to tesné. Čo dnes zhorelo, sa nevráti: nabudúce bude horda redšia."
-SUMMARY_TWIST,{name}: {n} %,{name}: {n} %
+SUMMARY_TWIST,{name}: {n}%,{name}: {n} %
 TREE_MAP,The road,Cesta
 TREE_CLEAR,Put all out,Zhasnúť všetko
 TREE_CLEAR_TITLE,Put the whole tree out?,Zhasnúť celý strom?

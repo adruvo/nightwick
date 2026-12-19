@@ -319,6 +319,9 @@ func _build_card() -> void:
 	card.offset_right = -40.0
 	card.offset_top = 40.0
 	card.offset_bottom = -40.0
+	# When its content is wider than the card (larger letters on a phone), it grows into the
+	# screen, never past its right edge.
+	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(card)
 	var column: VBoxContainer = VBoxContainer.new()
 	column.add_theme_constant_override("separation", 14)
