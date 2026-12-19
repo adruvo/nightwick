@@ -19,7 +19,9 @@ const OUT_SECONDS: float = 4.2
 const SEEDS: int = 46
 const SUN: Color = Color("ffc46b")
 const WINDOW: Vector2 = Vector2(146.0, 146.0)
-const PHONE_PANEL: float = 1400.0
+## A phone puts the words at the right and leaves the lantern free at the left of them.
+const PHONE_PANEL: float = 1240.0
+const PHONE_LANTERN: Vector2 = Vector2(0.2, 0.6)
 
 var progress: Progress
 ## The night behind this screen, its lantern goes out with the button.
@@ -33,6 +35,8 @@ var _words: Label
 var _windows: Array[Control] = []
 var _sun: Control
 var _low: VBoxContainer
+## Where the buttons go: under the words, side by side on a phone.
+var _buttons: BoxContainer
 var _button: Button
 var _credits: CreditsRoll
 
@@ -83,6 +87,7 @@ func _ready() -> void:
 	_low.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_low.add_theme_constant_override("separation", 14)
 	column.add_child(_low)
+	_buttons = _low
 	Juice.fade_in(self, 1.2)
 
 
@@ -192,13 +197,21 @@ func _show_end() -> void:
 	if _credits != null:
 		_credits.queue_free()
 	_enter(Step.END, "CLOSING_TITLE")
+	var phone: bool = Mobile.is_phone()
 	if view != null:
 		view.posts_rest = 1.0
-		# The lantern stays in the picture above the words.
-		view.slide_to(Vector2(view.anchor.x, 0.38), 1.2)
+		# The lantern stays in the picture above the words, on a phone beside them.
+		view.slide_to(PHONE_LANTERN if phone else Vector2(view.anchor.x, 0.38), 1.2)
 	var panel: PanelContainer = PanelContainer.new()
 	panel.custom_minimum_size = Vector2(980.0, 0.0)
 	_low.add_child(panel)
+	if phone:
+		_low.size_flags_horizontal = Control.SIZE_SHRINK_END
+		var row: HBoxContainer = HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 20)
+		_low.add_child(row)
+		_buttons = row
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.add_theme_constant_override("separation", 12)
 	panel.add_child(lines)
@@ -217,7 +230,7 @@ func _show_end() -> void:
 	}
 	UiText.plain(lines, &"DimLabel", tr("CLOSING_DEEP").format(lamps), true)
 	UiText.key(lines, &"", "CLOSING_BACK", true)
-	if Mobile.is_phone():
+	if phone:
 		# Wider, so the larger words of a phone do not make the panel taller than the screen.
 		panel.custom_minimum_size.x = PHONE_PANEL
 		for line: Node in lines.get_children():
@@ -237,7 +250,7 @@ func _add_button(key: String, primary: bool) -> Button:
 	made.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if primary:
 		made.theme_type_variation = &"PrimaryButton"
-	_low.add_child(made)
+	_buttons.add_child(made)
 	return made
 
 
