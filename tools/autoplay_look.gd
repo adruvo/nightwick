@@ -121,6 +121,8 @@ func _place(game: Game, place: int) -> void:
 
 func _boss(game: Game, bot: BotPlayer, id: String) -> void:
 	var boss: NightBoss = game.sim.boss
+	# The horde of the fen bites a whole flame away while one picture is taken.
+	game.sim.params.flame_max = 1000.0
 	await _held(game, 20)
 	await _hands.shot(id + "_boss_waits")
 	_run(game, bot, func() -> bool: return boss.is_diving_soon())
