@@ -30,6 +30,9 @@ const WILL: PackedByteArray = [0, 0, 0, 0, 1, 2, 0, 1, 0, 2, 0, 1, 2, 2, 1, 0]
 ## A lamp may shine this much further than the distance of a nightmare says, for rounding.
 const LAMP_SLACK: float = 2.0
 
+## What each kind has bitten off the flame tonight. Only the summary reads it.
+var bitten: PackedFloat32Array = PackedFloat32Array()
+
 ## Glooms that were seen at the edge per direction since the wedges were last built.
 var _settled: PackedInt32Array = PackedInt32Array()
 ## Whisperers that were seen waiting, and whether they run in during this round of looks.
@@ -38,6 +41,7 @@ var _rush: bool = false
 
 
 func _init() -> void:
+	bitten.resize(EnemyTypes.COUNT)
 	_settled.resize(NightSim.SECTORS)
 
 
@@ -302,6 +306,7 @@ func _bite(sim: NightSim, index: int) -> void:
 	var bite: float = EnemyTypes.BITE[sim.e_type[index]] * float(sim.e_pack[index])
 	sim.flame -= bite
 	sim.ev_bite += bite
+	bitten[sim.e_type[index]] += bite
 	sim.e_hp[index] = NightSim.BITTEN
 
 

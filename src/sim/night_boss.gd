@@ -224,6 +224,7 @@ func _bite(sim: NightSim) -> void:
 	bites += 1
 	sim.flame -= EnemyTypes.BITE[kind()]
 	sim.ev_bite += EnemyTypes.BITE[kind()]
+	sim.horde.bitten[kind()] += EnemyTypes.BITE[kind()]
 
 
 func _bleed(sim: NightSim) -> void:

@@ -21,6 +21,8 @@ var endless: bool = false
 var boss_rounds: int = 0
 ## The oath whose candle was at stake, see WayBack.
 var candle: String = ""
+## The kind that took most of the flame, EnemyTypes.NONE when nothing bit it.
+var culprit: int = EnemyTypes.NONE
 ## The flame ended the night as strong as it began and never had to come back.
 var whole_flame: bool = false
 
@@ -49,5 +51,16 @@ static func of(sim: NightSim) -> NightResult:
 	outcome.modifier = params.modifier
 	outcome.boss_rounds = sim.boss.rounds if sim.boss != null else 0
 	outcome.kills_by_type = sim.kills_by_type.duplicate()
+	outcome.culprit = _worst(sim.horde.bitten)
 	outcome.whole_flame = sim.flame >= params.flame_max - 0.001 and sim.relights == params.relights
 	return outcome
+
+
+static func _worst(bitten: PackedFloat32Array) -> int:
+	var worst: int = EnemyTypes.NONE
+	var most: float = 0.0
+	for kind: int in bitten.size():
+		if bitten[kind] > most:
+			most = bitten[kind]
+			worst = kind
+	return worst

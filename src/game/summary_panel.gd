@@ -5,7 +5,7 @@ extends Control
 signal continued
 
 ## A panel with two columns: on a phone, and wherever one column would be taller than the
-## screen (a deep night with its list, a candle with its words).
+## screen (a lost night with its culprit, a deep one with its list, a candle with its words).
 const WIDE_WIDTH: float = 1640.0
 
 var result: NightResult
@@ -47,7 +47,7 @@ func _ready() -> void:
 	# Two columns show the words on the left and the numbers on the right, so that a phone can
 	# grow its text and a long summary still fits a low screen.
 	var body: VBoxContainer = column
-	if Mobile.is_phone() or result.endless or not result.candle.is_empty():
+	if Mobile.is_phone() or not result.survived or not result.candle.is_empty():
 		_panel.custom_minimum_size = Vector2(WIDE_WIDTH, 0.0)
 		var sides: HBoxContainer = HBoxContainer.new()
 		sides.add_theme_constant_override("separation", 56)
@@ -96,6 +96,9 @@ func _ready() -> void:
 	line.draw.connect(HudPainter.wick.bind(line, result.held, sun, Palette.SURFACE))
 	line.visible = not result.endless
 	column.add_child(line)
+	if not result.survived and not result.endless and result.culprit != EnemyTypes.NONE:
+		UiText.key(column, &"SectionLabel", "SUMMARY_CULPRIT")
+		column.add_child(NightGuests.row(result.culprit, true))
 	if body == column:
 		column.add_child(HSeparator.new())
 	if result.endless:

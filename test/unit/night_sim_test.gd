@@ -72,6 +72,19 @@ func test_night_is_lost_when_the_flame_dies() -> void:
 	_run(sim, 5)
 	assert_int(sim.ticks).is_equal(ticks)
 	assert_bool(sim.result().survived).is_false()
+	assert_int(sim.result().culprit).is_equal(EnemyTypes.HULK)
+
+
+func test_the_culprit_took_most_of_the_flame_and_not_most_of_the_bites() -> void:
+	var sim: NightSim = _quiet()
+	sim.flame = 1000.0
+	assert_int(sim.result().culprit).is_equal(EnemyTypes.NONE)
+	for index: int in 3:
+		sim.spawn_enemy(EnemyTypes.MITE, 30.0, 4.0 * float(index))
+	sim.spawn_enemy(EnemyTypes.HULK, -30.0, 0.0)
+	_run(sim, 60)
+	assert_float(sim.horde.bitten[EnemyTypes.MITE]).is_greater(0.0)
+	assert_int(sim.result().culprit).is_equal(EnemyTypes.HULK)
 
 
 func test_night_is_survived_when_time_runs_out() -> void:

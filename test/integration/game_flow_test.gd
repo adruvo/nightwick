@@ -247,6 +247,7 @@ func test_lost_night_shows_summary_saves_and_opens_the_tree() -> void:
 	assert_int(game.state).is_equal(Game.State.SUMMARY)
 	var summary: SummaryPanel = runner.find_child("SummaryPanel")
 	assert_bool(summary.result.survived).is_false()
+	assert_int(summary.result.culprit).is_equal(EnemyTypes.HULK)
 	assert_int(game.progress.nights).is_equal(1)
 	assert_int(game.progress.embers).is_equal(40)
 	var saved: Progress = Progress.from_save(Save.data)
