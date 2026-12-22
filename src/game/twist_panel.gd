@@ -149,7 +149,7 @@ func _draw_icon(picture: Control, icon: String) -> void:
 	var middle: Vector2 = picture.size * 0.5
 	var pen: Pen = Pen.new(picture)
 	NightPainter.glow(pen, middle, 96.0, Color(Palette.EMBER, 0.3))
-	NightPainter.icon(pen, icon, middle, 96.0, Palette.ACCENT_BRIGHT)
+	PictureSheet.draw(pen, icon, middle, 118.0, Color.WHITE)
 	pen.flush()
 
 

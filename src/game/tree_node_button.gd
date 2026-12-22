@@ -68,31 +68,30 @@ func _draw() -> void:
 	var pen: Pen = Pen.new(self)
 	match look:
 		Look.LIT:
-			fill = Palette.ACCENT.lerp(EMBERED, settled)
+			fill = Color("6b3a1c").lerp(EMBERED, settled)
 			ring = Palette.ACCENT_BRIGHT.lerp(EMBERED_RING, settled)
-			# Dark on bright, then bright on dark: halfway between the two nothing would be seen.
-			tint = Palette.ACCENT_TEXT if settled < 0.55 else EMBERED_ICON
+			tint = Color.WHITE.lerp(EMBERED_ICON, settled)
 			var glow: Color = Color(Palette.EMBER, lerpf(0.35, 0.1, settled))
 			NightPainter.glow(pen, middle, radius * 2.0, glow)
 		Look.OPEN:
 			var beat: float = 0.5 + 0.5 * sin(_time * 4.0)
 			fill = Palette.SURFACE_RAISED
 			ring = Palette.ACCENT.lerp(Palette.ACCENT_BRIGHT, beat)
-			tint = Palette.ACCENT_BRIGHT
+			tint = Color.WHITE
 			var wide: float = radius * (1.9 + 0.3 * beat)
 			NightPainter.glow(pen, middle, wide, Color(Palette.ACCENT, 0.3 + 0.2 * settled))
 		Look.POOR:
 			fill = Palette.SURFACE_RAISED
 			ring = Palette.OUTLINE_BRIGHT
-			tint = Palette.TEXT
+			tint = Color(0.8, 0.78, 0.84)
 		Look.LOCKED:
 			fill = Palette.BACKGROUND
 			ring = Color(Palette.OUTLINE, 0.7)
-			tint = Color(Palette.TEXT_DIM, 0.45)
+			tint = Color(0.36, 0.34, 0.44, 0.8)
 		Look.FULL_GAME:
 			fill = Palette.BACKGROUND
 			ring = Palette.NIGHT
-			tint = Palette.NIGHT
+			tint = Color(0.5, 0.48, 0.85)
 	# A coin of iron: its shadow, the rim with light from above, the coal in the middle.
 	pen.draw_circle(middle + Vector2(0.0, 3.0), radius + 4.0, Color(0.0, 0.0, 0.0, 0.55))
 	pen.draw_circle(middle, radius + 2.5, Color("0b070b"), true, -1.0, true)
@@ -113,15 +112,7 @@ func _draw() -> void:
 	if look == Look.POOR and saved > 0.0:
 		var to: float = -PI * 0.5 + TAU * saved
 		pen.draw_arc(middle, radius, -PI * 0.5, to, 48, Palette.ACCENT, 5.0, true)
-	var icon_size: float = radius * 1.42
-	NightPainter.icon(
-		pen,
-		SkillTree.icon(node_id),
-		middle + Vector2(0.0, 2.0),
-		icon_size,
-		Color(0.0, 0.0, 0.0, 0.5 * tint.a if tint.get_luminance() > 0.3 else 0.0)
-	)
-	NightPainter.icon(pen, SkillTree.icon(node_id), middle, icon_size, tint)
+	PictureSheet.draw(pen, SkillTree.icon(node_id), middle, radius * 1.62, tint)
 	# Oath nodes carry a second ring in the colour of their oath.
 	var oath: String = SkillTree.oath(node_id)
 	if not oath.is_empty():

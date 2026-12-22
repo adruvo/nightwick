@@ -415,9 +415,9 @@ func _draw_seal(picture: Control, icon: String, lit: bool) -> void:
 		NightPainter.glow(pen, middle, radius * 2.2, Color(Palette.EMBER, 0.35))
 		pen.draw_circle(middle, radius, Palette.SURFACE_RAISED)
 		pen.draw_arc(middle, radius, 0.0, TAU, 40, Palette.ACCENT, 3.0, true)
-		NightPainter.icon(pen, icon, middle, radius * 1.15, Palette.ACCENT_BRIGHT)
+		PictureSheet.draw(pen, icon, middle, radius * 1.4, Color.WHITE)
 	else:
 		pen.draw_circle(middle, radius, Color(Palette.BACKGROUND_DEEP, 0.8))
 		pen.draw_arc(middle, radius, 0.0, TAU, 40, Color(Palette.OUTLINE, 0.9), 2.0, true)
-		NightPainter.icon(pen, icon, middle, radius * 1.0, Color(Palette.TEXT_DIM, 0.35))
+		PictureSheet.draw(pen, icon, middle, radius * 1.3, Color(0.3, 0.28, 0.38, 0.8))
 	pen.flush()

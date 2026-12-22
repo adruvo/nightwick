@@ -67,6 +67,16 @@ func draw_texture_rect(texture: Texture2D, rect: Rect2, _tile: bool, color: Colo
 	_item.draw_texture_rect(texture, rect, false, color)
 
 
+## A piece of a sheet of pictures. It follows draw_set_transform.
+func draw_texture_part(texture: Texture2D, rect: Rect2, part: Rect2, color: Color) -> void:
+	flush()
+	if _moved:
+		_item.draw_set_transform_matrix(_move)
+	_item.draw_texture_rect_region(texture, rect, part, color)
+	if _moved:
+		_item.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
 func draw_line(
 	from: Vector2, to: Vector2, color: Color, width: float = 1.0, _smooth: bool = false
 ) -> void:

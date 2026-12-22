@@ -74,11 +74,12 @@ func _draw() -> void:
 	if selected:
 		var beat: Color = Color(Palette.EMBER, 0.85)
 		NightPainter.glow(pen, Vector2(size.x * 0.5, size.y), size.x * 0.75, beat)
-	var tint: Color = icon_color if not disabled else Palette.TEXT_DIM.darkened(0.3)
 	if post < 0:
-		var high: float = size.y * 0.66
-		NightPainter.icon(pen, icon_name, middle + Vector2(0.0, 3.0), high, Color(0, 0, 0, 0.7))
-		NightPainter.icon(pen, icon_name, middle, high, tint)
+		# A painted sign keeps its colours: what is not ready yet is only darker.
+		var waits: bool = disabled or icon_color == Palette.TEXT_DIM
+		var tint: Color = Color(0.5, 0.48, 0.58) if waits else Color.WHITE
+		var high: float = size.y * 0.74
+		PictureSheet.draw(pen, icon_name, middle, high, tint)
 	pen.flush()
 	if selected:
 		var ring: PackedVector2Array = ForgedBox.corners(
