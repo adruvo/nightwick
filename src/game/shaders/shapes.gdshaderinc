@@ -30,3 +30,10 @@ vec2 turned(vec2 p, float a) {
 float oval(vec2 p, vec2 c, vec2 r) {
 	return (length((p - c) / r) - 1.0) * min(r.x, r.y);
 }
+
+// A limb that is from wide at a and to wide at b.
+float bar(vec2 p, vec2 a, vec2 b, float from, float to) {
+	vec2 along = b - a;
+	float at = clamp(dot(p - a, along) / dot(along, along), 0.0, 1.0);
+	return length(p - a - along * at) - mix(from, to, at);
+}
