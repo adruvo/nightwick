@@ -20,7 +20,7 @@ const WAYS: int = 12
 const FAR: float = 130.0
 ## Nightmares looked at per try at most: a sample is enough to find the empty side.
 const SAMPLE: int = 160
-const FADED: float = 0.62
+const FADED: float = 0.86
 
 ## Where the card may stand, the whole control while this is empty.
 var field: Rect2 = Rect2()
@@ -86,13 +86,24 @@ func target() -> Vector2:
 	return _target
 
 
+## Only lets the card fade, for the moments when the night stands still.
+func fade(delta: float) -> void:
+	_shown = move_toward(_shown, 0.0 if _text.is_empty() else 1.0, delta * 5.0)
+	modulate.a = _shown
+	# Over a crowd only the card lets the night through, never the words on it.
+	_card.self_modulate.a = FADED if _covers >= 3.0 else 1.0
+	queue_redraw()
+
+
 ## Keeps the card beside a world position. room: how big the thing is, in world units.
 ## walls: what the card must not cover.
 func follow(
 	delta: float, sim: NightSim, view: NightView, at: Vector2, room: float, walls: Array[Rect2]
 ) -> void:
 	_shown = move_toward(_shown, 0.0 if _text.is_empty() else 1.0, delta * 5.0)
-	modulate.a = _shown * (FADED if _covers >= 3.0 else 1.0)
+	modulate.a = _shown
+	# Over a crowd only the card lets the night through, never the words on it.
+	_card.self_modulate.a = FADED if _covers >= 3.0 else 1.0
 	if _shown <= 0.0:
 		return
 	_card.reset_size()

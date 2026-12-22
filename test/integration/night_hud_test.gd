@@ -166,6 +166,15 @@ func test_messages_go_to_the_bar_and_the_oldest_leaves() -> void:
 	assert_int(lane.texts().size()).is_equal(0)
 
 
+func test_a_running_count_stays_one_note() -> void:
+	var lane: NightNotes = auto_free(NightNotes.new())
+	add_child(lane)
+	lane.say("other")
+	for count: int in 3:
+		lane.say("%d fell" % (count + 1), false, "fallen")
+	assert_array(lane.texts()).contains_exactly(["other", "3 fell"])
+
+
 func test_a_deep_night_counts_the_time_it_was_held() -> void:
 	var params: NightParams = NightParams.new()
 	params.endless = true

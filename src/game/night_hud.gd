@@ -25,6 +25,9 @@ const BOSS_WIDTH: float = 400.0
 ## The columns reach under the notch of a phone.
 const BLEED: float = 400.0
 
+## No advice and no news, see hush.
+var hushed: bool = false
+
 var _night_label: Label
 var _kills_label: Label
 var _clock: Control
@@ -110,6 +113,7 @@ func setup(params: NightParams, night_number: int) -> void:
 	if _twist.visible and not _endless:
 		_twist.text = tr(NightModifiers.name_key(params.modifier))
 	_boss.visible = false
+	hushed = false
 	_notes.clear()
 	for button: HudButton in _tower_buttons:
 		button.queue_free()
@@ -226,9 +230,20 @@ func hint_card() -> HintCard:
 	return _hint_card
 
 
-## An announcement in its own lane on the right. text is already translated.
-func note(text: String, strong: bool = false) -> void:
-	_notes.say(text, strong)
+## An announcement in its own lane on the right. text is already translated. Dropped while
+## the HUD is hushed.
+func note(text: String, strong: bool = false, tag: String = "") -> void:
+	if not hushed:
+		_notes.say(text, strong, tag)
+
+
+## While a boss falls or the night ends in its climax, no advice and no news: the old ones go
+## at once, new ones are dropped.
+func hush(on: bool) -> void:
+	if on and not hushed:
+		_notes.clear()
+		set_hint("")
+	hushed = on
 
 
 func notes() -> NightNotes:

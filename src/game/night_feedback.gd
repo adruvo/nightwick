@@ -23,6 +23,9 @@ var _moon_told: bool = false
 var _high_tide: bool = false
 var _collect_pop: float = 0.0
 var _collect_timer: float = 0.0
+## Nightmares that fell into the gorge lately, told as one running count.
+var _fallen: int = 0
+var _fallen_at: float = -INF
 
 
 func _init(view: NightView, hud: NightHud, shake: ScreenShake) -> void:
@@ -35,6 +38,8 @@ func _init(view: NightView, hud: NightHud, shake: ScreenShake) -> void:
 func reset() -> void:
 	_lit_posts = 0
 	_collect_pop = 0.0
+	_fallen = 0
+	_fallen_at = -INF
 
 
 ## The embers of the last moments as one number over the lantern.
@@ -121,7 +126,11 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		Audio.play_sfx_limited(&"howl", 0.3)
 		_shake.add_trauma(0.15)
 	if sim.ev_fallen > 0:
-		_hud.note(_view.tr("NIGHT_FALLEN").format({"n": sim.ev_fallen}))
+		if sim.time - _fallen_at > NightNotes.SECONDS:
+			_fallen = 0
+		_fallen += sim.ev_fallen
+		_fallen_at = sim.time
+		_hud.note(_view.tr("NIGHT_FALLEN").format({"n": _fallen}), false, "fallen")
 	if sim.ev_rekindled:
 		Audio.play_sfx(&"kindle")
 		_shake.add_trauma(0.6)

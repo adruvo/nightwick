@@ -40,6 +40,7 @@ var _twists: TwistPanel
 var _feedback: NightFeedback
 var _last_result: NightResult
 var _last_records: PackedStringArray = PackedStringArray()
+var _hush: NightHush
 
 
 func _ready() -> void:
@@ -63,6 +64,7 @@ func _ready() -> void:
 	_content.add_child(_hud)
 	_hud.resized.connect(_show_through)
 	_feedback = NightFeedback.new(_view, _hud, _shake)
+	_hush = NightHush.new(_hud.note)
 	_hud.tower_selected.connect(select_tower)
 	_hud.pulse_pressed.connect(ask_pulse)
 	_hud.flare_changed.connect(_on_flare_button)
@@ -86,6 +88,7 @@ func _process(delta: float) -> void:
 			_run_night(delta)
 		State.ENDING:
 			_ending += delta
+			_hud.hint_card().fade(delta)
 			if _ending >= ENDING_SECONDS:
 				_show_outcome()
 
@@ -176,7 +179,8 @@ func start_night(choice: String = "") -> void:
 	_hud.setup(params, progress.night_number())
 	_hud.visible = true
 	_hud.modulate.a = 1.0
-	Toast.lane = _hud.note
+	_hush.left = 0.0
+	Toast.lane = _hush.tell
 	_ticker.reset()
 	_controls.reset()
 	_hud.show_marching(false)
@@ -280,6 +284,7 @@ func toggle_speed() -> void:
 func open_tree() -> void:
 	_leave_night()
 	state = State.TREE
+	_hush.tell_kept()
 	_view.anchor = TreeScreen.lantern_anchor(_view.size, progress)
 	var tree: TreeScreen = TreeScreen.new()
 	tree.progress = progress
@@ -294,6 +299,7 @@ func open_tree() -> void:
 func open_map() -> void:
 	_leave_night()
 	state = State.MAP
+	_hush.tell_kept()
 	_view.anchor = Vector2(0.5, 0.62)
 	var map: JourneyScreen = JourneyScreen.new()
 	map.progress = progress
@@ -393,9 +399,17 @@ func _run_night(delta: float) -> void:
 			_offer_first_post()
 		_feedback.react(sim, progress, was_flaring)
 		_hints.watch(sim)
+		if sim.boss != null and sim.boss.ev_dead:
+			_hush.begin(NightHush.BOSS_FALLS)
 		if sim.over:
 			_begin_ending()
-			break
+			return
+	_hush.tick(delta)
+	_hud.hush(_hush.is_quiet())
+	if not _hush.is_quiet():
+		# The night goes on after its boss fell: what was kept comes into the bar now.
+		for told: String in _hush.release():
+			_hud.note(told)
 	_feedback.count_embers(delta)
 	Audio.follow_night(delta, sim.e_count, sim.flame / sim.params.flame_max, sim.flaring)
 	_hud.refresh(sim, selected_type)
@@ -423,7 +437,9 @@ func _update_cursor(delta: float) -> void:
 
 
 func _hint() -> String:
-	if bot != null:
+	if bot != null or _hush.is_quiet():
+		# Nothing is said, so nothing is pointed at: not the boss of the night before either.
+		_hints.shown = &""
 		return ""
 	return _hints.pick(sim, progress, _controls.held >= 0, _controls.is_aiming())
 
@@ -449,9 +465,13 @@ func _begin_ending() -> void:
 	_view.held_tower = -1
 	_view.glare = 0.0
 	_view.march_spots.clear()
+	_last_result = sim.result()
+	var fell: bool = sim.boss != null and sim.boss.mood == NightBoss.Mood.DEAD
+	if fell or (_last_result.final_night and _last_result.survived):
+		_hush.begin(INF)
+	_hud.hush(_hush.is_quiet())
 	_hud.set_hint("")
 	progress.set_towers(sim.towers.layout())
-	_last_result = sim.result()
 	_last_records = progress.apply_result(_last_result)
 	save_progress()
 	for id: String in NightReport.send(_last_result, progress):
@@ -492,6 +512,7 @@ func _show_outcome() -> void:
 		_set_overlay(screen)
 		return
 	state = State.SUMMARY
+	_hush.tell_kept()
 	var summary: SummaryPanel = SummaryPanel.new()
 	summary.result = _last_result
 	summary.records = _last_records
@@ -567,6 +588,8 @@ func _on_resumed() -> void:
 ## Leaving in the middle of a night keeps the embers gathered so far.
 func _on_menu_requested() -> void:
 	_leaving = true
+	Toast.lane = Callable()
+	_hush.tell_kept()
 	if state == State.NIGHT and sim != null:
 		sim.embers.bank_all()
 		progress.set_towers(sim.towers.layout())

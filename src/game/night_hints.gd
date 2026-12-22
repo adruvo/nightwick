@@ -89,7 +89,7 @@ func target(sim: NightSim) -> Vector3:
 	if sim.director.front_warning and shown in [&"TUTORIAL_TURN", &"TUTORIAL_MARCH"]:
 		way = Vector2.RIGHT.rotated(sim.director.next_front_angle)
 		edge = sim.light_towards(way.x, way.y)
-	if shown in BOSS_HINTS:
+	if sim.boss != null and shown in BOSS_HINTS:
 		# Around the whole body and its rings, never across its face.
 		return _on(sim.boss.position(), NightPosts.boss_reach(sim.boss) + NightPosts.HINT_OUTSIDE)
 	if sim.towers.count > 0 and shown in POST_HINTS:

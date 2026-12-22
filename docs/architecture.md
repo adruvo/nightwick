@@ -123,7 +123,10 @@ tests run thousands of ticks in milliseconds.
 - `NightHud` is a solid frame: a bar at the top and a dock at each side. The night is seen
   through the window between them (`NightHud.field`), and `NightView.show_through` centres and
   zooms the picture for that window, so no panel ever lies on a nightmare and no nightmare under a
-  panel. Announcements go to `NightNotes` in the bar, global toasts too (`Toast.lane`).
+  panel. Announcements go to `NightNotes` in the bar, global toasts too (`Toast.lane`); a note
+  with a tag (the gorge) is one running count. While a boss falls and when a night ends in its
+  dawn `NightHush` keeps the bar, the hint and the toasts quiet and tells the toasts on the next
+  calm screen.
   `test/integration/night_hud_test.gd` checks the parts, `NightBoss.FARTHEST` keeps a boss inside.
 - The second road is `WayBack`: boss, twist and size of the horde per place, and which candle a
   night is about. `Progress.build_params` asks `WayBack.prepare`, `apply_result` asks `settle`.
