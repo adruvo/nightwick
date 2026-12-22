@@ -21,6 +21,9 @@ const FAR: float = 130.0
 ## Nightmares looked at per try at most: a sample is enough to find the empty side.
 const SAMPLE: int = 160
 const FADED: float = 0.86
+## Up to this radius the target gets a whole ring, a larger one only an arc this wide to each side.
+const WHOLE_RING: float = 60.0
+const NEAR_SIDE: float = 0.5
 
 ## Where the card may stand, the whole control while this is empty.
 var field: Rect2 = Rect2()
@@ -205,5 +208,9 @@ func _draw() -> void:
 	var to: Vector2 = _target - way.normalized() * minf(ring, way.length())
 	draw_line(from, to, Color(Palette.BACKGROUND_DEEP, 0.8), 8.0, true)
 	draw_line(from, to, Palette.ACCENT, 3.0, true)
-	draw_arc(_target, ring, 0.0, TAU, 40, Color(Palette.BACKGROUND_DEEP, 0.7), 7.0, true)
-	draw_arc(_target, ring, 0.0, TAU, 40, Palette.ACCENT, 2.5, true)
+	# A whole ring would lie across a boss and its own rings: there only the near side is drawn.
+	var half: float = PI if ring < WHOLE_RING else NEAR_SIDE
+	var middle: float = (-way).angle()
+	var shade: Color = Color(Palette.BACKGROUND_DEEP, 0.7)
+	draw_arc(_target, ring, middle - half, middle + half, 40, shade, 7.0, true)
+	draw_arc(_target, ring, middle - half, middle + half, 40, Palette.ACCENT, 2.5, true)

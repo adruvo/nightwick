@@ -21,6 +21,8 @@ const BAR: float = 96.0
 const DOCK: float = 132.0
 const PADDING: float = 14.0
 const POST_BUTTON: float = 100.0
+## Letters of the number of the night while a twist or a deep night stands under it.
+const NIGHT_SMALL: int = 32
 const POWER_BUTTON: float = 104.0
 const BOSS_WIDTH: float = 400.0
 ## The columns reach under the notch of a phone.
@@ -116,6 +118,11 @@ func setup(params: NightParams, night_number: int) -> void:
 	if not params.candle.is_empty():
 		_night_label.text = tr("NIGHT_CANDLE")
 	_twist.visible = not params.modifier.is_empty() or _endless
+	# With a second line the first is smaller, so both stay clear of the brass corner below.
+	if _twist.visible:
+		_night_label.add_theme_font_size_override("font_size", NIGHT_SMALL)
+	else:
+		_night_label.remove_theme_font_size_override("font_size")
 	if _twist.visible and not _endless:
 		_twist.text = tr(NightModifiers.name_key(params.modifier))
 	_boss.visible = false
@@ -363,7 +370,7 @@ func _build_night(row: Control) -> void:
 
 func _build_purse(dock: Control) -> void:
 	_embers_icon = Control.new()
-	_embers_icon.custom_minimum_size = Vector2(0.0, 40.0)
+	_embers_icon.custom_minimum_size = Vector2(0.0, 56.0)
 	_embers_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_embers_icon.draw.connect(HudPainter.embers.bind(_embers_icon))
 	dock.add_child(_embers_icon)

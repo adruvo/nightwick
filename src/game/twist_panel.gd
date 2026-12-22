@@ -11,6 +11,8 @@ signal finished(choice: String)
 const CARD: Vector2 = Vector2(430.0, 510.0)
 ## A candle tells its boss and its twist, so after the end all cards are taller.
 const CARD_TALL: Vector2 = Vector2(430.0, 620.0)
+## Dark enough that the words of the tree behind do not read through between the cards.
+const DIM: float = 0.985
 
 var progress: Progress
 
@@ -23,7 +25,7 @@ func _ready() -> void:
 	name = "TwistPanel"
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(Palette.BACKGROUND_DEEP, 0.86)
+	dim.color = Color(Palette.BACKGROUND_DEEP, DIM)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var center: CenterContainer = CenterContainer.new()

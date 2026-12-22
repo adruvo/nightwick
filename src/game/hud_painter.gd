@@ -231,6 +231,6 @@ static func boss_bar(item: Control, share: float, bare: bool) -> void:
 static func embers(item: Control) -> void:
 	var pen: Pen = Pen.new(item)
 	var middle: Vector2 = item.size * 0.5
-	NightPainter.icon(pen, "ember", middle, 40.0, Palette.EMBER)
-	NightPainter.icon(pen, "ember", middle + Vector2(0.0, -1.0), 27.0, Palette.ACCENT_BRIGHT)
+	NightPainter.icon(pen, "ember", middle, 66.0, Palette.EMBER)
+	NightPainter.icon(pen, "ember", middle + Vector2(0.0, -1.0), 46.0, Palette.ACCENT_BRIGHT)
 	pen.flush()
