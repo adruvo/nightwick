@@ -5,6 +5,9 @@ extends RefCounted
 
 enum { PUFF, SPARK, BLAST, BITE, GLINT, SHARD, SHOCK, FLASH }
 
+## Seconds between two marks of a bite.
+const BITE_EVERY: float = 0.22
+
 ## Bodies from this radius on die with a shock ring.
 const HEAVY_BODY: float = 17.0
 
@@ -13,6 +16,7 @@ const SURGE_SECONDS: float = 3.5
 
 var bolts: NightBolts = NightBolts.new()
 var pulse_age: float = 2.0
+var bite_age: float = 0.0
 var pulse_reach: float = 200.0
 var surge_age: float = SURGE_SECONDS
 var surge_angle: float = 0.0
@@ -44,6 +48,7 @@ func clear() -> void:
 func step(delta: float) -> void:
 	_time += delta
 	pulse_age += delta / 0.55
+	bite_age += delta
 	surge_age += delta
 	turn_age += delta
 	bolts.step(delta)
@@ -86,7 +91,8 @@ func consume(night: NightSim, posts: PackedVector2Array) -> void:
 		match towers.type[tower]:
 			TowerTypes.SPARK:
 				bolts.zap(
-					from + Vector2(0.0, -14.0), Vector2(towers.aim_x[tower], towers.aim_y[tower])
+					from + PostFigures.head(TowerTypes.SPARK),
+					Vector2(towers.aim_x[tower], towers.aim_y[tower])
 				)
 			TowerTypes.BELL, TowerTypes.HORN:
 				bolts.ring(from, towers.reach(night, tower))
@@ -106,10 +112,12 @@ func consume(night: NightSim, posts: PackedVector2Array) -> void:
 		spawn(BLAST, at, TowerTypes.MORTAR_BLAST * 2.3)
 		for spark: int in 5:
 			spawn(SPARK, at, 14.0)
-	if night.ev_bite > 0.0:
-		spawn(BITE, Vector2.ZERO, 120.0 + night.ev_bite * 14.0)
+	if night.ev_bite > 0.0 and bite_age > BITE_EVERY:
+		# Bites come in every step of a bad moment: one mark at a time leaves the keeper in sight.
+		bite_age = 0.0
+		spawn(BITE, Vector2(0.0, 6.0), 110.0 + minf(night.ev_bite, 4.0) * 10.0)
 	if night.embers.ev_collected > 0.0:
-		spawn(GLINT, Vector2(0.0, -12.0), 44.0)
+		spawn(GLINT, Vector2(0.0, -44.0), 50.0)
 	if night.ev_pulse or night.ev_rekindled:
 		pulse_age = 0.0
 		pulse_reach = night.light * 1.15
@@ -148,7 +156,7 @@ func _show_tricks(night: NightSim, posts: PackedVector2Array) -> void:
 ## A boss that changes its phase or falls shakes the whole field: two rings, a burst. scale
 ## makes it larger.
 func boss_burst(at: Vector2, scale: float) -> void:
-	spawn(FLASH, at, 260.0 * scale)
+	spawn(FLASH, at, 130.0 * scale)
 	spawn(SHOCK, at, 380.0 * scale)
 	spawn(SHOCK, at, 620.0 * scale)
 	for spark: int in int(24.0 * scale):

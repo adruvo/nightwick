@@ -46,7 +46,7 @@ func reset() -> void:
 func count_embers(delta: float) -> void:
 	_collect_timer += delta
 	if _collect_timer >= 0.6 and _collect_pop >= 1.0:
-		_view.pop_text("+%d" % int(_collect_pop), Vector2(0.0, -62.0), Palette.ACCENT_BRIGHT)
+		_view.pop_text("+%d" % int(_collect_pop), Vector2(0.0, -132.0), Palette.ACCENT_BRIGHT)
 		_collect_pop = 0.0
 		_collect_timer = 0.0
 
