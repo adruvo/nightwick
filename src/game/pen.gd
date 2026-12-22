@@ -43,6 +43,29 @@ func flush() -> void:
 	_indices = PackedInt32Array()
 
 
+## Shapes that never change, painted once into a mesh. Drawing it again with draw_stamp costs next
+## to nothing, the same shapes through the pen cost their triangles every frame.
+static func stamp(paint: Callable) -> ArrayMesh:
+	var pen: Pen = Pen.new(null)
+	paint.call(pen)
+	var parts: Array = []
+	parts.resize(Mesh.ARRAY_MAX)
+	parts[Mesh.ARRAY_VERTEX] = pen._points
+	parts[Mesh.ARRAY_COLOR] = pen._colors
+	parts[Mesh.ARRAY_INDEX] = pen._indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(
+		Mesh.PRIMITIVE_TRIANGLES, parts, [], {}, Mesh.ARRAY_FLAG_USE_2D_VERTICES
+	)
+	return mesh
+
+
+## Draws a stamp over everything drawn so far.
+func draw_stamp(mesh: ArrayMesh, at: Vector2, size: float = 1.0) -> void:
+	flush()
+	_item.draw_mesh(mesh, null, Transform2D(0.0, Vector2(size, size), 0.0, at))
+
+
 ## How much was drawn so far, to fade it later with fade_from.
 func mark() -> int:
 	return _colors.size()

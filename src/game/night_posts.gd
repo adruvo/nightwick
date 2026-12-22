@@ -10,6 +10,13 @@ const HINT_OUTSIDE: float = 16.0
 ## Middle and half axes of the gauges on the ground.
 const GAUGE_AT: Vector2 = Vector2(0.0, 20.0)
 const GAUGE: Vector2 = Vector2(62.0, 30.0)
+## Light of what sleeps in the dark.
+const COLD: Color = Color(0.62, 0.8, 1.0)
+## The dark of the round under it comes in this many steps, each painted once.
+const BED_STEPS: float = 16.0
+
+static var _beds: Dictionary[int, ArrayMesh] = {}
+static var _moon: ArrayMesh
 
 
 ## The two gauges lie on the ground around the feet of the keeper: the flame on the left, the
@@ -38,6 +45,51 @@ static func clearing(ci: Pen, amount: float) -> void:
 		Vector2.ZERO, GAUGE.x + 9.0, 0.0, TAU, 48, Color(1.0, 0.8, 0.42, 0.75 * amount), 3.4
 	)
 	ci.draw_set_transform(Vector2.ZERO)
+
+
+## The ground under a post that sleeps: a cold round over the bodies, the darker the thicker the
+## crowd, so its foot is seen in any horde.
+static func beds(
+	ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int, amount: float
+) -> void:
+	var step: int = roundi(amount * BED_STEPS)
+	for index: int in sim.towers.count:
+		if index == held or sim.towers.active[index] == 1:
+			continue
+		if not _beds.has(step):
+			_beds[step] = Pen.stamp(_paint_bed.bind(float(step) / BED_STEPS))
+		ci.draw_stamp(_beds[step], shown[index] + Vector2(0.0, 8.0))
+
+
+static func _paint_bed(pen: Pen, amount: float) -> void:
+	pen.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
+	pen.draw_circle(Vector2.ZERO, 34.0, Color(0.03, 0.045, 0.12, 0.72 * amount))
+	pen.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(COLD, 0.35 + 0.6 * amount), 4.0)
+
+
+## A moon over every post that sleeps, above all bodies. The player looks for it to bring the
+## light back, so it is there in an empty night too and larger in a thick one.
+static func moons(
+	ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int, amount: float, time: float
+) -> void:
+	for index: int in sim.towers.count:
+		if index == held or sim.towers.active[index] == 1:
+			continue
+		if _moon == null:
+			_moon = Pen.stamp(_paint_moon)
+		var large: float = lerpf(0.85, 1.25, amount)
+		var float_up: float = 0.0 if Juice.reduced_motion else 1.6 * sin(time * 2.0 + float(index))
+		var head: Vector2 = PostFigures.head(sim.towers.type[index])
+		ci.draw_stamp(_moon, shown[index] + head + Vector2(0.0, -23.0 * large + float_up), large)
+
+
+static func _paint_moon(pen: Pen) -> void:
+	var night: Color = Color(0.07, 0.09, 0.22)
+	pen.draw_circle(Vector2.ZERO, 13.5, Color(0.02, 0.02, 0.05, 0.9))
+	pen.draw_circle(Vector2.ZERO, 11.5, COLD)
+	pen.draw_circle(Vector2.ZERO, 9.4, night)
+	pen.draw_circle(Vector2.ZERO, 6.4, Color(0.93, 0.97, 1.0))
+	pen.draw_circle(Vector2(3.2, -1.8), 5.4, night)
 
 
 static func _gauge(ci: Pen, side: float, share: float, color: Color) -> void:

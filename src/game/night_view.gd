@@ -472,6 +472,8 @@ func _draw_actors() -> void:
 		if show_gauges and dawn <= 0.0:
 			NightPosts.clearing(pen, _horde.crowd)
 			NightPosts.gauges(pen, sim)
+		if _posts_sleep():
+			NightPosts.beds(pen, sim, _post_at, held_tower, _horde.crowd)
 	pen.flush()
 
 
@@ -481,9 +483,16 @@ func _draw_front() -> void:
 	var pen: Pen = Pen.new(_front)
 	NightTraces.smoke(pen, sim, _post_at, _time)
 	NightPosts.threads(pen, sim, _post_at, _time)
+	if _posts_sleep():
+		NightPosts.moons(pen, sim, _post_at, held_tower, _horde.crowd, _time)
 	if posts_rest > 0.0:
 		pen.fade_from(0, 1.0 - posts_rest)
 	pen.flush()
+
+
+## In the morning no post sleeps any more, they are only done.
+func _posts_sleep() -> bool:
+	return show_gauges and dawn <= 0.0 and not sim.over
 
 
 func _draw_aura() -> void:
