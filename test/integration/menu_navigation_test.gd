@@ -112,6 +112,11 @@ func test_records_open_with_both_tabs_and_close_with_escape() -> void:
 	screen.show_tab(RecordsScreen.Tab.BOARDS)
 	await runner.simulate_frames(2)
 	assert_int(screen.rows().size()).is_equal(Places.COUNT)
+	# The heading of the column stands once over all places, not in every row.
+	var heads: int = 0
+	for label: Label in screen.find_children("*", "Label", true, false):
+		heads += 1 if label.text == "RECORDS_LOCAL" else 0
+	assert_int(heads).is_equal(1)
 	await _key(runner, KEY_ESCAPE)
 	await runner.simulate_frames(3)
 	assert_object(runner.find_child("RecordsScreen", true, false)).is_null()

@@ -639,7 +639,7 @@ RECORDS_GLOBAL,Everyone,Všetci
 RECORDS_GLOBAL_WAITS,The board of all players opens with the Steam release. Until then your runs are kept here.,Rebríček všetkých hráčov sa otvorí s vydaním na Steame. Dovtedy sa tvoje noci ukladajú tu.
 RECORDS_GLOBAL_LOADING,Asking the board...,Pýtam sa rebríčka...
 RECORDS_GLOBAL_EMPTY,Nobody has held this deep night yet.,Túto hlbokú noc ešte nikto nevydržal.
-RECORDS_NO_RUNS,No deep night yet. It opens after the dawn of a place.,Zatiaľ žiadna hlboká noc. Otvorí sa po úsvite miesta.
+RECORDS_NO_RUNS,The deep night of a place opens after its dawn.,Hlboká noc miesta sa otvorí po jeho úsvite.
 RECORDS_RUN,Night {night},Noc {night}
 RECORDS_CLOSE,Back,Späť
 TOAST_ACHIEVEMENT,Achievement: {name},Úspech: {name}

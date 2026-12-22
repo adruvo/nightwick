@@ -257,6 +257,12 @@ func _fill_boards() -> void:
 	if not everyone:
 		var note: Label = _grow(UiText.key(_body, &"DimLabel", "RECORDS_GLOBAL_WAITS"))
 		note.custom_minimum_size = Vector2(0.0, 40.0)
+	var unrun: bool = false
+	for place: int in Places.COUNT:
+		unrun = unrun or Platform.deep.top(place, 1).is_empty()
+	if unrun:
+		_grow(UiText.key(_body, &"DimLabel", "RECORDS_NO_RUNS"))
+	_board_heads(everyone)
 	for place: int in Places.COUNT:
 		var row: PanelContainer = _row(_body)
 		var line: HBoxContainer = HBoxContainer.new()
@@ -281,9 +287,9 @@ func _fill_boards() -> void:
 			_grow(UiText.plain(name_box, &"AccentLabel", Progress.clock(best)))
 		var lit: bool = progress.has_deep_lamp(place)
 		picture.draw.connect(_draw_seal.bind(picture, "deep", lit))
-		line.add_child(_runs_column(place, "RECORDS_LOCAL", _local_lines(place)))
+		line.add_child(_runs_column(_local_lines(place), true))
 		if everyone:
-			var column: VBoxContainer = _runs_column(place, "RECORDS_GLOBAL", [])
+			var column: VBoxContainer = _runs_column([], false)
 			line.add_child(column)
 			var waiting: Label = _grow(UiText.key(column, &"DimLabel", "RECORDS_GLOBAL_LOADING"))
 			_global[place] = waiting
@@ -300,14 +306,35 @@ func _local_lines(place: int) -> PackedStringArray:
 	return lines
 
 
-func _runs_column(_place: int, heading: String, lines: PackedStringArray) -> VBoxContainer:
+## The headings of the columns, once over all places, in line with the columns of the rows.
+func _board_heads(everyone: bool) -> void:
+	var heads: HBoxContainer = HBoxContainer.new()
+	heads.name = "BoardHeads"
+	heads.add_theme_constant_override("separation", 28)
+	heads.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var inset: MarginContainer = MarginContainer.new()
+	inset.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# The same insets as a row, see the RowPanel style in ThemeBuilder.
+	inset.add_theme_constant_override("margin_left", 28)
+	inset.add_theme_constant_override("margin_right", 20)
+	inset.add_child(heads)
+	_body.add_child(inset)
+	var gap: Control = Control.new()
+	gap.custom_minimum_size = Vector2(84.0 * _text_scale + 28.0 + 380.0, 0.0)
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	heads.add_child(gap)
+	for key: String in ["RECORDS_LOCAL", "RECORDS_GLOBAL"] if everyone else ["RECORDS_LOCAL"]:
+		var head: Label = _grow(UiText.key(heads, &"SectionLabel", key))
+		head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+
+
+func _runs_column(lines: PackedStringArray, local: bool) -> VBoxContainer:
 	var column: VBoxContainer = VBoxContainer.new()
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	column.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_grow(UiText.key(column, &"SectionLabel", heading))
-	if heading == "RECORDS_LOCAL" and lines.is_empty():
-		_grow(UiText.key(column, &"DimLabel", "RECORDS_NO_RUNS"))
+	if local and lines.is_empty():
+		_grow(UiText.key(column, &"DimLabel", "RECORDS_LOCKED"))
 	for text: String in lines:
 		_grow(UiText.plain(column, &"", text))
 	return column
