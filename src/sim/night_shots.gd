@@ -8,6 +8,8 @@ const MAX_SHELLS: int = 32
 ## Sparks jump this far.
 const JUMP_REACH: float = 95.0
 const JUMP_SHARE: float = 1.0
+## Half the radius of the largest body: a line burns what it touches this far from its edge.
+const WIDEST: float = 30.0
 
 var count: int = 0
 var type: PackedInt32Array = PackedInt32Array()
@@ -116,40 +118,43 @@ static func is_shielded(sim: NightSim, index: int, from_x: float, from_y: float)
 func _target(sim: NightSim, index: int, mode: int) -> int:
 	var tower_x: float = x[index]
 	var tower_y: float = y[index]
-	var range_squared: float = reach(sim, index) ** 2
+	var far: float = reach(sim, index)
+	var range_squared: float = far ** 2
 	var own_squared: float = range_squared * sim.params.own_light * sim.params.own_light
 	var best: int = -1
 	var best_score: float = INF
 	var hps: PackedFloat32Array = sim.e_hp
 	var lits: PackedByteArray = sim.e_lit
 	var dists: PackedFloat32Array = sim.e_dist
-	var xs: PackedFloat32Array = sim.e_x
-	var ys: PackedFloat32Array = sim.e_y
 	var types: PackedInt32Array = sim.e_type
-	for enemy: int in sim.e_count:
+	var count_near: int = sim.grid.gather(sim, tower_x, tower_y, far, range_squared)
+	var near: PackedInt32Array = sim.grid.found
+	for at: int in count_near:
+		var enemy: int = near[at]
 		if hps[enemy] <= 0.0:
 			continue
-		if lits[enemy] == 0 and own_squared <= 0.0:
-			continue
-		var to_lantern: float = dists[enemy]
-		var dx: float = xs[enemy] - tower_x
-		var dy: float = ys[enemy] - tower_y
-		var squared: float = dx * dx + dy * dy
-		if squared > range_squared or (lits[enemy] == 0 and squared > own_squared):
-			continue
-		if lits[enemy] == 0 and EnemyTypes.IS_BOSS[types[enemy]] == 1:
-			continue
-		var score: float = to_lantern
+		var squared: float = 0.0
+		if mode == 1 or lits[enemy] == 0:
+			var dx: float = sim.e_x[enemy] - tower_x
+			var dy: float = sim.e_y[enemy] - tower_y
+			squared = dx * dx + dy * dy
+			if lits[enemy] == 0:
+				if own_squared <= 0.0 or squared > own_squared:
+					continue
+				if EnemyTypes.IS_BOSS[types[enemy]] == 1:
+					continue
+		var score: float = dists[enemy]
 		if mode == 1:
 			score = squared
 		elif mode == 2:
-			score = -to_lantern
+			score = -score
 		elif mode == 3:
-			score = -sim.e_hp[enemy]
+			score = -hps[enemy]
 		if EnemyTypes.IS_BOSS[types[enemy]] == 1:
 			# It is bare for a few seconds only: every post in reach turns to it.
 			score = -INF
-		if score < best_score or best < 0:
+		# Of two that are worth the same the one that came first is taken.
+		if score < best_score or best < 0 or (score == best_score and enemy < best):
 			best_score = score
 			best = enemy
 	return best
@@ -178,17 +183,17 @@ func _jump(sim: NightSim, first: int, from: int, amount: float) -> int:
 	var best_squared: float = JUMP_REACH * JUMP_REACH
 	var from_x: float = sim.e_x[from]
 	var from_y: float = sim.e_y[from]
-	var hps: PackedFloat32Array = sim.e_hp
-	var xs: PackedFloat32Array = sim.e_x
-	var ys: PackedFloat32Array = sim.e_y
-	var types: PackedInt32Array = sim.e_type
-	for enemy: int in sim.e_count:
-		if enemy == from or enemy == first or hps[enemy] <= 0.0:
+	var near: int = sim.grid.gather(sim, from_x, from_y, JUMP_REACH, best_squared)
+	for at: int in near:
+		var enemy: int = sim.grid.found[at]
+		if enemy == from or enemy == first or sim.e_hp[enemy] <= 0.0:
 			continue
-		var dx: float = xs[enemy] - from_x
-		var dy: float = ys[enemy] - from_y
+		var dx: float = sim.e_x[enemy] - from_x
+		var dy: float = sim.e_y[enemy] - from_y
 		var squared: float = dx * dx + dy * dy
-		if squared < best_squared and EnemyTypes.IS_BOSS[types[enemy]] == 0:
+		if squared > best_squared or EnemyTypes.IS_BOSS[sim.e_type[enemy]] == 1:
+			continue
+		if squared < best_squared or (best >= 0 and enemy < best):
 			best = enemy
 			best_squared = squared
 	if best < 0:
@@ -202,19 +207,10 @@ func _jump(sim: NightSim, first: int, from: int, amount: float) -> int:
 
 
 func _fire_bell(sim: NightSim, index: int) -> bool:
-	var tower_x: float = x[index]
-	var tower_y: float = y[index]
-	var range_squared: float = reach(sim, index) ** 2
-	var slowed: int = 0
-	var xs: PackedFloat32Array = sim.e_x
-	var ys: PackedFloat32Array = sim.e_y
-	var slows: PackedFloat32Array = sim.e_slow
-	for enemy: int in sim.e_count:
-		var dx: float = xs[enemy] - tower_x
-		var dy: float = ys[enemy] - tower_y
-		if dx * dx + dy * dy <= range_squared:
-			slows[enemy] = TowerTypes.BELL_SECONDS
-			slowed += 1
+	var far: float = reach(sim, index)
+	var slowed: int = sim.grid.gather(sim, x[index], y[index], far, far ** 2)
+	for at: int in slowed:
+		sim.e_slow[sim.grid.found[at]] = TowerTypes.BELL_SECONDS
 	return slowed > 0
 
 
@@ -248,7 +244,10 @@ func _burn_line(sim: NightSim, index: int, way: Vector2, length: float, amount: 
 	var xs: PackedFloat32Array = sim.e_x
 	var ys: PackedFloat32Array = sim.e_y
 	var types: PackedInt32Array = sim.e_type
-	for enemy: int in sim.e_count:
+	var count_near: int = sim.grid.gather_line(sim, position(index), way, length, wide + WIDEST)
+	var near: PackedInt32Array = sim.grid.found
+	for at: int in count_near:
+		var enemy: int = near[at]
 		if lits[enemy] == 0:
 			continue
 		var ex: float = xs[enemy] - tower_x
@@ -283,15 +282,12 @@ func _fire_lens(sim: NightSim, index: int) -> bool:
 
 ## Throws everything lit in reach back towards the dark.
 func _fire_horn(sim: NightSim, index: int) -> bool:
-	var range_squared: float = reach(sim, index) ** 2
+	var far: float = reach(sim, index)
 	var amount: float = _force(sim, index)
 	var thrown: int = 0
-	for enemy: int in sim.e_count:
+	for at: int in sim.grid.gather(sim, x[index], y[index], far, far ** 2):
+		var enemy: int = sim.grid.found[at]
 		if sim.e_lit[enemy] == 0 or EnemyTypes.IS_BOSS[sim.e_type[enemy]] == 1:
-			continue
-		var dx: float = sim.e_x[enemy] - x[index]
-		var dy: float = sim.e_y[enemy] - y[index]
-		if dx * dx + dy * dy > range_squared:
 			continue
 		sim.throw_one(enemy, TowerTypes.HORN_STUN, amount)
 		if sim.params.horn_slow > 0.0:
@@ -309,14 +305,7 @@ func _fire_torch(sim: NightSim, index: int) -> bool:
 	var far: float = Terrain.torch_reach(sim.params)
 	var amount: float = sim.params.torch_burn * sim.params.damage_mult
 	amount *= TowerTypes.INTERVAL[TowerTypes.TORCH]
-	var burned: int = 0
-	for enemy: int in sim.e_count:
-		var dx: float = sim.e_x[enemy] - x[index]
-		var dy: float = sim.e_y[enemy] - y[index]
-		if dx * dx + dy * dy <= far * far:
-			sim.damage(enemy, amount)
-			burned += 1
-	return burned > 0
+	return sim.grid.damage_round(sim, x[index], y[index], far, amount) > 0
 
 
 ## The posts a wire post is joined to now: the closest ones in reach. -1 for none.
@@ -358,7 +347,15 @@ func _burn_between(sim: NightSim, from: Vector2, to: Vector2, amount: float) -> 
 	var xs: PackedFloat32Array = sim.e_x
 	var ys: PackedFloat32Array = sim.e_y
 	var types: PackedInt32Array = sim.e_type
-	for enemy: int in sim.e_count:
+	var wide: float = TowerTypes.WIRE_WIDTH + WIDEST
+	# Two posts on one spot leave the wire without a direction: then it burns the whole horde.
+	var count_near: int = (
+		sim.grid.gather_all(sim)
+		if way.length_squared() < 0.99
+		else sim.grid.gather_line(sim, from, way, length, wide)
+	)
+	for at: int in count_near:
+		var enemy: int = sim.grid.found[at]
 		var ex: float = xs[enemy] - from.x
 		var ey: float = ys[enemy] - from.y
 		var along: float = ex * way.x + ey * way.y
@@ -430,14 +427,7 @@ func _blast(sim: NightSim, at_x: float, at_y: float) -> void:
 	ev_blasts.append(at_x)
 	ev_blasts.append(at_y)
 	var amount: float = TowerTypes.DAMAGE[TowerTypes.MORTAR] * sim.params.damage_mult
-	var blast_squared: float = TowerTypes.MORTAR_BLAST * TowerTypes.MORTAR_BLAST
-	var xs: PackedFloat32Array = sim.e_x
-	var ys: PackedFloat32Array = sim.e_y
-	for enemy: int in sim.e_count:
-		var dx: float = xs[enemy] - at_x
-		var dy: float = ys[enemy] - at_y
-		if dx * dx + dy * dy <= blast_squared:
-			sim.damage(enemy, amount)
+	sim.grid.damage_round(sim, at_x, at_y, TowerTypes.MORTAR_BLAST, amount)
 	if sim.params.cinder > 0.0:
 		var strength: float = sim.params.cinder * sim.params.damage_mult
 		sim.fires.add(at_x, at_y, NightFires.CINDER_SECONDS, strength)

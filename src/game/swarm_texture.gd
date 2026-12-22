@@ -10,6 +10,20 @@ var texture: ImageTexture = ImageTexture.new()
 
 var _image: Image = Image.new()
 var _rows: int = 0
+## What was sent last, see is_sent.
+var _night: int = 0
+var _moment: Vector2i = Vector2i(-1, -1)
+
+
+## True when the texture still holds this moment of a night: a screen faster than the rules shows
+## the same tick more than once. Else the moment is taken note of, and the caller has to send it.
+func is_sent(sim: NightSim, count: int) -> bool:
+	var moment: Vector2i = Vector2i(sim.ticks, count)
+	if _night == sim.get_instance_id() and _moment == moment:
+		return true
+	_night = sim.get_instance_id()
+	_moment = moment
+	return false
 
 
 ## All channels must have the same length, a multiple of WIDTH. Returns the rows of one

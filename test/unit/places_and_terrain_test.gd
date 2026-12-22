@@ -219,6 +219,46 @@ func test_enemy_grid_finds_the_same_as_a_full_search() -> void:
 	assert_int(found).is_equal(300)
 
 
+## Nightmares come, fall and are searched for within one tick. The grid has to know all of it.
+func test_enemy_grid_gathers_the_same_as_a_full_search_while_they_come_and_fall() -> void:
+	var sim: NightSim = _sim(Places.NONE)
+	var rng: SimRng = SimRng.new(9)
+	sim.ticks = 1
+	sim.grid.build(sim)
+	for round_now: int in 60:
+		for index: int in 8:
+			var far: float = 1300.0 if index == 0 else 420.0
+			sim.spawn_enemy(EnemyTypes.MITE, rng.range_float(-far, far), rng.range_float(-far, far))
+		for index: int in 3:
+			sim.e_hp[rng.range_int(0, sim.e_count - 1)] = 0.0
+		sim._reap()
+		var at: Vector2 = Vector2(rng.range_float(-400.0, 400.0), rng.range_float(-400.0, 400.0))
+		var reach: float = rng.range_float(20.0, 320.0)
+		var near: Dictionary[int, bool] = _found(
+			sim, sim.grid.gather(sim, at.x, at.y, reach, reach * reach)
+		)
+		var way: Vector2 = Vector2.RIGHT.rotated(rng.range_float(0.0, TAU))
+		var line: Dictionary[int, bool] = _found(
+			sim, sim.grid.gather_line(sim, at, way, reach, 40.0)
+		)
+		for enemy: int in sim.e_count:
+			var off: Vector2 = Vector2(sim.e_x[enemy], sim.e_y[enemy]) - at
+			assert_bool(near.has(enemy)).is_equal(off.length_squared() <= reach * reach)
+			var along: float = off.dot(way)
+			if along >= 0.0 and along <= reach and absf(off.cross(way)) <= 40.0:
+				assert_bool(line.has(enemy)).is_true()
+		assert_int(sim.grid.gather_all(sim)).is_equal(sim.e_count)
+
+
+## What the grid found, and nothing twice.
+func _found(sim: NightSim, count: int) -> Dictionary[int, bool]:
+	var all: Dictionary[int, bool] = {}
+	for at: int in count:
+		all[sim.grid.found[at]] = true
+	assert_int(all.size()).is_equal(count)
+	return all
+
+
 func test_posts_see_less_far_in_the_mist() -> void:
 	var open: NightSim = _sim(Places.NONE)
 	var mist: NightSim = _sim(Places.FEN)

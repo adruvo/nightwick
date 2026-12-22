@@ -246,11 +246,11 @@ func _beam_point(sim: NightSim) -> Vector2:
 func _flare_angle(sim: NightSim) -> float:
 	if _boss_angle(sim) != INF and (sim.boss.wants_flare() or _burns_boss(sim)):
 		return sim.boss.angle
-	for index: int in sim.e_count:
-		if sim.e_type[index] != EnemyTypes.GLOOM:
-			continue
+	var index: int = sim.e_type.find(EnemyTypes.GLOOM)
+	while index >= 0 and index < sim.e_count:
 		if sim.e_dist[index] <= sim.gloom_stop(sim.e_x[index], sim.e_y[index]) + 1.0:
 			return atan2(sim.e_y[index], sim.e_x[index])
+		index = sim.e_type.find(EnemyTypes.GLOOM, index + 1)
 	return threat_angle(sim)
 
 
@@ -271,16 +271,25 @@ func _measure_threat(sim: NightSim) -> void:
 	_threat.fill(0.0)
 	var near: float = sim.light * THREAT_REACH
 	var slice_width: float = TAU / float(SLICES)
+	var threat: PackedFloat32Array = _threat
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var dists: PackedFloat32Array = sim.e_dist
+	var hps: PackedFloat32Array = sim.e_hp
+	var speeds: PackedFloat32Array = sim.e_speed
 	for index: int in sim.e_count:
-		var distance: float = sim.e_dist[index]
+		var distance: float = dists[index]
 		if distance > near or distance < 1.0:
 			continue
-		var angle: float = fposmod(atan2(sim.e_y[index], sim.e_x[index]), TAU)
+		var angle: float = atan2(ys[index], xs[index])
+		if angle < 0.0:
+			angle += TAU
 		var slice: int = int(angle / slice_width + 0.5) % SLICES
-		var weight: float = (2.0 + sim.e_hp[index]) * sim.e_speed[index] / (distance * distance)
-		_threat[slice] += weight
-		_threat[(slice + 1) % SLICES] += weight * 0.5
-		_threat[(slice + SLICES - 1) % SLICES] += weight * 0.5
+		var weight: float = (2.0 + hps[index]) * speeds[index] / (distance * distance)
+		threat[slice] += weight
+		weight *= 0.5
+		threat[(slice + 1) % SLICES] += weight
+		threat[(slice + SLICES - 1) % SLICES] += weight
 	var front: int = int(fposmod(sim.director.front_angle, TAU) / slice_width + 0.5) % SLICES
 	_threat[front] += 0.5
 

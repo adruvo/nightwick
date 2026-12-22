@@ -87,3 +87,37 @@ func test_embers_ask_less_of_brittleness_than_the_posts() -> void:
 	sim.grid.damage_near(sim, -200.0, 0.0, 10.0, 10.0, 1, NightEmbers.BRITTLE_MOST)
 	assert_float(full - sim.e_hp[post]).is_equal_approx(34.0, 0.01)
 	assert_float(full - sim.e_hp[ember]).is_equal_approx(14.0, 0.01)
+
+
+func test_gleaners_eat_the_same_embers_as_a_full_search_in_the_same_order() -> void:
+	var sim: NightSim = NightSim.new(NightParams.new())
+	var rng: SimRng = SimRng.new(3)
+	for index: int in 40:
+		var at: Vector2 = Vector2(rng.range_float(-300.0, 300.0), rng.range_float(-300.0, 300.0))
+		sim.spawn_enemy(EnemyTypes.GLEANER, at.x, at.y)
+	var embers: NightEmbers = sim.embers
+	for index: int in 500:
+		embers.drop(rng.range_float(-320.0, 320.0), rng.range_float(-320.0, 320.0), 1.0 + index)
+		embers.age[index] = 1.0 if index % 7 > 0 else 0.0
+	var left: PackedFloat32Array = embers.value.slice(0, embers.count)
+	var places: PackedVector2Array = PackedVector2Array()
+	for index: int in embers.count:
+		places.append(Vector2(embers.x[index], embers.y[index]))
+	var bags: PackedFloat32Array = PackedFloat32Array()
+	for enemy: int in sim.e_count:
+		var bag: float = 0.0
+		for index: int in range(left.size() - 1, -1, -1):
+			var off: Vector2 = places[index] - Vector2(sim.e_x[enemy], sim.e_y[enemy])
+			var falls: bool = (int(left[index]) - 1) % 7 == 0
+			if falls or off.length_squared() > NightEmbers.GLEAN_SQUARED:
+				continue
+			bag += left[index]
+			left[index] = left[left.size() - 1]
+			places[index] = places[places.size() - 1]
+			left.resize(left.size() - 1)
+			places.resize(places.size() - 1)
+		bags.append(bag)
+	embers._glean(sim)
+	assert_int(left.size()).is_less(450)
+	assert_array(embers.value.slice(0, embers.count)).is_equal(left)
+	assert_array(sim.e_bag.slice(0, sim.e_count)).is_equal(bags)

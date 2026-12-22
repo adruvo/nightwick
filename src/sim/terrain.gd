@@ -259,11 +259,14 @@ func draught_side(sim: NightSim) -> float:
 		return _draught_side
 	var east: float = 0.0
 	var west: float = 0.0
+	var near: float = sim.light * 2.0
+	var xs: PackedFloat32Array = sim.e_x
+	var dists: PackedFloat32Array = sim.e_dist
 	for index: int in sim.e_count:
-		var distance: float = sim.e_dist[index]
-		if distance > sim.light * 2.0 or distance < 1.0:
+		var distance: float = dists[index]
+		if distance > near or distance < 1.0:
 			continue
-		if sim.e_x[index] > 0.0:
+		if xs[index] > 0.0:
 			east += 1.0 / distance
 		else:
 			west += 1.0 / distance

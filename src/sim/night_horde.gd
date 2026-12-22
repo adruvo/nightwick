@@ -25,6 +25,10 @@ const BEAM_MOST: float = 1.3
 const BEAM_FRESH: float = 22.0
 const BEAM_STALE: float = 0.6
 const BEAM_HEART: float = 0.65
+## Per kind: 0 only walks to the flame, 1 has a will of its own, 2 is moved by its boss class.
+const WILL: PackedByteArray = [0, 0, 0, 0, 1, 2, 0, 1, 0, 2, 0, 1, 2, 2, 1, 0]
+## A lamp may shine this much further than the distance of a nightmare says, for rounding.
+const LAMP_SLACK: float = 2.0
 
 ## Glooms that were seen at the edge per direction since the wedges were last built.
 var _settled: PackedInt32Array = PackedInt32Array()
@@ -62,7 +66,8 @@ func walk(sim: NightSim) -> void:
 		if hits[index] > 0.0:
 			hits[index] -= hit_fade
 		var type: int = types[index]
-		if EnemyTypes.IS_BOSS[type] == 1:
+		var will: int = WILL[type]
+		if will == 2:
 			continue
 		var distance: float = dists[index]
 		var stun: float = stuns[index]
@@ -76,28 +81,32 @@ func walk(sim: NightSim) -> void:
 			continue
 		var advance: float = speeds[index] * tick
 		var slow: float = slows[index]
-		if slow > 0.0:
-			slows[index] = slow - tick
-			advance *= TowerTypes.BELL_SLOW
-		elif slow < 0.0:
-			# Below zero: maddened by a howl, see howl().
-			slows[index] = minf(slow + tick, 0.0)
-			advance *= EnemyTypes.HOWL_HASTE
-		if type == EnemyTypes.GLOOM:
-			if wets[index] == 1:
-				continue
-		elif type == EnemyTypes.SNUFFER and distance > advance:
-			_hunt(sim, index, advance)
-			if sim.e_dist[index] < NightSim.LANTERN_CORE:
-				_bite(sim, index)
-			continue
-		elif type == EnemyTypes.WHISPER:
-			if wets[index] == WAITS:
-				continue
-			if wets[index] == RUNS:
-				advance *= EnemyTypes.WHISPER_RUSH
-		elif type == EnemyTypes.WISP:
-			if wets[index] == 1:
+		if slow != 0.0:
+			if slow > 0.0:
+				slows[index] = slow - tick
+				advance *= TowerTypes.BELL_SLOW
+			else:
+				# Below zero: maddened by a howl, see howl().
+				slows[index] = minf(slow + tick, 0.0)
+				advance *= EnemyTypes.HOWL_HASTE
+		if will == 1:
+			var mood: int = wets[index]
+			if type == EnemyTypes.GLOOM:
+				if mood == 1:
+					continue
+			elif type == EnemyTypes.SNUFFER:
+				if distance > advance:
+					_hunt(sim, index, advance)
+					if dists[index] < NightSim.LANTERN_CORE:
+						_bite(sim, index)
+					continue
+			elif type == EnemyTypes.WHISPER:
+				if mood == WAITS:
+					continue
+				if mood == RUNS:
+					advance *= EnemyTypes.WHISPER_RUSH
+			elif mood == 1:
+				# A wisp in the flare.
 				advance *= EnemyTypes.WISP_RUSH
 		elif has_water and wets[index] == 1 and type != EnemyTypes.SKITTER:
 			advance *= Terrain.WATER_SLOW
@@ -145,13 +154,22 @@ func _look_around(sim: NightSim, look: int) -> void:
 	var aim_y: float = sin(sim.aim_angle)
 	var has_water: bool = not sim.terrain.pools.is_empty()
 	var per_radian: float = float(NightSim.SECTORS) / TAU
+	var xs: PackedFloat32Array = sim.e_x
+	var ys: PackedFloat32Array = sim.e_y
+	var dists: PackedFloat32Array = sim.e_dist
+	var lits: PackedByteArray = sim.e_lit
+	var wets: PackedByteArray = sim.e_wet
+	var light: float = sim.light
+	var lamp_reach: float = _lamp_reach(sim.terrain)
+	var burns: bool = scorch > 0.0 or hold
 	for index: int in range(look, sim.e_count, LOOK_EVERY):
 		var type: int = types[index]
-		if EnemyTypes.IS_BOSS[type] == 1:
+		var will: int = WILL[type]
+		if will == 2:
 			continue
-		var distance: float = sim.e_dist[index]
-		var x: float = sim.e_x[index]
-		var y: float = sim.e_y[index]
+		var distance: float = dists[index]
+		var x: float = xs[index]
+		var y: float = ys[index]
 		var lit: int = 0
 		if distance <= lit_always:
 			lit = 1
@@ -160,22 +178,23 @@ func _look_around(sim: NightSim, look: int) -> void:
 			var first: int = int(at)
 			var here: float = edge[first % NightSim.SECTORS]
 			here += (edge[(first + 1) % NightSim.SECTORS] - here) * (at - float(first))
-			if distance <= sim.light * here + EnemyTypes.RADIUS[type] * 0.5:
+			if distance <= light * here + EnemyTypes.RADIUS[type] * 0.5:
 				lit = 1
-		if lit == 0 and sim.terrain.lamps > 0 and sim.terrain.lamp_lit(x, y):
+		if lit == 0 and distance <= lamp_reach and sim.terrain.lamp_lit(x, y):
 			lit = 1
 		if type == EnemyTypes.SHADE:
 			lit = _unveil(sim, index, lit, x, y, distance)
-		sim.e_lit[index] = lit
-		if type == EnemyTypes.GLOOM:
-			_settle(sim, index, x, y, distance, burn)
-		elif type == EnemyTypes.WHISPER:
-			_whisper(sim, index, x, y, distance)
-		elif type == EnemyTypes.WISP:
-			_lure(sim, index, lit, x, y, distance, span)
-		elif has_water and type != EnemyTypes.SNUFFER:
-			sim.e_wet[index] = 1 if sim.terrain.is_water(x, y) else 0
-		if (scorch > 0.0 or hold) and lit == 1 and distance > 0.001:
+		lits[index] = lit
+		if will == 1:
+			if type == EnemyTypes.GLOOM:
+				_settle(sim, index, x, y, distance, burn)
+			elif type == EnemyTypes.WHISPER:
+				_whisper(sim, index, x, y, distance)
+			elif type == EnemyTypes.WISP:
+				_lure(sim, index, lit, x, y, distance, span)
+		elif has_water:
+			wets[index] = 1 if sim.terrain.is_water(x, y) else 0
+		if burns and lit == 1 and distance > 0.001:
 			# The cone that water throws back shines, but it does not burn.
 			var along: float = (x * aim_x + y * aim_y) / distance
 			var strength: float = along * along * along
@@ -185,6 +204,15 @@ func _look_around(sim: NightSim, look: int) -> void:
 				if scorch > 0.0:
 					sim.e_hp[index] -= scorch * strength
 					sim.e_hit[index] = maxf(sim.e_hit[index], 0.3)
+
+
+## Nobody further from the lantern than this can stand in the light of a lamp.
+static func _lamp_reach(terrain: Terrain) -> float:
+	var far: float = -1.0
+	for index: int in terrain.lamps:
+		var lamp: Vector3 = terrain.lamp_at[index]
+		far = maxf(far, sqrt(lamp.x * lamp.x + lamp.y * lamp.y) + lamp.z + LAMP_SLACK)
+	return far
 
 
 ## The burning cone does not spare a boss that lies bare: its body catches all of it.

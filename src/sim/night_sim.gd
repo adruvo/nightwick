@@ -261,6 +261,7 @@ func spawn_enemy(type: int, x: float, y: float) -> int:
 	if type == EnemyTypes.SHADE:
 		e_lit[index] = 0
 		e_hit[index] = NightHorde.UNSEEN
+	grid.add(self, index)
 	e_count += 1
 	alive[type] += 1
 	var bit: int = 1 << type
@@ -306,10 +307,7 @@ func is_lit(index: int) -> bool:
 
 
 func lit_count() -> int:
-	var total: int = 0
-	for index: int in e_count:
-		total += e_lit[index]
-	return total
+	return e_lit.slice(0, e_count).count(1)
 
 
 ## Share of the plain radius the light reaches in a direction.
@@ -517,8 +515,9 @@ func gloom_stop(x: float, y: float) -> float:
 ## Removes the dead: counts kills, drops embers, splits broods.
 func _reap() -> void:
 	var index: int = e_count - 1
+	var hps: PackedFloat32Array = e_hp
 	while index >= 0:
-		if e_hp[index] <= 0.0:
+		if hps[index] <= 0.0:
 			var type: int = e_type[index]
 			var x: float = e_x[index]
 			var y: float = e_y[index]
@@ -562,6 +561,7 @@ func _split(x: float, y: float, members: int) -> void:
 func _remove(index: int) -> void:
 	alive[e_type[index]] -= 1
 	var last: int = e_count - 1
+	grid.remove(self, index, last)
 	if index != last:
 		e_type[index] = e_type[last]
 		e_x[index] = e_x[last]

@@ -27,9 +27,13 @@ const BURST_REACH: float = 0.75
 const BRITTLE_MOST: float = 0.4
 const AUTO_DELAY: float = 0.3
 const GLEAN_TICKS: int = 4
+## An ember this young is still falling, a gleaner leaves it.
+const GLEAN_AGE: float = 0.2
 const GLEAN_SQUARED: float = EnemyTypes.GLEAN_REACH * EnemyTypes.GLEAN_REACH
 const SPILL: int = 6
 const MAX_EMBERS: int = 1280
+## Within this of the edge of the light its shape is asked, for rounding.
+const EDGE: float = 0.01
 
 var count: int = 0
 var x: PackedFloat32Array = PackedFloat32Array()
@@ -52,6 +56,9 @@ var ev_burst: bool = false
 var arrived: int = 0
 
 var _capacity: int = 0
+## The embers by the cells of EnemyGrid while gleaners look for them, see _sort.
+var _head: PackedInt32Array = PackedInt32Array()
+var _next: PackedInt32Array = PackedInt32Array()
 
 
 func _init() -> void:
@@ -92,18 +99,27 @@ func step(sim: NightSim, input: NightInput) -> void:
 	var still: bool = sim.params.still_air
 	var auto: bool = sim.params.auto_collect and not still
 	var draft: float = 0.0 if still else sim.params.ember_draft * dt
+	var active: bool = input.cursor_active
+	var cursor: Vector2 = input.cursor
+	# Closer than this it is light in every direction, further away in none.
+	var lit_always: float = sim.light * sim.shape_min - EDGE
+	var lit_never: float = sim.light * sim.shape_max + EDGE if sim.terrain.lamps == 0 else INF
+	var xs: PackedFloat32Array = x
+	var ys: PackedFloat32Array = y
+	var ages: PackedFloat32Array = age
+	var flights: PackedFloat32Array = flight
 	var index: int = count - 1
 	while index >= 0:
-		var ember_x: float = x[index]
-		var ember_y: float = y[index]
+		var ember_x: float = xs[index]
+		var ember_y: float = ys[index]
 		var distance: float = sqrt(ember_x * ember_x + ember_y * ember_y)
-		var lived: float = age[index] + dt
-		age[index] = lived
-		var flying: float = flight[index]
+		var lived: float = ages[index] + dt
+		ages[index] = lived
+		var flying: float = flights[index]
 		var gone: bool = false
 		if flying > 0.0:
 			flying += dt
-			flight[index] = flying
+			flights[index] = flying
 			if burn > 0.0:
 				sim.grid.damage_near(
 					sim, ember_x, ember_y, BURN_REACH, burn, BURN_LIMIT, BRITTLE_MOST
@@ -113,27 +129,27 @@ func step(sim: NightSim, input: NightInput) -> void:
 				gone = true
 				_collect(index)
 			else:
-				x[index] = ember_x - ember_x / distance * advance
-				y[index] = ember_y - ember_y / distance * advance
+				xs[index] = ember_x - ember_x / distance * advance
+				ys[index] = ember_y - ember_y / distance * advance
 		elif distance <= NightSim.LANTERN_CORE:
 			gone = true
 			_collect(index)
 		elif auto and lived >= AUTO_DELAY:
 			_lift(index)
-		elif input.cursor_active and _near(ember_x, ember_y, input.cursor, reach_squared):
+		elif active and _near(ember_x, ember_y, cursor, reach_squared):
 			_lift(index)
 		elif lived >= LIFETIME:
 			gone = true
 			expired += 1
-		elif sim.is_point_lit(ember_x, ember_y):
-			x[index] = ember_x - ember_x / distance * draft
-			y[index] = ember_y - ember_y / distance * draft
+		elif distance < lit_always or (distance < lit_never and sim.is_point_lit(ember_x, ember_y)):
+			xs[index] = ember_x - ember_x / distance * draft
+			ys[index] = ember_y - ember_y / distance * draft
 		if trap > 0.0 and not gone and flying <= 0.0 and (index + sim.ticks) % TRAP_TICKS == 0:
 			var trapped: int = sim.grid.damage_near(
 				sim, ember_x, ember_y, TRAP_REACH, trap, 9999, BRITTLE_MOST
 			)
 			if trapped > 0:
-				age[index] += TRAP_WEAR
+				ages[index] += TRAP_WEAR
 		if gone:
 			_remove(index)
 		index -= 1
@@ -161,21 +177,78 @@ func _feed(sim: NightSim, number: int) -> void:
 		sim.throw_back(sim.light * BURST_REACH, sim.params.pulse_damage)
 
 
-## Gleaners swallow what lies or flies near them.
+## Gleaners swallow what lies or flies near them, each of them from the last ember on the list down.
 func _glean(sim: NightSim) -> void:
-	for enemy: int in sim.e_count:
-		if sim.e_type[enemy] != EnemyTypes.GLEANER or sim.e_stun[enemy] > 0.0:
+	if count == 0:
+		return
+	_sort(sim)
+	var enemy: int = -1
+	while true:
+		enemy = sim.e_type.find(EnemyTypes.GLEANER, enemy + 1)
+		if enemy < 0 or enemy >= sim.e_count:
+			return
+		if sim.e_stun[enemy] > 0.0:
 			continue
-		var at_x: float = sim.e_x[enemy]
-		var at_y: float = sim.e_y[enemy]
-		var index: int = count - 1
-		while index >= 0:
-			var dx: float = x[index] - at_x
-			var dy: float = y[index] - at_y
-			if age[index] > 0.2 and dx * dx + dy * dy <= GLEAN_SQUARED:
-				sim.e_bag[enemy] += value[index]
-				_remove(index)
-			index -= 1
+		var near: PackedInt32Array = _smell(sim, sim.e_x[enemy], sim.e_y[enemy])
+		for at: int in range(near.size() - 1, -1, -1):
+			var index: int = near[at]
+			sim.e_bag[enemy] += value[index]
+			_unlist(sim, index)
+			if index != count - 1:
+				# The last ember takes the place of the one that is gone, see _remove.
+				_unlist(sim, count - 1)
+			_remove(index)
+			if index != count:
+				_list(sim, index)
+
+
+## Puts every ember on the list of its cell. With a field full of embers asking each of them for
+## each gleaner was the slowest thing of the night.
+func _sort(sim: NightSim) -> void:
+	if _next.size() < _capacity:
+		_next.resize(_capacity)
+		_head.resize(EnemyGrid.SIDE * EnemyGrid.SIDE)
+	_head.fill(-1)
+	for index: int in count:
+		_list(sim, index)
+
+
+func _list(sim: NightSim, index: int) -> void:
+	var cell: int = sim.grid.cell_of(x[index], y[index])
+	_next[index] = _head[cell]
+	_head[cell] = index
+
+
+func _unlist(sim: NightSim, index: int) -> void:
+	var cell: int = sim.grid.cell_of(x[index], y[index])
+	var here: int = _head[cell]
+	if here == index:
+		_head[cell] = _next[index]
+		return
+	while _next[here] != index:
+		here = _next[here]
+	_next[here] = _next[index]
+
+
+## The embers within the reach of a gleaner at a point, in the order of the list of embers.
+func _smell(sim: NightSim, at_x: float, at_y: float) -> PackedInt32Array:
+	var near: PackedInt32Array = PackedInt32Array()
+	var far: float = EnemyTypes.GLEAN_REACH + EnemyGrid.SLACK
+	var row: int = sim.grid.cell_of(at_x - far, at_y - far)
+	var last_row: int = sim.grid.cell_of(at_x - far, at_y + far)
+	var wide: int = sim.grid.cell_of(at_x + far, at_y - far) - row
+	while row <= last_row:
+		for cell: int in range(row, row + wide + 1):
+			var index: int = _head[cell]
+			while index >= 0:
+				var dx: float = x[index] - at_x
+				var dy: float = y[index] - at_y
+				if age[index] > GLEAN_AGE and dx * dx + dy * dy <= GLEAN_SQUARED:
+					near.append(index)
+				index = _next[index]
+		row += EnemyGrid.SIDE
+	near.sort()
+	return near
 
 
 ## What a dead gleaner had swallowed falls out in a few pieces.

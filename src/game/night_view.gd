@@ -350,7 +350,7 @@ func _add_layer(painter: Callable, additive: bool) -> Node2D:
 func _update_embers() -> void:
 	var embers: NightEmbers = sim.embers
 	_ember_mesh.visible_instance_count = embers.count
-	if embers.count == 0:
+	if embers.count == 0 or _ember_swarm.is_sent(sim, embers.count):
 		return
 	var channels: Array[PackedFloat32Array] = [
 		embers.x, embers.y, embers.age, embers.flight, embers.value

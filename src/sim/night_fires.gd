@@ -56,13 +56,5 @@ func step(sim: NightSim) -> void:
 
 
 func _burn(sim: NightSim, fire: int) -> void:
-	var at_x: float = x[fire]
-	var at_y: float = y[fire]
 	var amount: float = power[fire] * sim.dt * float(TICKS)
-	var xs: PackedFloat32Array = sim.e_x
-	var ys: PackedFloat32Array = sim.e_y
-	for enemy: int in sim.e_count:
-		var dx: float = xs[enemy] - at_x
-		var dy: float = ys[enemy] - at_y
-		if dx * dx + dy * dy <= REACH * REACH:
-			sim.damage(enemy, amount)
+	sim.grid.damage_round(sim, x[fire], y[fire], REACH, amount)

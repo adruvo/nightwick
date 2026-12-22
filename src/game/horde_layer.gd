@@ -100,13 +100,14 @@ func show_night(sim: NightSim) -> void:
 	if sim == null:
 		_mesh.visible_instance_count = 0
 		return
-	var channels: Array[PackedFloat32Array] = [
-		sim.e_x, sim.e_y, sim.e_look, sim.e_hit, sim.e_slow, sim.e_turn
-	]
-	var rows: int = _swarm.send(channels)
-	for look: ShaderMaterial in _looks:
-		look.set_shader_parameter("rows", rows)
-		look.set_shader_parameter("count", sim.e_count)
+	if not _swarm.is_sent(sim, sim.e_count):
+		var channels: Array[PackedFloat32Array] = [
+			sim.e_x, sim.e_y, sim.e_look, sim.e_hit, sim.e_slow, sim.e_turn
+		]
+		var rows: int = _swarm.send(channels)
+		for look: ShaderMaterial in _looks:
+			look.set_shader_parameter("rows", rows)
+			look.set_shader_parameter("count", sim.e_count)
 	var boss: NightBoss = sim.boss
 	if boss != null:
 		# Only the boss pass draws it: the others never read these.
@@ -151,11 +152,7 @@ func _count_great(delta: float, sim: NightSim) -> void:
 	if _counted > 0.0:
 		return
 	_counted = COUNT_EVERY
-	_great = 0
-	if sim != null:
-		for index: int in sim.e_count:
-			if int(sim.e_look[index]) == EnemyTypes.HULK:
-				_great += 1
+	_great = sim.alive[EnemyTypes.HULK] if sim != null else 0
 
 
 ## Pixels of the screen for one unit of the world, the edges are as sharp as that.

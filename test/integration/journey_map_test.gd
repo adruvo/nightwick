@@ -39,3 +39,15 @@ func test_every_sign_the_game_asks_for_is_painted() -> void:
 			. override_failure_message(id)
 			. is_true()
 		)
+
+
+## A screen faster than the rules shows a tick more than once: it is sent to the shader once.
+func test_the_same_tick_of_a_night_is_sent_only_once() -> void:
+	var sim: NightSim = NightSim.new(NightParams.new())
+	var swarm: SwarmTexture = SwarmTexture.new()
+	assert_bool(swarm.is_sent(sim, 3)).is_false()
+	assert_bool(swarm.is_sent(sim, 3)).is_true()
+	assert_bool(swarm.is_sent(sim, 4)).is_false()
+	sim.step(NightInput.new())
+	assert_bool(swarm.is_sent(sim, 4)).is_false()
+	assert_bool(swarm.is_sent(NightSim.new(NightParams.new()), 4)).is_false()
