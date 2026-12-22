@@ -167,8 +167,24 @@ last night on the ice, the brightest ground, with the whole tree lit. Measured 2
 second; with it on 0.0 percent, and no cell changes faster than 0.88 per second during flares,
 the second wind and the dawn. For 0.11.0 (the fire of the dawn) 0.10.0 and the new build ran one
 after the other: 32.1 and 30.9 percent with the mode off, 0.0 percent with it on in both, and no
-cell faster than 0.78 and 0.80 per second. Opening a screen is the one quick change that is allowed (5 per
+cell faster than 0.78 and 0.80 per second. 0.12.0: 30.6 percent off, 0.0 percent on, 0.84 per
+second. Opening a screen is the one quick change that is allowed (5 per
 second, once).
+
+## Golden runs
+
+```
+tools\golden.cmd DIR                     fingerprints of fixed nights, after every tick
+tools\golden.cmd DIR OTHER [quick]       the same, compared with those another build wrote
+```
+
+A faster loop in `src/sim` must be the same rules. `tools/golden.gd` plays 84 fixed nights (every
+place thick with 3000 nightmares and sparse, every boss, the scene of the bench, a wire tied to a post on
+the same spot) and six whole journeys of the bot, and hashes the state of the night after every tick:
+the order of the horde, every array, posts, embers, terrain, boss and the state of the random numbers.
+Copy the tool into the old build, write its files there first, then compare. `quick` leaves the
+journeys out. The files are good on one machine only (other systems round the last bit differently), so they are
+not in the repository and not part of the tests.
 
 ## Performance bench
 
@@ -254,6 +270,23 @@ The mean of a frame is now the processor: one step of the rules took 3.7 to 6 ms
 and 3.2 to 4 ms on a quieter machine, where the ice took 2.11 ms a frame and the bare Stag 2.56 ms. The
 limit of 5 ms was not kept in every place under this load. It has to be measured again on a
 quiet machine.
+
+For 0.12.0 (faster rules, `tools\golden.cmd` proves they are the same) 0.11.0 and the new build ran three
+times in turn on 2026-12-22 at 1920x1080, vsync off. Other work kept the processor 21 to 74 percent busy
+(median 52) and used the GPU too. Medians in ms, mean / p95 of a frame, the worst frame, GPU time and
+one step of the rules with its bot:
+
+| Place | 0.11.0 | Worst | GPU | Step | 0.12.0 | Worst | GPU | Step |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| stones | 2.90 / 7.6 | 12.9 | 0.63 | 4.3 | 2.78 / 6.2 | 10.4 | 0.61 | 3.0 |
+| bridge | 4.68 / 10.8 | 42.3 | 0.66 | 6.0 | 2.82 / 5.8 | 40.5 | 0.77 | 2.8 |
+| lighthouse | 4.60 / 10.9 | 15.2 | 0.59 | 4.4 | 3.28 / 6.8 | 11.0 | 0.60 | 2.4 |
+| last hill | 3.70 / 8.0 | 14.0 | 0.61 | 3.8 | 2.71 / 5.0 | 18.2 | 0.62 | 1.9 |
+| last hill, the Night bare | 3.28 / 7.2 | 13.8 | 0.97 | 3.5 | 2.81 / 5.4 | 9.2 | 0.90 | 2.2 |
+
+Every scene is under 5 ms now and p95 fell by 18 to 46 percent. One frame of the bridge still
+takes about 30 to 40 ms, in both builds. A mean says little here: a frame without a step is half the work of
+one with a step, so look at p95.
 
 The cheap light, one run each at 3840x2160 with the GPU full: ice 1.68 against 3.05 ms of the full
 light (0.10.0: 2.51 and 6.43), stones 1.74 against 3.01 ms (0.10.0: 2.78 and 8.20). At 1920x1080

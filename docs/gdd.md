@@ -534,6 +534,9 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   ash, behind the line the place lies in the low sun with long shadows and birds (0.11.0).
 - However great the horde, the keeper (a line of light, a clearing), the posts and the bodies at
   the edge of the light stand out; the rows behind them sink into one dark mass (0.11.0).
+- A post that sleeps in the dark can always be found: a cold round under it, a moon over it (0.12.0).
+- A lost night names who took most of the flame, with its portrait and what helps against it. A
+  flame under a third is heard beating (0.12.0).
 - The journey map is one painted land from the stones to the last hill. A place is in the fog, at
   night or in its morning, and the keeper walks the road to the one that is chosen (0.11.0).
 - Each kind has its own silhouette, size and gait (0.10.0): the Mite is a small eared imp that hops,

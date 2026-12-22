@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.11.0, milestone 7: the content of 1.0)
+## State (0.12.0, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -35,7 +35,8 @@ Playable from the main menu over eight places to the end of the story:
   0.9.7: a quiet climax, the face of the choked Night, the boards and the middle of the road,
   0.10.0: the visual round (the keeper, the posts, the horde, the air, the dawns, the forged interface),
   0.11.0: the second visual round (half the GPU time, readable crowds, the burning dawn, the painted
-  map and signs).
+  map and signs), 0.12.0: faster rules with the same results, sleeping posts that can be found, cards
+  worth reading, a lost night that says why.
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -211,9 +212,32 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
    moon sets and the sun comes up. On phones the card of the map ran past the right edge (fixed).
    The app icon is the keeper with the lantern and the Windows builds carry it (`app_icon_test.gd`
    guards it). Checked at 1920x1080, 1280x800 in Slovak and phone size.
-   Weakest now: the processor still spends most of a frame on the rules and nothing here changed
-   that; in the thickest crowds a post in the dark is still hard to find among the bodies; the
-   small nodes of the tree are too small on a phone for some of the painted signs.
+   In 0.12.0 the rules are faster and the same: posts, fires and shots ask `EnemyGrid` instead of the
+   whole horde, gleaners keep the embers in cells, the walk of the horde reads local arrays, and the
+   view sends an array to the graphics card only when a step changed it. 84 fixed nights and six journeys
+   give the same fingerprint after every tick as 0.11.0 (`tools\golden.cmd`, see `docs/testing.md`, the
+   bench is there too). A post that sleeps has a cold round under it and a moon over it. The signs of
+   the posts in the tree are bold heads. The card of the map shows the boss and the newcomers of
+   a place, the card of the tree who comes in the next night. The whole journey as a buyer who knows Vampire
+   Survivors, Dome Keeper and Halls of Torment, the ten worst things:
+   1. fifteen lost nights, fifteen times the same card, and it never says why (fixed: who took most of
+      the flame, with a portrait and what helps against it; the others at least list what your weapons did);
+   2. a flame that is nearly out makes no sound (in Dome Keeper the glass cracks before it breaks; fixed: it beats like
+      a heart, faster the less is left; measured, not heard);
+   3. the choice of a twist lay over the tree, whose card shone through beside it (fixed);
+   4. the hint about a boss drew a second ring across it (fixed: only the near side of the ring);
+   5. the bar and the card shouted the wrong things: the name of a twist ran into the brass corner, the
+      purse was a dot, "press again to put it out" was the loudest line of the tree (fixed);
+   6. the first ten seconds of every night are empty, which hurts most in the first nights (open: it is a
+      rule; Vampire Survivors has bodies on the screen after two seconds);
+   7. the first dawn comes after about 16 nights of one place, longer than a run elsewhere (open, balance);
+   8. announcements cover the horizon in the bar, so the picture of the place is often gone (open);
+   9. Hulks that overlap are one brown heap (open);
+   10. no music, and nobody has heard the sounds (open, waits for the owner).
+   A decision for later: a wire tied to a post on exactly the same spot (it can happen when a march finds
+   no free spot) has no direction and burns the whole horde. It has been so since the wire exists and was kept
+   on purpose, because this version must not change a rule.
+   Weakest now: points 6, 7 and 9.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create, and the wishlist button opens the
    store page), Steam page and demo, the unlock on mobile, 1.0.0 after the playtest fixes.

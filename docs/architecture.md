@@ -51,7 +51,8 @@ tests run thousands of ticks in milliseconds.
   `NightEmbers`, `Terrain` (shadows, kindled stones, water, the bridge, the sails, the ice,
   the beam, the smoke, the walking hill, and every lamp besides the lantern in `lamp_at`),
   `NightBoss` (the Shroudmoth, and the base of `StagBoss`, `WeaverBoss` and `VastBoss`) and `EnemyGrid` (neighbours without
-  a full search). After every `step()` the
+  a full search: built when the first helper of a tick asks, kept up to date while nightmares come
+  and fall, and always answering in the order of the horde). After every `step()` the
   `ev_*` fields say what happened in that tick; the view reads them and never decides.
 - `Progress` keeps depth, tries, dawn and post layout per place, `travel` changes the place,
   `unlight` refunds a node. `NightModifiers` are the twists: `Progress.choices` offers two,
@@ -121,7 +122,10 @@ tests run thousands of ticks in milliseconds.
   nightmares (`NightView._aura`,
   `NightPosts.boss_aura`), so the boss stands as a dark silhouette in front of it; its rings
   (`NightPosts.boss`) and the ring of a hint that points at it stand outside its body
-  (`NightPosts.boss_reach`), never across its face.
+  (`NightPosts.boss_reach`), never across its face. Around something that large the hint draws only the
+  near side of its ring.
+- A post that sleeps in the dark lies on a cold round (`NightPosts.beds`) and has a small moon over
+  its head (`NightPosts.moons`), drawn over the horde and larger the fuller the night is.
 - The keeper in the middle is `KeeperFigure` (`keeper.gdshader`), the posts are `PostFigures`
   (`posts.gdshader`), both over the nightmares. The posts share their drawing with the buttons of
   the HUD (`post_picture.gdshaderinc`, `post_icon.gdshader`). Both throw a silhouette away from
@@ -147,8 +151,15 @@ tests run thousands of ticks in milliseconds.
 - `PictureSheet` holds the painted signs (tree, powers, twists, achievements) and the landmarks.
   They are drawn by shaders in `tools/` and rendered into `assets/pictures` with
   `tools\build_pictures.cmd`. A new sign needs a name in `PictureSheet.NAMES` and a case in
-  `tools/pictures.gdshader` in the same order. `NightPainter.icon` still has the plain ones for
+  `tools/pictures.gdshader` in the same order. The portraits of the nightmares are
+  `tools/nightmares.gdshader`, one case per `EnemyTypes` id. `NightPainter.icon` still has the plain ones for
   small marks in the night.
+- `NightGuests` fills the card of the map with the boss and the newcomers of a place, each with a
+  portrait and one thing worth knowing (`NOTE_<KIND>`); what was not met yet is a silhouette. Its
+  `row` is also the culprit on the summary of a lost night: `NightHorde.bitten` counts what each kind
+  took from the flame, for `NightResult.culprit` only. `NodePicture` puts the chosen node and the faces of the next night on
+  the card of the tree, where the words leave room.
+- `NightFeedback.beats` lets a flame under a third be heard, faster the less is left.
 - `NightHud` is a solid frame: a bar at the top and a dock at each side. The night is seen
   through the window between them (`NightHud.field`), and `NightView.show_through` centres and
   zooms the picture for that window, so no panel ever lies on a nightmare and no nightmare under a
