@@ -5,6 +5,8 @@ extends RefCounted
 
 enum { PUFF, SPARK, BLAST, BITE, GLINT, SHARD, SHOCK, FLASH }
 
+## How far from the middle of a boss its sparks start.
+const BURST_BODY: float = 80.0
 ## Seconds between two marks of a bite.
 const BITE_EVERY: float = 0.22
 
@@ -52,6 +54,16 @@ func step(delta: float) -> void:
 	surge_age += delta
 	turn_age += delta
 	bolts.step(delta)
+
+
+## A spot on the body of a boss, seen from its middle.
+func _near_boss() -> Vector2:
+	return Vector2.from_angle(_rng.randf() * TAU) * _rng.randf() * BURST_BODY
+
+
+## Where the ring of a backdraft runs now, as ground_light.gdshaderinc draws it, -1 without one.
+func ring_at() -> float:
+	return pulse_reach * (0.15 + 0.85 * sqrt(pulse_age)) if pulse_age < 1.0 else -1.0
 
 
 func spawn(kind: int, at: Vector2, size: float) -> void:
@@ -149,18 +161,23 @@ func _show_tricks(night: NightSim, posts: PackedVector2Array) -> void:
 			spawn(BLAST, way * night.light * 0.32 * float(step), 60.0 + 26.0 * float(step))
 	if night.boss == null:
 		return
-	if night.boss.ev_bare or (night.boss.ev_dead and not (night.boss is VastBoss)):
+	if night.boss.ev_dead and not (night.boss is VastBoss):
 		boss_burst(night.boss.position(), 1.0)
+	elif night.boss.ev_bare:
+		# It happens every few seconds of the fight: a burst, but not a flash over the whole body.
+		boss_burst(night.boss.position(), 0.6)
 
 
-## A boss that changes its phase or falls shakes the whole field: two rings, a burst. scale
-## makes it larger.
+## A boss that changes its phase or falls: two rings and a burst, a flash only when it falls.
+## scale makes it larger.
 func boss_burst(at: Vector2, scale: float) -> void:
-	spawn(FLASH, at, 130.0 * scale)
+	if scale >= 1.0:
+		spawn(FLASH, at, 130.0 * scale)
 	spawn(SHOCK, at, 380.0 * scale)
 	spawn(SHOCK, at, 620.0 * scale)
+	# All from one point they would add up to a white sun: they fly off the whole body.
 	for spark: int in int(24.0 * scale):
-		spawn(SPARK, at, 26.0 * scale)
+		spawn(SPARK, at + _near_boss(), 26.0 * scale)
 	for shard: int in int(18.0 * scale):
-		spawn(SHARD, at, 40.0 * scale)
+		spawn(SHARD, at + _near_boss(), 40.0 * scale)
 	spawn(PUFF, at, 300.0 * scale)

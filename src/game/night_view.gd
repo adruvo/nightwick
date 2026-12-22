@@ -163,7 +163,7 @@ func _process(delta: float) -> void:
 	else:
 		_ember_mesh.visible_instance_count = 0
 	_horde.show_night(sim)
-	_flare = move_toward(_flare, flare_target, delta * 6.0)
+	_flare = move_toward(_flare, flare_target, delta * 4.0)
 	_danger = move_toward(_danger, danger_target, delta * 2.0)
 	_turn_sails(delta)
 	_ground.bend(sim, idle_wind, _idle_terrain)
@@ -183,7 +183,7 @@ func _process(delta: float) -> void:
 	_air.follow(_keeper, {&"rect_size": size, &"center": lantern, &"zoom": zoom, &"light": light})
 	_air.set_look(&"time", _time)
 	_birds.fly(delta, dawn, size, zoom)
-	_horde.light_up(delta, sim, light * (1.0 - out_amount), _ground, dawn)
+	_horde.light_up(delta, sim, light * (1.0 - out_amount), _ground, dawn, _effects.ring_at())
 	_horde.set_time(_time)
 	_horde.set_pixels(_pixels())
 	_fx_material.set_shader_parameter("crowd", _horde.crowd)
@@ -513,7 +513,7 @@ func _draw_glow() -> void:
 
 func _paint_glow(pen: Pen) -> void:
 	var heat: float = 1.0 - out_amount
-	var flick: float = 1.0 + 0.05 * sin(_time * 12.0) + 0.04 * sin(_time * 7.1)
+	var flick: float = 1.0 + 0.03 * sin(_time * 5.3) + 0.02 * sin(_time * 3.1)
 	var warm: Color = Color(1.0, 0.62, 0.28, 0.85 * heat)
 	warm.a *= 0.55 * (1.0 - 0.6 * dawn)
 	var flame: Vector2 = _keeper.flame_at()

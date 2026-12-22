@@ -67,7 +67,6 @@ func react(sim: NightSim, progress: Progress, was_flaring: bool) -> void:
 			Audio.play_sfx_limited(NightSounds.KILLS[type], 0.05, 0.18)
 			if EnemyTypes.IS_BOSS[type] == 1:
 				_shake.nudge(0.8)
-				HitStop.trigger(_view.get_tree(), 0.12)
 	if not sim.towers.ev_shots.is_empty():
 		var first: int = sim.towers.ev_shots[0]
 		var sound: StringName = SHOTS[sim.towers.type[first]]
@@ -161,12 +160,11 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		_hud.note(_view.tr(_bare_key(sim.boss)), true)
 
 
-## The Night Itself bursts: the loudest moment of the game, then the morning.
+## The Night Itself bursts: the loudest moment of the game, then the morning. The picture swung
+## already when it fell, once is enough.
 func _on_night_broke(_at: Vector2) -> void:
 	Audio.play_sfx(&"blast")
 	Audio.play_sfx(&"choke")
-	_shake.nudge(1.0)
-	HitStop.trigger(_view.get_tree(), 0.14)
 
 
 static func _bare_key(boss: NightBoss) -> String:

@@ -20,9 +20,11 @@ Godot 4.7.2 standard build (not .NET). GDScript only. Read `docs/architecture.md
 - UI text is a translation key from `locale/strings.csv` with both `en` and `sk` filled.
 - Every screen must work with keyboard, gamepad, mouse and touch: set a first focus, keep
   focus states visible, open modals with `UiOverlay.open` and close with `UiOverlay.close`.
-- The picture stands still in ordinary play. `ScreenShake.nudge` and `HitStop` are for a moment
-  that comes at most every 20 seconds or so (a boss falls, the run is lost), never for hits,
-  pickups, shots or placing. The weight of a hit belongs to the thing that is hit.
+- The picture stands still. `ScreenShake.nudge` is for two moments only, a boss that falls and a
+  lost night, never for hits, pickups, shots or placing. Time never stops for a hit, and what
+  covers the whole picture (the light, its border, the red of a low flame) breathes slower than
+  once a second. `tools\autoplay.cmd still` films it. The weight of a hit belongs to the thing
+  that is hit.
 - Never use the em dash or en dash characters anywhere. Plain hyphen only.
 - Commits: short imperative subject, no AI attribution, no Co-Authored-By lines.
 - Never chain tests and `git push` in one command. Run, read the result, then push.

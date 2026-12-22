@@ -154,7 +154,9 @@ func _sort_great(sim: NightSim) -> void:
 
 
 ## What shines on them. The ground knows the shape of the light, the lamps and the posts.
-func light_up(delta: float, sim: NightSim, light: float, ground: GroundLayer, dawn: float) -> void:
+func light_up(
+	delta: float, sim: NightSim, light: float, ground: GroundLayer, dawn: float, wave: float
+) -> void:
 	var many: float = float(sim.e_count) if sim != null else 0.0
 	var goal: float = clampf((many - CROWD_FROM) / (CROWD_FULL - CROWD_FROM), 0.0, 1.0)
 	crowd = move_toward(crowd, goal, delta * 2.5)
@@ -171,6 +173,7 @@ func light_up(delta: float, sim: NightSim, light: float, ground: GroundLayer, da
 		&"far_fade": sim.spawn_radius if sim != null else 780.0,
 		&"burn": burn_at(dawn),
 		&"hit_light": _hit_light(sim),
+		&"backdraft_at": wave,
 		&"crowd": crowd,
 		&"wall": wall,
 		&"fine": 0.0 if ground.lite else 1.0,

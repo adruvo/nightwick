@@ -7,10 +7,12 @@ extends "res://tools/autoplay_hands.gd"
 ## Run: tools\autoplay.cmd            (or: godot --path . -- --autoplay=smoke)
 ##      tools\autoplay.cmd places     every place, its trick, its last night and dawn
 ##      tools\autoplay.cmd late       the same from the lighthouse to the end of the road
+##      tools\autoplay.cmd through    every night of places 3 to 7 to its end, played by the bot
 ##      tools\autoplay.cmd first      a new player from an empty save to the second place
 ##      tools\autoplay.cmd crowd      the thickest moment of every place, always the same one
 ##      tools\autoplay.cmd end        the Night Itself in frame sequences, the end, the credits
 ##      tools\autoplay.cmd look       the pictures a release is judged by, the same moments always
+##      tools\autoplay.cmd still      films a heavy night and a boss fight, nothing may shake
 ##      tools\autoplay.cmd flash      measures flashes with the no flash setting off and on
 ## Exit code 0 means every step saw the screen it expected.
 
@@ -19,6 +21,8 @@ const FirstWalk: GDScript = preload("res://tools/autoplay_first.gd")
 const CrowdWalk: GDScript = preload("res://tools/autoplay_crowd.gd")
 const FlashWalk: GDScript = preload("res://tools/autoplay_flash.gd")
 const EndWalk: GDScript = preload("res://tools/autoplay_end.gd")
+const StillWalk: GDScript = preload("res://tools/autoplay_still.gd")
+const ThroughWalk: GDScript = preload("res://tools/autoplay_through.gd")
 const LookWalk: GDScript = preload("res://tools/autoplay_look.gd")
 
 
@@ -42,6 +46,12 @@ func _play(scenario: String) -> void:
 		"look":
 			var look: LookWalk = LookWalk.new(self)
 			await look.play()
+		"through":
+			var through: ThroughWalk = ThroughWalk.new(self)
+			await through.play()
+		"still":
+			var still: StillWalk = StillWalk.new(self)
+			await still.play()
 		"flash":
 			var flash: FlashWalk = FlashWalk.new(self)
 			await flash.play()

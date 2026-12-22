@@ -93,9 +93,9 @@ void fragment() {
 	float dist = length(world);
 	float angle = atan(world.y, world.x);
 
-	float shake = 1.0 + danger * 2.5;
-	float flick = 1.0 + (0.012 * sin(time * 11.0) + 0.01 * sin(time * 6.3 + 1.7)) * shake;
-	flick += flare * 0.02 * sin(time * 27.0);
+	// The flame breathes, it does not flicker: this moves the border of the whole light, and a border
+	// that trembles makes the whole picture tremble.
+	float flick = 1.0 + 0.005 * sin(time * 2.3) + 0.004 * sin(time * 3.7 + 1.7);
 	float radius = light_towards(angle) * flick;
 	vec2 way = world / max(dist, 0.001);
 	float along = dot(way, aim);
@@ -115,7 +115,7 @@ void fragment() {
 	float falloff = pow(clamp(1.0 - dist / (edge * 1.12), 0.0, 1.0), 0.85);
 	float lit = inside * (0.2 + 0.95 * falloff);
 	for (int i = 0; i < lamp_count; i++) {
-		float away = length(world - lamps[i].xy) / (lamps[i].z * (0.97 + 0.03 * sin(time * 9.0 + float(i))));
+		float away = length(world - lamps[i].xy) / (lamps[i].z * (0.99 + 0.01 * sin(time * 2.6 + float(i))));
 		float lamp = (1.0 - smoothstep(0.86, 1.0, away)) * lamps[i].w;
 		inside = max(inside, lamp);
 		lit = max(lit, lamp * (0.22 + 0.75 * (1.0 - away)));
@@ -203,7 +203,7 @@ void fragment() {
 	dark *= vec3(0.86, 0.92, 1.12);
 	float behind = dist - edge;
 	float now = massing(way, front, behind) * front_amount;
-	float soon = massing(way, next_front, behind) * next_amount * (0.55 + 0.45 * sin(time * 9.0));
+	float soon = massing(way, next_front, behind) * next_amount * (0.8 + 0.2 * sin(time * 3.0));
 	dark += horde_color * (now + soon) * (0.25 + 1.5 * mist * wisps) * darkness;
 
 	// Wind: thin streaks that run the way the light leans.
@@ -233,7 +233,7 @@ void fragment() {
 
 	// Low flame: the dark presses in red.
 	float vignette = smoothstep(0.35, 1.0, length(UV - 0.5) * 1.5);
-	color += vec3(0.5, 0.05, 0.06) * danger * vignette * (0.5 + 0.5 * sin(time * 6.0)) * 0.5;
+	color += vec3(0.5, 0.05, 0.06) * danger * vignette * (0.62 + 0.12 * sin(time * 2.0)) * 0.5;
 
 	// Dawn: the flame of the keeper runs out over the field and burns the night away, and behind it
 	// low light rakes over the ground from one side. What stands far outside the picture throws its

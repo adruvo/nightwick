@@ -4,6 +4,10 @@ extends ColorRect
 ## as the window needs it, and every frame only lights it. The simple version paints it coarser and
 ## lights it with less.
 
+## How fast the glow of the flare follows the aim, per second.
+const AIM_EASE: float = 16.0
+## How fast the light a pool throws back comes and goes, per second.
+const MIRROR_SPEED: float = 2.5
 const FULL_SHADER: Shader = preload("res://src/game/shaders/ground.gdshader")
 const LITE_SHADER: Shader = preload("res://src/game/shaders/ground_lite.gdshader")
 const BAKE_SHADER: Shader = preload("res://src/game/shaders/ground_bake.gdshader")
@@ -43,6 +47,10 @@ var _walk_from: float = 0.0
 var _road: Terrain
 var _front_amount: float = 0.0
 var _next_amount: float = 0.0
+var _front_angle: float = 0.0
+var _aim: float = 0.0
+var _mirror: float = 0.0
+var _next_angle: float = 0.0
 var _glare_amount: float = 0.0
 var _glare_shown: float = 0.0
 
@@ -185,16 +193,27 @@ func turn_sides(delta: float, sim: NightSim, idle_wind: Vector2, glare: float, s
 	var turning: float = 0.0
 	if sim != null:
 		wind = Vector2.RIGHT.rotated(sim.wind_angle) * sim.wind_power
-		_look.set_shader_parameter("aim", Vector2.RIGHT.rotated(sim.aim_angle))
-		_look.set_shader_parameter("mirror", sim.mirror)
+		# A flick of the pointer sweeps the glow over the ground, it does not cut to the other side.
+		_aim = lerp_angle(_aim, sim.aim_angle, 1.0 - exp(-delta * AIM_EASE))
+		_look.set_shader_parameter("aim", Vector2.RIGHT.rotated(_aim))
+		_mirror = move_toward(_mirror, sim.mirror, delta * MIRROR_SPEED)
+		_look.set_shader_parameter("mirror", _mirror)
 		var director: SpawnDirector = sim.director
 		if not sim.over and signs:
 			massing = 1.0
 			turning = 1.0 if director.front_warning else 0.0
-		var front: Vector2 = Vector2.RIGHT.rotated(director.front_angle)
-		var next: Vector2 = Vector2.RIGHT.rotated(director.next_front_angle)
-		_look.set_shader_parameter("front", front)
-		_look.set_shader_parameter("next_front", next)
+		if director.front_angle != _front_angle:
+			# The horde turns: the new side goes on from its warning and the old one fades, or
+			# half of the picture would light up from one frame to the next.
+			var fading: float = _front_amount
+			_front_amount = _next_amount
+			_next_amount = fading
+			_next_angle = _front_angle
+			_front_angle = director.front_angle
+		elif director.front_warning:
+			_next_angle = director.next_front_angle
+		_look.set_shader_parameter("front", Vector2.RIGHT.rotated(_front_angle))
+		_look.set_shader_parameter("next_front", Vector2.RIGHT.rotated(_next_angle))
 	_front_amount = move_toward(_front_amount, massing, delta * 1.5)
 	_next_amount = move_toward(_next_amount, turning, delta * 3.0)
 	_look.set_shader_parameter("wind", wind)

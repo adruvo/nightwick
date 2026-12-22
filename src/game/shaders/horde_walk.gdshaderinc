@@ -25,6 +25,9 @@ uniform vec3 posts[12];
 uniform int post_count = 0;
 // How hard a hit lights a body up, lower while flashes are off.
 uniform float hit_light = 0.85;
+// Where the ring of a backdraft runs now, below zero without one. It strikes everybody in the same
+// tick, but a whole crowd that lights up at once is a flash: here each one is hit as the ring passes.
+uniform float backdraft_at = -1.0;
 uniform float time = 0.0;
 // How far from the lantern the morning has burnt the night away, below zero in the night.
 uniform float burn = -1.0;
@@ -116,6 +119,9 @@ void vertex() {
 		// Below zero: a shade that nobody can see.
 		v_veil = step(v_hit, -0.5);
 		v_hit = max(v_hit, 0.0);
+		if (backdraft_at >= 0.0 && !is_boss(type)) {
+			v_hit *= 0.2 + 0.8 * (1.0 - smoothstep(14.0, 60.0, abs(length(world) - backdraft_at)));
+		}
 		v_slow = step(0.0001, read(4, id));
 		if (is_boss(type)) {
 			v_slow = shroud;
@@ -156,13 +162,13 @@ void vertex() {
 			float many = type == 3 ? wall : crowd * 0.6;
 			mass = step(LEADERS, fract(v_seed * 53.1)) * many * smoothstep(16.0, 120.0, outside);
 			size *= 1.0 - 0.3 * mass;
+			size *= type == 3 ? 1.0 - 0.12 * wall : 1.0;
 			v_front *= 1.0 - 0.75 * mass;
 		}
 		// A pack on a phone, see NightSim.PACK_LOOK: one body for two or three.
 		size *= v_seed > 0.9 ? 1.3 : 1.0;
 		v_size = size;
 		float beat = time * (1.0 - 0.5 * v_slow) + v_seed * 40.0;
-			size *= type == 3 ? 1.0 - 0.12 * wall : 1.0;
 		v_beat = beat;
 		// Ash flies up and out of the quad of its body, so the quad grows while it burns.
 		float grown = 1.0 + 0.8 * v_burnt;
