@@ -11,12 +11,16 @@ const HALF: float = CELL * float(SIDE) * 0.5
 ## A little more than a circle needs, so rounding never leaves a cell out.
 const SLACK: float = 0.01
 
+## So many may fall in one tick before the lists are built anew instead of mended for each.
+const MENDED: int = 24
+
 ## What the last gather or gather_line found, as many as it returned.
 var found: PackedInt32Array = PackedInt32Array()
 
 var _head: PackedInt32Array = PackedInt32Array()
 var _next: PackedInt32Array = PackedInt32Array()
 var _ticks: int = -1
+var _gone: int = 0
 
 
 func _init() -> void:
@@ -28,6 +32,7 @@ func build(sim: NightSim) -> void:
 	if _ticks == sim.ticks:
 		return
 	_ticks = sim.ticks
+	_gone = 0
 	_head.fill(-1)
 	if _next.size() < sim.e_x.size():
 		_next.resize(sim.e_x.size())
@@ -74,9 +79,15 @@ func add(sim: NightSim, index: int) -> void:
 	_head[cell] = index
 
 
-## A nightmare is about to be removed: the last one of the sim takes its index.
+## A nightmare is about to be removed: the last one of the sim takes its index. Taking one out of
+## a crowded cell walks its whole list, so when many fall at once the lists are dropped and built
+## again by whoever asks next, in the same order.
 func remove(sim: NightSim, index: int, last: int) -> void:
 	if _ticks != sim.ticks:
+		return
+	_gone += 1
+	if _gone > MENDED:
+		_ticks = -1
 		return
 	var cell: int = cell_of(sim.e_x[index], sim.e_y[index])
 	var before: int = _before(cell, index)
