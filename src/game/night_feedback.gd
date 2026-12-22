@@ -2,6 +2,8 @@ class_name NightFeedback
 extends RefCounted
 ## Sounds, shake, floating words and toasts for what happened in a step of the night.
 
+## Nightmares thrown off the bridge together before the bar tells it.
+const LEAST_FALLEN: int = 10
 ## Sound of a post per TowerTypes id.
 const SHOTS: Array[StringName] = [
 	&"shot", &"bell", &"shot", &"shot", &"lens", &"horn", &"torch", &"wire"
@@ -142,7 +144,9 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 			_fallen = 0
 		_fallen += sim.ev_fallen
 		_fallen_at = sim.time
-		_hud.note(_view.tr("NIGHT_FALLEN").format({"n": _fallen}), false, "fallen")
+		# One or two slip off all night long: only a throw worth telling covers the horizon.
+		if _fallen >= LEAST_FALLEN:
+			_hud.note(_view.tr("NIGHT_FALLEN").format({"n": _fallen}), false, "fallen")
 	if sim.ev_rekindled:
 		Audio.play_sfx(&"kindle")
 		_hud.note(_view.tr("NIGHT_REKINDLED"), true)

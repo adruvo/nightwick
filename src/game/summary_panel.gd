@@ -1,12 +1,16 @@
 class_name SummaryPanel
 extends Control
-## What happened this night: time, kills, embers, records. One button leads to the tree.
+## What happened this night: time, kills, embers, records. The button leads to the tree, and when
+## nothing there can be paid yet, the first one leads right into the next night.
 
 signal continued
+signal night_asked
 
 ## A panel with two columns: on a phone, and wherever one column would be taller than the
 ## screen (a lost night with its culprit, a deep one with its list, a candle with its words).
 const WIDE_WIDTH: float = 1640.0
+## A lost last night was close from this share of it on, before that nobody is told so.
+const CLOSE: float = 0.7
 
 var result: NightResult
 var records: PackedStringArray = PackedStringArray()
@@ -14,6 +18,8 @@ var night_number: int = 1
 ## Embers still missing for the cheapest node within reach, 0 when one can be lit now and
 ## -1 when there is nothing left to light.
 var embers_to_next: int = -1
+## Words of the button into the next night.
+var next_night: String = ""
 ## Nights still to survive before the last night of the place, -1 when it is behind.
 var nights_to_dawn: int = -1
 
@@ -25,6 +31,7 @@ var runs: Array[LeaderboardEntry] = []
 var run: String = ""
 
 var _continue: Button
+var _next: Button
 var _embers: Label
 var _panel: PanelContainer
 
@@ -86,7 +93,8 @@ func _ready() -> void:
 	elif result.endless:
 		UiText.plain(column, &"DimLabel", tr("SUMMARY_DEEP_TEXT").format({"n": result.depth}))
 	elif result.final_night:
-		UiText.key(column, &"DimLabel", "SUMMARY_LOST_LAST")
+		var close: bool = result.held >= CLOSE
+		UiText.key(column, &"DimLabel", "SUMMARY_LOST_LAST" if close else "SUMMARY_LOST_LAST_FAR")
 	else:
 		var held: int = floori(result.held * 100.0)
 		UiText.plain(column, &"DimLabel", tr("SUMMARY_LOST_TEXT").format({"held": held}))
@@ -119,18 +127,19 @@ func _ready() -> void:
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 10.0)
 	body.add_child(gap)
-	_continue = Button.new()
-	_continue.name = "Continue"
-	_continue.text = "SUMMARY_CONTINUE"
-	_continue.theme_type_variation = &"PrimaryButton"
-	_continue.custom_minimum_size = Vector2(0.0, 88.0)
-	_continue.pressed.connect(_on_continue)
-	body.add_child(_continue)
+	# With nothing to pay for in the tree the way through it would be two empty presses.
+	var straight_on: bool = embers_to_next > 0 and not next_night.is_empty()
+	if straight_on:
+		_next = _button(body, "Next", next_night, night_asked)
+	_continue = _button(body, "Continue", "SUMMARY_CONTINUE", continued)
+	if straight_on:
+		_continue.theme_type_variation = &"SmallButton"
+		_continue.custom_minimum_size.y = 64.0
 	var hints: HintBar = HintBar.new()
 	hints.set_hints([&"ui_accept"], ["HINT_SELECT"])
 	body.add_child(hints)
 	_grow_on_phone(_panel)
-	UiOverlay.focus(_continue)
+	UiOverlay.focus(_next if straight_on else _continue)
 	Juice.fade_in(self, 0.3)
 	_count_up()
 	await get_tree().process_frame
@@ -219,6 +228,26 @@ func continue_button() -> Button:
 	return _continue
 
 
+## The way right into the next night, null when the tree has something to offer.
+func next_button() -> Button:
+	return _next
+
+
+func _button(parent: Control, id: String, words: String, asks: Signal) -> Button:
+	var button: Button = Button.new()
+	button.name = id
+	button.text = words
+	button.theme_type_variation = &"PrimaryButton"
+	button.custom_minimum_size = Vector2(0.0, 88.0)
+	button.pressed.connect(
+		func() -> void:
+			Audio.play_ui(&"ui_confirm")
+			asks.emit()
+	)
+	parent.add_child(button)
+	return button
+
+
 func _count_up() -> void:
 	if Juice.reduced_motion or result.embers <= 0:
 		_set_embers(result.embers)
@@ -256,8 +285,3 @@ func _row(parent: Control, key: String, value: String, record: bool) -> Label:
 	number.text = value
 	row.add_child(number)
 	return number
-
-
-func _on_continue() -> void:
-	Audio.play_ui(&"ui_confirm")
-	continued.emit()

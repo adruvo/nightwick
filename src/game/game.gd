@@ -523,6 +523,8 @@ func _show_outcome() -> void:
 	summary.nights_to_dawn = progress.nights_to_dawn() if not progress.dawn_reached else -1
 	summary.embers_to_next = progress.embers_to_next(Platform.entitlements.is_full_game())
 	summary.candles = WayBack.candles(progress)
+	summary.next_night = TreeScreen.begin_words(progress)
+	summary.night_asked.connect(ask_night)
 	summary.continued.connect(open_tree)
 	_set_overlay(summary)
 

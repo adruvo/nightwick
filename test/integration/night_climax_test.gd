@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
-## The climax of a night: while a boss falls and the dawn comes, no advice, news or toasts.
+## The climax of a night: while a boss falls and the dawn comes, no advice, news or toasts. And
+## the way on from a night that paid for nothing.
 
 const GAME: String = "res://src/game/game.tscn"
 
@@ -106,3 +107,22 @@ func test_the_hush_keeps_toasts_and_gives_them_back_once() -> void:
 	assert_bool(hush.is_quiet()).is_false()
 	assert_array(Array(hush.release())).contains_exactly(["second"])
 	assert_int(hush.release().size()).is_equal(0)
+
+
+func test_a_night_that_pays_for_nothing_leads_right_into_the_next_one() -> void:
+	var runner: GdUnitSceneRunner = await _open(Progress.new())
+	var game: Game = runner.scene()
+	game.sim.embers.bank = 0.0
+	game.sim.flame = 0.5
+	game.sim.spawn_enemy(EnemyTypes.HULK, 30.0, 0.0)
+	await _wait_for(runner, Game.State.SUMMARY)
+	var summary: SummaryPanel = runner.find_child("SummaryPanel")
+	assert_int(summary.embers_to_next).is_greater(0)
+	assert_object(summary.continue_button()).is_not_null()
+	assert_object(get_viewport().gui_get_focus_owner()).is_same(summary.next_button())
+	runner.simulate_key_pressed(KEY_ENTER)
+	await runner.await_input_processed()
+	await runner.simulate_frames(3)
+	assert_int(game.state).is_equal(Game.State.NIGHT)
+	assert_float(game.sim.time).is_less(1.0)
+	assert_object(runner.find_child("SummaryPanel", true, false)).is_null()

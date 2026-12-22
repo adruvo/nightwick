@@ -250,7 +250,7 @@ DAWN_TITLE_1,Dawn on the Water,Úsvit na vode
 DAWN_TITLE_2,Dawn over the Gorge,Úsvit nad roklinou
 DAWN_TITLE_3,Dawn in the Stubble,Úsvit na strnisku
 DAWN_TITLE_4,Dawn under the Ice,Úsvit pod ľadom
-DAWN_ROAD_TEXT,The road leads on. Your tree and your embers come with you.,Cesta vedie ďalej. Strom aj uhlíky idú s tebou.
+DAWN_ROAD_TEXT,The road leads on. Your tree and embers come along.,Cesta vedie ďalej. Strom aj uhlíky idú s tebou.
 DAWN_LAST_TEXT,"This is as far as the road goes for now. Every place can be walked again, and its deep night has no end.",Ďalej cesta zatiaľ nevedie. Na každé miesto sa dá vrátiť a jeho hlboká noc nemá koniec.
 TWIST_TITLE,The dark has changed,Tma sa zmenila
 TWIST_TEXT,You know this night. Choose how it comes back.,"Túto noc už poznáš. Vyber, aká sa vráti."
@@ -303,6 +303,7 @@ TOAST_NO_OIL,Not enough oil to march.,Na pochod je málo oleja.
 SUMMARY_DAWN_IN,You held until morning. Nights left to survive: {n}.,Plameň vydržal do rána. Zostáva prežiť nocí: {n}.
 SUMMARY_DAWN_NEAR,You held until morning. Only the last night is left.,Plameň vydržal do rána. Zostáva už len posledná noc.
 SUMMARY_LOST_LAST,So close. What burned tonight does not come back: next time the horde is thinner.,"Bolo to tesné. Čo dnes zhorelo, sa nevráti: nabudúce bude horda redšia."
+SUMMARY_LOST_LAST_FAR,What burned tonight does not come back: next time the horde is thinner.,"Čo dnes zhorelo, sa nevráti: nabudúce bude horda redšia."
 SUMMARY_TWIST,{name}: {n}%,{name}: {n} %
 TREE_MAP,The road,Cesta
 TREE_CLEAR,Put all out,Zhasnúť všetko
@@ -312,7 +313,7 @@ TREE_UNLIGHT_TITLE,Put this light out?,Zhasnúť toto svetlo?
 TREE_UNLIGHT_TEXT,Lights that go out: {n}. You get {cost} embers back.,Zhasne svetiel: {n}. Vráti sa ti {cost} uhlíkov.
 TREE_UNLIGHT_CONFIRM,Put out,Zhasnúť
 TREE_STATE_LIT_BACK,Lit. Press again: {cost} embers back.,Svieti. Stlač znova: {cost} uhlíkov späť.
-TREE_STATE_OATH,The {name} burns now. Press to swear this one instead. It is free.,"Teraz platí {name}. Stlač a prisaháš túto, nič to nestojí."
+TREE_STATE_OATH,The {name} burns now. Press to swear this one for free.,"Teraz platí {name}. Stlač a prisaháš túto, nič to nestojí."
 TREE_STATE_DAWN,Opens with your first dawn.,Otvorí sa po prvom úsvite.
 OATH_FLAME,Oath of the Flame,Prísaha plameňa
 OATH_MARCH,Oath of the March,Prísaha pochodu

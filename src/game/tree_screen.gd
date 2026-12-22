@@ -168,9 +168,7 @@ func refresh() -> void:
 	_ready_line.text = tr("TREE_READY").format({"n": now}) if now > 0 else tr("TREE_READY_NONE")
 	_ready_line.modulate = Palette.ACCENT if now > 0 else Palette.TEXT_DIM
 	_refresh_goal()
-	var direct_last: bool = progress.is_last_night() and not progress.needs_choice()
-	var key: String = "TREE_BEGIN_LAST" if direct_last else "TREE_BEGIN"
-	_begin.text = tr(key).format({"n": progress.night_number()})
+	_begin.text = begin_words(progress)
 	_place.text = _place_line()
 	# Both appear when there is something to do with them.
 	_map.visible = progress.dawn_count() > 0
@@ -225,6 +223,13 @@ func _place_line() -> String:
 
 func map_button() -> Button:
 	return _map
+
+
+## What the button into the next night says.
+static func begin_words(of: Progress) -> String:
+	var last: bool = of.is_last_night() and not of.needs_choice()
+	var words: String = TranslationServer.translate("TREE_BEGIN_LAST" if last else "TREE_BEGIN")
+	return words.format({"n": of.night_number()})
 
 
 func numbers() -> TreeNumbers:

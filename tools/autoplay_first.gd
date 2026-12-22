@@ -153,6 +153,8 @@ func _let_go() -> void:
 
 
 func _shop(game: Game) -> void:
+	var summary: SummaryPanel = game.overlay()
+	summary.continue_button().grab_focus()
 	await _hands.key(KEY_ENTER)
 	await _hands.wait(0.8)
 	var name: String = "n%02d" % _night
