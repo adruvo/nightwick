@@ -293,5 +293,5 @@ func _draw_window(window: Control, place: int) -> void:
 	if place < _woken:
 		look = JourneyPainter.Look.DAWN
 	var pen: Pen = Pen.new(window)
-	JourneyPainter.stop(pen, window.size, place, look, false, _time)
+	JourneyPainter.stop(pen, window.size, place, look, _time)
 	pen.flush()

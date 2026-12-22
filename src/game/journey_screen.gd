@@ -1,8 +1,8 @@
 class_name JourneyScreen
 extends Control
-## The road: every place of the journey as a small scene on a painted path that runs from
-## the dark to the sunrise. Choosing a place dresses the world behind the map, pressing it
-## walks there.
+## The road: every place of the journey as a landmark in a painted land that runs from the
+## dark to the sunrise, see JourneyMap. The keeper walks to the chosen one. Choosing a place
+## dresses the world behind the map, pressing it goes there.
 
 signal place_shown(place: int)
 signal travelled
@@ -10,12 +10,15 @@ signal closed
 signal unlock_requested
 
 const CARD_WIDTH: float = 520.0
+## The larger keys and letters of a phone need more.
+const PHONE_CARD: float = 640.0
 const MEDAL: float = 270.0
 
 var progress: Progress
 var full_game: bool = true
 var demo: bool = false
 
+var _map: JourneyMap
 var _road: Control
 var _stops: Array[Button] = []
 var _chosen: int = 0
@@ -30,15 +33,16 @@ var _candles: Label
 func _ready() -> void:
 	name = "JourneyScreen"
 	SafeArea.keep(self)
-	var dim: ColorRect = ColorRect.new()
-	dim.color = Color(Palette.BACKGROUND_DEEP, 0.74)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, -400)
-	add_child(dim)
+	_map = JourneyMap.new()
+	_map.progress = progress
+	_map.walk_to(progress.place)
+	for place: int in Places.COUNT:
+		_map.open_places.append(1 if progress.is_open(place) and not _behind_gate(place) else 0)
+	add_child(_map)
 	_road = Control.new()
 	_road.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_road.offset_right = -CARD_WIDTH - 40.0
+	_road.offset_right = -_card_width() - 40.0
 	_road.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_road.draw.connect(_draw_road)
 	_road.resized.connect(_layout)
 	add_child(_road)
 	for place: int in Places.COUNT:
@@ -47,6 +51,8 @@ func _ready() -> void:
 	title.theme_type_variation = &"HeaderLabel"
 	title.text = "MAP_TITLE"
 	title.position = Vector2(48.0, 28.0)
+	title.add_theme_constant_override("outline_size", 14)
+	title.add_theme_color_override("font_outline_color", Color(JourneyPainter.INK, 0.8))
 	add_child(title)
 	_build_card()
 	_layout()
@@ -60,11 +66,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_map.step(delta)
 	if Juice.reduced_motion:
 		return
 	_time += delta
-	_road.queue_redraw()
-	_stops[_chosen].queue_redraw()
+	for button: Button in _stops:
+		button.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -80,6 +87,10 @@ func chosen() -> int:
 
 func stop(place: int) -> Button:
 	return _stops[place]
+
+
+func map() -> JourneyMap:
+	return _map
 
 
 func go_button() -> Button:
@@ -106,6 +117,9 @@ func choose(place: int) -> void:
 	var open: bool = progress.is_open(place) and not _behind_gate(place)
 	_state.modulate = Palette.ACCENT if open else Palette.TEXT_DIM
 	_tell_candles(place)
+	# The keeper only goes where the road is open.
+	if open:
+		_map.walk_to(place)
 	place_shown.emit(place)
 
 
@@ -198,7 +212,14 @@ func _layout() -> void:
 	for place: int in _stops.size():
 		_stops[place].size = Vector2(wide, wide)
 		_stops[place].position = Places.MAP_AT[place] * _road.size - _stops[place].size * 0.5
-	_road.queue_redraw()
+	# The land fills the whole screen, under the notch of a phone too.
+	_map.position = -global_position
+	_map.size = get_viewport_rect().size
+	_map.lay_out(global_position, _road.size)
+
+
+func _card_width() -> float:
+	return PHONE_CARD if Mobile.is_phone() else CARD_WIDTH
 
 
 func _build_card() -> void:
@@ -207,7 +228,8 @@ func _build_card() -> void:
 	card.anchor_left = 1.0
 	card.anchor_right = 1.0
 	card.anchor_bottom = 1.0
-	card.offset_left = -CARD_WIDTH - 40.0
+	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	card.offset_left = -_card_width() - 40.0
 	card.offset_right = -40.0
 	card.offset_top = 40.0
 	card.offset_bottom = -40.0
@@ -244,12 +266,6 @@ func _build_card() -> void:
 	column.add_child(hints)
 
 
-func _draw_road() -> void:
-	var pen: Pen = Pen.new(_road)
-	JourneyPainter.road(pen, _road.size, progress, _time)
-	pen.flush()
-
-
 func _draw_stop(button: Button, place: int) -> void:
 	var look: JourneyPainter.Look = JourneyPainter.Look.OPEN
 	if _behind_gate(place) or not progress.is_open(place):
@@ -257,7 +273,7 @@ func _draw_stop(button: Button, place: int) -> void:
 	elif _has_dawn(place):
 		look = JourneyPainter.Look.DAWN
 	var pen: Pen = Pen.new(button)
-	JourneyPainter.stop(pen, button.size, place, look, place == _chosen, _time)
+	JourneyPainter.place(pen, button.size, place, look, place == _chosen, _time)
 	if progress.is_finished():
 		JourneyPainter.deep_lamp(pen, button.size, progress.has_deep_lamp(place), _time)
 		JourneyPainter.candles(pen, button.size, progress, place, _time)
