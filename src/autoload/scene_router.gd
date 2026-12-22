@@ -6,13 +6,15 @@ signal scene_changed(path: String)
 
 const MAIN_MENU: String = "res://src/ui/main_menu/main_menu.tscn"
 const GAME: String = "res://src/game/game.tscn"
-const FADE_SECONDS: float = 0.22
+const IRIS: Shader = preload("res://src/ui/widgets/iris.gdshader")
+const FADE_SECONDS: float = 0.34
 const OVERLAY_LAYER: int = 100
 
 var is_transitioning: bool = false
 
 var _layer: CanvasLayer
 var _fade: ColorRect
+var _iris: ShaderMaterial = ShaderMaterial.new()
 var _toast: Toast
 
 
@@ -27,7 +29,9 @@ func _ready() -> void:
 	_fade.color = Palette.BACKGROUND_DEEP
 	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_fade.modulate.a = 0.0
+	_iris.shader = IRIS
+	_fade.material = _iris
+	_fade.visible = false
 	_layer.add_child(_fade)
 	add_child(FlashGuard.new())
 	Events.toast_requested.connect(_toast.show_message)
@@ -75,9 +79,20 @@ func quit_game() -> void:
 	get_tree().quit()
 
 
-func _fade_to(alpha: float) -> void:
+## The iris closes to 1 and opens to 0. Calm motion and the no-flash mode only dim.
+func _fade_to(shut: float) -> void:
+	var calm: bool = Juice.reduced_motion or Juice.no_flash
+	_fade.visible = true
+	_iris.set_shader_parameter("plain", 1.0 if calm else 0.0)
+	_iris.set_shader_parameter("ratio", _fade.size.x / maxf(_fade.size.y, 1.0))
+	_close_to(1.0 - shut)
 	var tween: Tween = create_tween()
 	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	var seconds: float = FADE_SECONDS * (0.5 if Juice.reduced_motion else 1.0)
-	tween.tween_property(_fade, "modulate:a", alpha, seconds)
+	tween.tween_method(_close_to, 1.0 - shut, shut, seconds)
 	await tween.finished
+	_fade.visible = shut > 0.0
+
+
+func _close_to(shut: float) -> void:
+	_iris.set_shader_parameter("shut", shut)

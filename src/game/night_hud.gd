@@ -125,6 +125,7 @@ func setup(params: NightParams, night_number: int) -> void:
 		var button: HudButton = HudButton.new()
 		button.custom_minimum_size = Vector2(POST_BUTTON, POST_BUTTON)
 		button.icon_name = NightPainter.tower_icon(type)
+		button.post = type
 		button.corner_text = str(key)
 		button.tooltip_text = TowerTypes.NAME_KEYS[type]
 		button.set_meta(&"tower_type", type)
@@ -308,21 +309,7 @@ func _arrange() -> void:
 
 ## The frame itself. It is drawn past the safe area, so a notch is a part of it.
 func _draw_frame() -> void:
-	var inside: Rect2 = field()
-	var dark: Color = Palette.BACKGROUND
-	var tall: float = size.y + BLEED * 2.0
-	draw_rect(Rect2(-BLEED, -BLEED, BLEED + DOCK, tall), dark)
-	draw_rect(Rect2(inside.end.x, -BLEED, BLEED + DOCK, tall), dark)
-	draw_rect(Rect2(-BLEED, -BLEED, size.x + BLEED * 2.0, BLEED + BAR), dark)
-	var down: Vector2 = Vector2(0.0, BLEED)
-	var edge: PackedVector2Array = [
-		Vector2(inside.position.x, inside.end.y) + down,
-		inside.position,
-		Vector2(inside.end.x, inside.position.y),
-		inside.end + down,
-	]
-	draw_polyline(edge, Color(0.0, 0.0, 0.0, 0.45), 14.0)
-	draw_polyline(edge, Palette.OUTLINE, 3.0)
+	HudPainter.frame(self, field(), BLEED)
 
 
 func _space() -> Control:

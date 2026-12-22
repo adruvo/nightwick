@@ -92,9 +92,9 @@ func test_saved_theme_resource_matches_builder() -> void:
 	assert_array(Array(saved.get_type_list())).contains_exactly_in_any_order(
 		Array(built.get_type_list())
 	)
-	var saved_button: StyleBoxFlat = saved.get_stylebox("normal", "Button")
-	var built_button: StyleBoxFlat = built.get_stylebox("normal", "Button")
-	assert_object(saved_button.bg_color).is_equal(built_button.bg_color)
+	var saved_button: ForgedBox = saved.get_stylebox("normal", "Button")
+	var built_button: ForgedBox = built.get_stylebox("normal", "Button")
+	assert_object(saved_button.face).is_equal(built_button.face)
 	assert_str(str(ProjectSettings.get_setting("gui/theme/custom"))).is_equal(
 		"res://src/ui/theme/main_theme.tres"
 	)
@@ -165,3 +165,29 @@ func test_translations_are_loaded_for_both_languages() -> void:
 	TranslationServer.set_locale("sk")
 	assert_str(tr("MENU_SETTINGS")).is_equal("Nastavenia")
 	TranslationServer.set_locale(before)
+
+
+func test_forged_box_is_in_the_theme_and_cuts_its_corners() -> void:
+	var theme: Theme = ThemeBuilder.build()
+	for type: String in ["Button", "PrimaryButton", "SmallButton"]:
+		for state: String in ["normal", "hover", "pressed"]:
+			assert_bool(theme.get_stylebox(state, type) is ForgedBox).is_true()
+	var points: PackedVector2Array = ForgedBox.corners(Rect2(10.0, 20.0, 100.0, 40.0), 8.0)
+	assert_int(points.size()).is_equal(8)
+	assert_object(points[0]).is_equal(Vector2(18.0, 20.0))
+	for point: Vector2 in ForgedBox.corners(Rect2(0.0, 0.0, 10.0, 10.0), 50.0):
+		assert_bool(Rect2(0.0, 0.0, 10.0, 10.0).grow(0.01).has_point(point)).is_true()
+
+
+func test_forged_box_draws_on_any_size() -> void:
+	var panel: Panel = auto_free(Panel.new())
+	panel.add_theme_stylebox_override(
+		"panel", ThemeBuilder.build().get_stylebox("panel", "PanelContainer")
+	)
+	add_child(panel)
+	for size: Vector2 in [
+		Vector2.ZERO, Vector2(3.0, 90.0), Vector2(20.0, 20.0), Vector2(900.0, 700.0)
+	]:
+		panel.size = size
+		await get_tree().process_frame
+	assert_object(ForgedBox.grain().get_size()).is_equal(Vector2(128.0, 128.0))

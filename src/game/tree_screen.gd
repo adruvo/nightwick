@@ -13,7 +13,6 @@ const UNIT: float = 118.0
 const MIDDLE: Vector2 = Vector2(0.45, -0.2)
 const LEAST_SEEN: Vector2 = Vector2(5.8, 3.4)
 const CARD_WIDTH: float = 520.0
-const EMBERED_EDGE: Color = Color("6b431b")
 ## Lit nodes from which putting out all of them at once is offered.
 const CLEAR_FROM: int = 6
 const TAP_SHOW_MSEC: int = 600
@@ -297,24 +296,7 @@ func _layout() -> void:
 
 
 func _draw_edges() -> void:
-	for id: String in _buttons:
-		if not _buttons[id].visible:
-			continue
-		var to: Vector2 = _buttons[id].position + _buttons[id].size * 0.5
-		for needed: String in SkillTree.requires(id):
-			var from: Vector2 = _buttons[needed].position + _buttons[needed].size * 0.5
-			var color: Color = Color(Palette.OUTLINE, 0.55)
-			var width: float = 3.0
-			if progress.has_node(id):
-				color = Palette.ACCENT.lerp(EMBERED_EDGE, _buttons[id].settled)
-				width = 5.0
-			elif _buttons[id].look == TreeNodeButton.Look.OPEN:
-				color = Palette.ACCENT_BRIGHT
-				width = 5.0
-			elif progress.has_node(needed):
-				color = Palette.OUTLINE_BRIGHT
-				width = 4.0
-			_graph.draw_line(from, to, color, width, true)
+	TreeBranches.draw(_graph, _buttons, progress)
 
 
 func _build_card() -> void:

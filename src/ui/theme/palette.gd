@@ -1,17 +1,18 @@
 class_name Palette
 extends RefCounted
-## Colors used by code (theme builder, custom drawing). Nightwick is a warm flame against a
-## cold violet dark. After a change run tools/build_theme.cmd to regenerate the theme.
+## Colors used by code (theme builder, custom drawing). The interface is iron and brass from a
+## smithy at night, the dark outside is violet. After a change run
+## tools/build_theme.cmd to regenerate the theme.
 
 const BACKGROUND_DEEP: Color = Color("06050b")
-const BACKGROUND: Color = Color("0c0a17")
-const SURFACE: Color = Color("141026")
-const SURFACE_RAISED: Color = Color("221a3c")
-const SURFACE_HOVER: Color = Color("302452")
-const OUTLINE: Color = Color("43366b")
-const OUTLINE_BRIGHT: Color = Color("7460ad")
+const BACKGROUND: Color = Color("0d0a0f")
+const SURFACE: Color = Color("18131a")
+const SURFACE_RAISED: Color = Color("2b2228")
+const SURFACE_HOVER: Color = Color("46342f")
+const OUTLINE: Color = Color("5a4840")
+const OUTLINE_BRIGHT: Color = Color("a07e5c")
 const TEXT: Color = Color("f7eddb")
-const TEXT_DIM: Color = Color("aaa1c4")
+const TEXT_DIM: Color = Color("bdb0a6")
 const ACCENT: Color = Color("ffc247")
 const ACCENT_BRIGHT: Color = Color("ffe08c")
 const ACCENT_TEXT: Color = Color("1c1004")

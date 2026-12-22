@@ -88,7 +88,7 @@ func _start_attract() -> void:
 	params.duration = 100000.0
 	params.flame_max = 1000000.0
 	params.light_radius = 190.0
-	params.horde_mult = 9.0
+	params.horde_mult = 6.0
 	params.tower_slots = 3
 	params.damage_mult = 2.5
 	params.auto_collect = true
@@ -98,10 +98,10 @@ func _start_attract() -> void:
 		_sim.step(_bot.decide(_sim))
 	_view = NightView.new()
 	_view.name = "Backdrop"
-	_view.anchor = Vector2(0.68, 0.52)
+	_view.anchor = Vector2(0.7, 0.58)
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_view.sim = _sim
-	_view.zoom = 1.35
+	_view.zoom = 1.85
 	_view.show_gauges = false
 	add_child(_view)
 	_view.show_place(params.place)

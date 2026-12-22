@@ -81,10 +81,16 @@ static func _buttons(theme: Theme, font: Font) -> void:
 	theme.set_color("font_pressed_color", "Button", Palette.ACCENT_TEXT)
 	theme.set_color("font_hover_pressed_color", "Button", Palette.ACCENT_TEXT)
 	theme.set_color("font_disabled_color", "Button", Palette.TEXT_DIM.darkened(0.3))
-	theme.set_stylebox("normal", "Button", _box(Palette.SURFACE_RAISED, Palette.OUTLINE, 2))
-	theme.set_stylebox("hover", "Button", _box(Palette.SURFACE_HOVER, Palette.OUTLINE_BRIGHT, 2))
-	theme.set_stylebox("pressed", "Button", _box(Palette.ACCENT, Palette.ACCENT_BRIGHT, 2))
-	theme.set_stylebox("disabled", "Button", _box(Palette.SURFACE, Palette.SURFACE_RAISED, 2))
+	var plate: ForgedBox = _iron(Palette.SURFACE_RAISED, Palette.OUTLINE)
+	theme.set_stylebox("normal", "Button", plate)
+	var hover: ForgedBox = _iron(Palette.SURFACE_HOVER, Palette.OUTLINE_BRIGHT)
+	hover.heat = Color(Palette.EMBER, 0.28)
+	theme.set_stylebox("hover", "Button", hover)
+	var pressed: ForgedBox = _iron(Palette.ACCENT, Palette.EMBER)
+	pressed.sunken = true
+	theme.set_stylebox("pressed", "Button", pressed)
+	var cold: ForgedBox = _iron(Palette.SURFACE, Palette.SURFACE_RAISED)
+	theme.set_stylebox("disabled", "Button", cold)
 	theme.set_stylebox("focus", "Button", _focus_ring(Palette.ACCENT))
 
 	theme.set_type_variation("PrimaryButton", "Button")
@@ -92,21 +98,23 @@ static func _buttons(theme: Theme, font: Font) -> void:
 	theme.set_color("font_hover_color", "PrimaryButton", Palette.ACCENT_TEXT)
 	theme.set_color("font_focus_color", "PrimaryButton", Palette.ACCENT_TEXT)
 	theme.set_color("font_pressed_color", "PrimaryButton", Palette.ACCENT_TEXT)
-	var primary: StyleBoxFlat = _box(Palette.ACCENT, Palette.EMBER, 2)
-	primary.border_width_bottom = 5
+	# Metal out of the fire: bright, and hotter at its lower edge.
+	var primary: ForgedBox = _iron(Color("ffb93c"), Color("d9812a"))
+	primary.heat = Color(Palette.EMBER, 0.55)
 	theme.set_stylebox("normal", "PrimaryButton", primary)
-	var primary_hover: StyleBoxFlat = _box(Palette.ACCENT_BRIGHT, Palette.EMBER, 2)
-	primary_hover.border_width_bottom = 5
+	var primary_hover: ForgedBox = _iron(Palette.ACCENT_BRIGHT, Color("ffb04a"))
+	primary_hover.heat = Color(Palette.EMBER, 0.6)
 	theme.set_stylebox("hover", "PrimaryButton", primary_hover)
-	var primary_pressed: StyleBoxFlat = _box(Palette.ACCENT.darkened(0.15), Palette.ACCENT, 2)
+	var primary_pressed: ForgedBox = _iron(Palette.ACCENT.darkened(0.12), Palette.EMBER)
+	primary_pressed.sunken = true
 	theme.set_stylebox("pressed", "PrimaryButton", primary_pressed)
 	theme.set_stylebox("focus", "PrimaryButton", _focus_ring(Color.WHITE))
 
 	theme.set_type_variation("SmallButton", "Button")
 	theme.set_font_size("font_size", "SmallButton", FONT_SIZE_SMALL)
 	for state: String in ["normal", "hover", "pressed", "disabled"]:
-		var small: StyleBoxFlat = theme.get_stylebox(state, "Button").duplicate()
-		small.set_corner_radius_all(6)
+		var small: ForgedBox = theme.get_stylebox(state, "Button").duplicate()
+		small.cut = 7.0
 		small.content_margin_left = 20.0
 		small.content_margin_right = 20.0
 		small.content_margin_top = 8.0
@@ -118,16 +126,18 @@ static func _buttons(theme: Theme, font: Font) -> void:
 
 
 static func _panels(theme: Theme) -> void:
-	var panel: StyleBoxFlat = _box(Palette.SURFACE, Palette.OUTLINE, 2)
-	panel.set_corner_radius_all(14)
+	var panel: ForgedBox = _iron(Palette.SURFACE, Palette.OUTLINE)
+	panel.cut = 20.0
+	panel.frame = 14.0
+	panel.rivets = true
+	panel.drop = 34.0
 	panel.set_content_margin_all(48.0)
-	panel.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	panel.shadow_size = 32
-	panel.shadow_offset = Vector2(0.0, 12.0)
 	theme.set_stylebox("panel", "PanelContainer", panel)
 
 	var row: StyleBoxFlat = _box(Color(Palette.SURFACE_RAISED, 0.55), Color.TRANSPARENT, 0)
-	row.set_corner_radius_all(14)
+	row.set_corner_radius_all(6)
+	row.border_width_bottom = 2
+	row.border_color = Color(0.0, 0.0, 0.0, 0.5)
 	row.content_margin_left = 28.0
 	row.content_margin_right = 20.0
 	row.content_margin_top = 10.0
@@ -135,9 +145,8 @@ static func _panels(theme: Theme) -> void:
 	theme.set_type_variation("RowPanel", "PanelContainer")
 	theme.set_stylebox("panel", "RowPanel", row)
 
-	var keycap: StyleBoxFlat = _box(Palette.SURFACE_RAISED, Palette.OUTLINE_BRIGHT, 2)
-	keycap.set_corner_radius_all(9)
-	keycap.border_width_bottom = 5
+	var keycap: ForgedBox = _iron(Palette.SURFACE_RAISED.lightened(0.05), Palette.OUTLINE_BRIGHT)
+	keycap.cut = 6.0
 	keycap.content_margin_left = 14.0
 	keycap.content_margin_right = 14.0
 	keycap.content_margin_top = 3.0
@@ -145,14 +154,13 @@ static func _panels(theme: Theme) -> void:
 	theme.set_type_variation("KeycapPanel", "PanelContainer")
 	theme.set_stylebox("panel", "KeycapPanel", keycap)
 
-	var toast: StyleBoxFlat = _box(Palette.SURFACE_RAISED, Palette.ACCENT, 2)
-	toast.set_corner_radius_all(18)
+	var toast: ForgedBox = _iron(Palette.SURFACE_RAISED, Palette.ACCENT)
+	toast.heat = Color(Palette.EMBER, 0.3)
+	toast.drop = 20.0
 	toast.content_margin_left = 36.0
 	toast.content_margin_right = 36.0
 	toast.content_margin_top = 18.0
 	toast.content_margin_bottom = 18.0
-	toast.shadow_color = Color(0.0, 0.0, 0.0, 0.4)
-	toast.shadow_size = 20
 	theme.set_type_variation("ToastPanel", "PanelContainer")
 	theme.set_stylebox("panel", "ToastPanel", toast)
 
@@ -165,9 +173,12 @@ static func _panels(theme: Theme) -> void:
 	theme.set_type_variation("BadgePanel", "PanelContainer")
 	theme.set_stylebox("panel", "BadgePanel", badge)
 
-	var card: StyleBoxFlat = _box(Color(Palette.SURFACE, 0.92), Palette.OUTLINE, 2)
-	card.set_corner_radius_all(12)
-	card.set_content_margin_all(22.0)
+	var card: ForgedBox = _iron(Palette.SURFACE, Palette.OUTLINE)
+	card.cut = 16.0
+	card.frame = 9.0
+	card.rivets = true
+	card.drop = 18.0
+	card.set_content_margin_all(24.0)
 	theme.set_type_variation("CardPanel", "PanelContainer")
 	theme.set_stylebox("panel", "CardPanel", card)
 
@@ -255,6 +266,18 @@ static func _scrolling(theme: Theme) -> void:
 	theme.set_stylebox("grabber", "VScrollBar", _bar(Palette.OUTLINE_BRIGHT, 8))
 	theme.set_stylebox("grabber_highlight", "VScrollBar", _bar(Palette.TEXT_DIM, 8))
 	theme.set_stylebox("grabber_pressed", "VScrollBar", _bar(Palette.ACCENT, 8))
+
+
+## A plate with the margins of a button.
+static func _iron(fill: Color, edge: Color) -> ForgedBox:
+	var box: ForgedBox = ForgedBox.new()
+	box.face = fill
+	box.rim = edge
+	box.content_margin_left = 36.0
+	box.content_margin_right = 36.0
+	box.content_margin_top = 16.0
+	box.content_margin_bottom = 16.0
+	return box
 
 
 static func _box(fill: Color, border: Color, border_width: int) -> StyleBoxFlat:

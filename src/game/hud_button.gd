@@ -3,7 +3,11 @@ extends Button
 ## Square HUD button with a drawn icon, a key hint, a selected ring and a fill that shows a
 ## cooldown or a reserve.
 
+const POST_SHADER: Shader = preload("res://src/game/shaders/post_icon.gdshader")
+
 var icon_name: String = "spark"
+## A post shown as it stands in the night, -1 shows the drawn icon.
+var post: int = -1
 ## Input action whose glyph is shown in the corner, empty for none.
 var action: StringName = &""
 ## Extra text in the corner when there is no action glyph (for example "1").
@@ -40,31 +44,84 @@ func _ready() -> void:
 	if custom_minimum_size == Vector2.ZERO:
 		custom_minimum_size = Vector2(98.0, 98.0)
 	Events.input_device_changed.connect(_on_device_changed)
+	if post >= 0:
+		_show_post()
+
+
+## The figure itself is the picture: the button shows what it builds.
+func _show_post() -> void:
+	var picture: ColorRect = ColorRect.new()
+	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	picture.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 4)
+	var look: ShaderMaterial = ShaderMaterial.new()
+	look.shader = POST_SHADER
+	look.set_shader_parameter("type", post)
+	look.set_shader_parameter("beat", float(post) + 0.4)
+	look.set_shader_parameter("soft", 0.6)
+	picture.material = look
+	add_child(picture)
 
 
 func _draw() -> void:
-	var inner: Rect2 = Rect2(Vector2(6.0, 6.0), size - Vector2(12.0, 12.0))
-	if fill >= 0.0:
-		var height: float = inner.size.y * clampf(fill, 0.0, 1.0)
-		var bar: Rect2 = Rect2(
-			Vector2(inner.position.x, inner.end.y - height), Vector2(inner.size.x, height)
-		)
-		draw_rect(bar, Color(fill_color, 0.3))
-	var tint: Color = icon_color if not disabled else Palette.TEXT_DIM.darkened(0.3)
+	var inner: Rect2 = Rect2(Vector2(7.0, 7.0), size - Vector2(14.0, 14.0))
 	var pen: Pen = Pen.new(self)
-	NightPainter.icon(pen, icon_name, size * 0.5 + Vector2(0.0, -4.0), size.y * 0.5, tint)
+	var middle: Vector2 = size * 0.5 + Vector2(0.0, -5.0)
+	if post < 0:
+		_draw_vessel(pen, inner)
+		NightPainter.glow(
+			pen, middle, size.y * 0.55, Color(icon_color.lerp(Palette.EMBER, 0.4), 0.34)
+		)
+	if selected:
+		var beat: Color = Color(Palette.EMBER, 0.85)
+		NightPainter.glow(pen, Vector2(size.x * 0.5, size.y), size.x * 0.75, beat)
+	var tint: Color = icon_color if not disabled else Palette.TEXT_DIM.darkened(0.3)
+	if post < 0:
+		var high: float = size.y * 0.66
+		NightPainter.icon(pen, icon_name, middle + Vector2(0.0, 3.0), high, Color(0, 0, 0, 0.7))
+		NightPainter.icon(pen, icon_name, middle, high, tint)
 	pen.flush()
 	if selected:
-		draw_rect(Rect2(Vector2(2.0, 2.0), size - Vector2(4.0, 4.0)), Palette.ACCENT, false, 4.0)
+		var ring: PackedVector2Array = ForgedBox.corners(
+			Rect2(Vector2.ONE * 2.0, size - Vector2.ONE * 4.0), 8.0
+		)
+		ring.append(ring[0])
+		draw_polyline(ring, Palette.ACCENT, 4.0, true)
+	_draw_key()
+
+
+## The reserve as glowing oil that rises in the plate.
+func _draw_vessel(pen: Pen, inner: Rect2) -> void:
+	if fill < 0.0:
+		return
+	pen.draw_rect(inner, Color(0.03, 0.02, 0.04, 0.75))
+	var high: float = inner.size.y * clampf(fill, 0.0, 1.0)
+	if high < 1.0:
+		return
+	var a: Vector2 = Vector2(inner.position.x, inner.end.y - high)
+	var b: Vector2 = inner.end
+	var top: Color = Color(fill_color.lerp(Palette.EMBER, 0.5).darkened(0.62), 0.9)
+	var low: Color = Color(fill_color.lerp(Palette.EMBER, 0.7).darkened(0.84), 0.92)
+	pen.draw_polygon(
+		PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]),
+		PackedColorArray([top, top, low, low])
+	)
+	pen.draw_line(a, Vector2(b.x, a.y), Color(fill_color.lightened(0.3), 0.9), 2.5)
+
+
+func _draw_key() -> void:
 	var glyph: String = corner_text
 	if action != &"":
 		var shown: String = InputHints.glyph(action)
 		if not shown.is_empty():
 			glyph = shown
-	if not glyph.is_empty():
-		var font: Font = get_theme_font("font", "KeycapLabel")
-		var at: Vector2 = Vector2(10.0, size.y - 10.0)
-		draw_string(font, at, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Palette.TEXT_DIM)
+	if glyph.is_empty():
+		return
+	var font: Font = get_theme_font("font", "KeycapLabel")
+	var at: Vector2 = Vector2(10.0, size.y - 10.0)
+	draw_string_outline(
+		font, at, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, 8, Palette.BACKGROUND_DEEP
+	)
+	draw_string(font, at, glyph, HORIZONTAL_ALIGNMENT_LEFT, -1.0, 24, Palette.TEXT)
 
 
 func _on_device_changed(_device: int) -> void:
