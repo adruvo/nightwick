@@ -58,7 +58,7 @@ func count_embers(delta: float) -> void:
 		_collect_timer = 0.0
 
 
-## Sounds, shake and toasts for what happened in the last sim step.
+## Sounds and toasts for what happened in the last sim step. Only a fallen boss moves the picture.
 func react(sim: NightSim, progress: Progress, was_flaring: bool) -> void:
 	var kills: int = sim.ev_kills.size() / 3
 	if kills > 0:
@@ -66,28 +66,21 @@ func react(sim: NightSim, progress: Progress, was_flaring: bool) -> void:
 			var type: int = int(sim.ev_kills[index])
 			Audio.play_sfx_limited(NightSounds.KILLS[type], 0.05, 0.18)
 			if EnemyTypes.IS_BOSS[type] == 1:
-				_shake.add_trauma(0.8)
+				_shake.nudge(0.8)
 				HitStop.trigger(_view.get_tree(), 0.12)
-			elif type == EnemyTypes.HULK:
-				_shake.add_trauma(0.3)
-				HitStop.trigger(_view.get_tree(), 0.04)
 	if not sim.towers.ev_shots.is_empty():
 		var first: int = sim.towers.ev_shots[0]
 		var sound: StringName = SHOTS[sim.towers.type[first]]
 		Audio.play_sfx_limited(sound, 0.07 if sound == &"shot" else 0.5, 0.15)
 	if not sim.towers.ev_blasts.is_empty():
 		Audio.play_sfx_limited(&"blast", 0.08, 0.1)
-		_shake.add_trauma(0.22)
 	if sim.ev_bite > 0.0:
 		Audio.play_sfx_limited(&"bite", 0.08, 0.1)
-		_shake.add_trauma(0.25 + 0.06 * sim.ev_bite)
 	if sim.embers.ev_collected > 0.0:
 		_collect_pop += sim.embers.ev_collected
 		Audio.play_ember()
 	if sim.ev_pulse:
 		Audio.play_sfx(&"pulse")
-		_shake.add_trauma(0.5)
-		HitStop.trigger(_view.get_tree(), 0.05)
 	if sim.flaring and not was_flaring:
 		Audio.play_sfx_limited(&"flare", 0.3)
 	if sim.ev_surge:
@@ -139,14 +132,12 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		Audio.play_sfx(&"kindle")
 	if sim.ev_flashover or sim.embers.ev_burst:
 		Audio.play_sfx_limited(&"blast", 0.2)
-		_shake.add_trauma(0.25)
 	if sim.ev_rush:
 		Audio.play_sfx(&"rush")
 		_hud.note(_view.tr("NIGHT_RUSH"))
 	_react_to_twist(sim)
 	if sim.ev_howls > 0:
 		Audio.play_sfx_limited(&"howl", 0.3)
-		_shake.add_trauma(0.15)
 	if sim.ev_fallen > 0:
 		if sim.time - _fallen_at > NightNotes.SECONDS:
 			_fallen = 0
@@ -155,7 +146,6 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		_hud.note(_view.tr("NIGHT_FALLEN").format({"n": _fallen}), false, "fallen")
 	if sim.ev_rekindled:
 		Audio.play_sfx(&"kindle")
-		_shake.add_trauma(0.6)
 		_hud.note(_view.tr("NIGHT_REKINDLED"), true)
 	if sim.boss == null:
 		return
@@ -168,8 +158,6 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		_threads = weaver.holding
 	if sim.boss.ev_bare:
 		Audio.play_sfx(&"choke" if sim.boss is VastBoss else &"kill_gloom")
-		_shake.add_trauma(0.6)
-		HitStop.trigger(_view.get_tree(), 0.08)
 		_hud.note(_view.tr(_bare_key(sim.boss)), true)
 
 
@@ -177,7 +165,7 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 func _on_night_broke(_at: Vector2) -> void:
 	Audio.play_sfx(&"blast")
 	Audio.play_sfx(&"choke")
-	_shake.add_trauma(1.0)
+	_shake.nudge(1.0)
 	HitStop.trigger(_view.get_tree(), 0.14)
 
 

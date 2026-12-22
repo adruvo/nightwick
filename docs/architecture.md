@@ -135,7 +135,7 @@ tests run thousands of ticks in milliseconds.
   `sun_light` and the dawn part of `ground_light.gdshaderinc` make the morning of a place.
 - `NightEffects` turns the `ev_*` fields of a step into sparks, bolts and marks. A death is a
   flash, a puff and hot shards, a large body adds a shock ring; a boss that changes its phase
-  or falls gets two rings, and `NightFeedback` adds a longer shake and hit-stop. `NightControls`
+  or falls gets two rings, and only the fall of a boss moves the picture (`ScreenShake.nudge`) and freezes it for a moment. `NightControls`
   holds what the hands do, `Game` turns it into orders. `HudPainter` and `UiText` are the shared
   small pictures and labels of the screens.
 - Phones get packs: above `NightParams.pack_from` nightmares the stream sends one body for two or

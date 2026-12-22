@@ -487,7 +487,7 @@ func _begin_ending() -> void:
 		tween.tween_property(_view, "dawn", height, seconds).set_ease(Tween.EASE_OUT)
 	else:
 		Audio.play_sfx(&"night_lost")
-		_shake.add_trauma(0.8)
+		_shake.nudge(0.8)
 		tween.tween_property(_view, "out_amount", 1.0, 0.5)
 	if _last_result.final_night and _last_result.survived:
 		_ending = ENDING_SECONDS - DAWN_SECONDS

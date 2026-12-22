@@ -529,7 +529,7 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   in the wood neither the horde nor the panel could be read. Now nothing lies on the other: the
   picture is centred and zoomed for the window, so the whole light and its edge stay in view.
 - Every input answers: posts land with sparks, kills pop and drop embers that fly to the
-  lantern and tick the purse up, bites shake the screen, the surge warns with an arc on its
+  lantern and tick the purse up, bites flash and are heard, the surge warns with an arc on its
   side. At dawn a line of fire runs out from the lantern: nightmares char, break and fly off as
   ash, behind the line the place lies in the low sun with long shadows and birds (0.11.0).
 - However great the horde, the keeper (a line of light, a clearing), the posts and the bodies at
@@ -569,7 +569,7 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   never a bright one, and the veins of light stay off the mask, inside the body and dimmer than the
   eyes. When it falls it cracks open with light,
   swells, bursts into pieces that fly apart and burn away, and rays run out over the hill
-  (`NightFall`, about two seconds, with the loudest shake of the game). While a boss falls and
+  (`NightFall`, about two seconds, with the one swing of the picture). While a boss falls and
   while a night ends in its dawn the HUD is quiet: no hint, no note in the bar, and toasts (an
   achievement) are kept and told on the next calm screen (0.9.7).
 - At night every place keeps its own drawing in the dark: moonlight picks out the brighter parts
