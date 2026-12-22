@@ -92,6 +92,10 @@ void vertex() {
 		vec2 forward = -world / dist;
 		float turn = read(5, id);
 		forward = mat2(vec2(cos(turn), sin(turn)), vec2(-sin(turn), cos(turn))) * forward;
+		if (type == 13 && boss_mood == 3) {
+			// The mask it has to take looks at the player, upright on every side of the lantern.
+			forward = vec2(0.0, 1.0);
+		}
 		vec2 side = vec2(-forward.y, forward.x);
 		float size = SIZES[type];
 		// A struck body jumps a little, the bosses barely: the blow is felt in the shape.
@@ -227,7 +231,7 @@ float cracks(vec2 p, float body) {
 }
 
 void fragment() {
-	// p.x points at the lantern.
+	// p.x points at the lantern (down the screen for the choked Night).
 	vec2 p = (UV - 0.5) * 2.0;
 	int type = int(v_type + 0.5);
 	float beat = time * (1.0 - 0.5 * v_slow) + v_seed * 40.0;
@@ -519,7 +523,7 @@ void fragment() {
 			float lost = lost_thirds();
 			float gasp = night_gasp(beat);
 			body = night_body(q, beat, gasp) / NIGHT_FIT;
-			eyes = max(night_light(q, beat, gasp, lost), night_corona(q, body, beat, lost));
+			eyes = max(night_light(q, body, beat, gasp, lost), night_corona(q, body, beat, lost));
 			eye_color = night_glow_color(lost);
 		} else {
 			float d = length(p);
@@ -678,7 +682,7 @@ void fragment() {
 	}
 	if (type == 13 && boss_mood == 3) {
 		// Choked: ink and old bone under the light that leaks out of it.
-		color = mix(color, night_ink(p * NIGHT_FIT, body * NIGHT_FIT), solid * (1.0 - glow) * 0.9);
+		color = mix(color, night_ink(p * NIGHT_FIT, body * NIGHT_FIT, lost_thirds()), solid * (1.0 - glow) * 0.9);
 	} else if (type == 13) {
 		// A haze without an edge until it chokes and has to take a body.
 		float haze = (1.0 - smoothstep(0.45, 1.0, length(p))) * v_slow;

@@ -29,10 +29,10 @@ func _ready() -> void:
 	visible = false
 
 
-## It fell at this place of the world, facing the lantern.
+## It fell at this place of the world, its face upright as in the fight.
 func start(at: Vector2) -> void:
 	position = at
-	rotation = (-at).angle()
+	rotation = PI * 0.5
 	age = 0.0
 	_burst_told = false
 	visible = true

@@ -24,7 +24,8 @@ float hash(float n) {
 }
 
 void fragment() {
-	vec2 p = (UV - 0.5) * 2.0 * REACH * NIGHT_FIT;
+	// Flipped like the quads of the MultiMesh, so the cracks stay on their side of the face.
+	vec2 p = vec2(UV.x - 0.5, 0.5 - UV.y) * 2.0 * REACH * NIGHT_FIT;
 	float crack = smoothstep(0.0, BURST, age);
 	float fly = max(age - BURST, 0.0);
 	float beat = time;
@@ -37,8 +38,8 @@ void fragment() {
 		vec2 q = p / (1.0 + 0.12 * crack) + vec2(0.015 * crack * sin(time * 53.0), 0.0);
 		float body = night_body(q, beat, crack);
 		float solid = 1.0 - smoothstep(-0.02, 0.03, body);
-		float glow = night_light(q, beat, crack, 2.0 + crack);
-		ink = night_ink(q, body);
+		float glow = night_light(q, body, beat, crack, 2.0 + crack);
+		ink = night_ink(q, body, 2.0);
 		alpha = solid;
 		light += hot * glow * solid * (1.0 + 1.5 * crack);
 		light += hot * night_corona(q, body, beat, 2.0) * (1.0 + 2.0 * crack);
@@ -62,7 +63,7 @@ void fragment() {
 			float left = 1.0 - smoothstep(0.4, 1.4, fly);
 			float cut = (1.0 - smoothstep(0.0, 0.06, (edge - apart) * length(q))) * inside;
 			float rim = exp(-pow(body / 0.035, 2.0)) * step(apart, edge);
-			ink = mix(ink, night_ink(q, body), inside);
+			ink = mix(ink, night_ink(q, body, 2.0), inside);
 			alpha = max(alpha, inside * left);
 			light += hot * max(cut, rim) * left * 1.4;
 		}
