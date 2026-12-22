@@ -292,8 +292,8 @@ per night in the bot runs: right, and a chore. What was chosen:
 
 Rejected: an automatic march (it plays itself) and a slower front (then nothing happens).
 
-Nights survived with the same tree by three kinds of hands, 3 seeds (measured again for 0.9.2,
-2026-12-15, the numbers of the `duel_*_test.gd` files). The test asks for more than two to one for every oath over the
+Nights survived with the same tree by three kinds of hands, 3 seeds (measured again for 0.9.7,
+2026-12-22, the numbers of the `duel_*_test.gd` files). The test asks for more than two to one for every oath over the
 journey and in every place over the oaths:
 
 | Oath | Place | Nights | Static ring | One by one | March |
@@ -301,35 +301,35 @@ journey and in every place over the oaths:
 | Flame | Stones | 45 | 10 | 24 | 24 |
 | Flame | Fen | 37 | 5 | 22 | 18 |
 | Flame | Bridge | 20 | 0 | 9 | 19 |
-| Flame | Mill | 30 | 0 | 14 | 20 |
-| Flame | Ice | 47 | 0 | 9 | 18 |
-| Flame | Lighthouse | 38 | 0 | 13 | 19 |
-| Flame | Wood | 30 | 1 | 7 | 18 |
-| Flame | Hill | 19 | 0 | 3 | 18 |
+| Flame | Mill | 29 | 0 | 11 | 20 |
+| Flame | Ice | 33 | 0 | 8 | 18 |
+| Flame | Lighthouse | 35 | 0 | 11 | 20 |
+| Flame | Wood | 31 | 0 | 5 | 18 |
+| Flame | Hill | 25 | 0 | 4 | 21 |
 | March | Stones | 42 | 10 | 26 | 24 |
 | March | Fen | 25 | 2 | 10 | 18 |
 | March | Bridge | 21 | 0 | 2 | 18 |
-| March | Mill | 36 | 0 | 19 | 20 |
-| March | Ice | 41 | 0 | 25 | 18 |
-| March | Lighthouse | 52 | 0 | 34 | 21 |
-| March | Wood | 27 | 0 | 11 | 18 |
-| March | Hill | 19 | 0 | 15 | 18 |
+| March | Mill | 36 | 0 | 18 | 22 |
+| March | Ice | 39 | 0 | 21 | 19 |
+| March | Lighthouse | 32 | 0 | 21 | 19 |
+| March | Wood | 26 | 0 | 8 | 18 |
+| March | Hill | 19 | 0 | 12 | 18 |
 | Ash | Stones | 42 | 8 | 24 | 23 |
 | Ash | Fen | 26 | 4 | 9 | 18 |
 | Ash | Bridge | 18 | 2 | 13 | 18 |
-| Ash | Mill | 44 | 0 | 21 | 20 |
-| Ash | Ice | 46 | 0 | 35 | 19 |
-| Ash | Lighthouse | 49 | 0 | 28 | 19 |
-| Ash | Wood | 29 | 1 | 17 | 18 |
-| Ash | Hill | 27 | 0 | 13 | 21 |
+| Ash | Mill | 44 | 0 | 22 | 20 |
+| Ash | Ice | 29 | 0 | 21 | 18 |
+| Ash | Lighthouse | 43 | 0 | 26 | 19 |
+| Ash | Wood | 33 | 1 | 23 | 18 |
+| Ash | Hill | 27 | 0 | 14 | 21 |
 | Every oath | Stones | 129 | 28 | 74 | 71 |
 | Every oath | Fen | 88 | 11 | 41 | 54 |
 | Every oath | Bridge | 59 | 2 | 24 | 55 |
-| Every oath | Mill | 110 | 0 | 54 | 60 |
-| Every oath | Ice | 134 | 0 | 69 | 55 |
-| Every oath | Lighthouse | 139 | 0 | 75 | 59 |
-| Every oath | Wood | 86 | 2 | 35 | 54 |
-| Every oath | Hill | 65 | 0 | 31 | 57 |
+| Every oath | Mill | 109 | 0 | 51 | 62 |
+| Every oath | Ice | 101 | 0 | 50 | 55 |
+| Every oath | Lighthouse | 110 | 0 | 58 | 58 |
+| Every oath | Wood | 90 | 1 | 36 | 54 |
+| Every oath | Hill | 71 | 0 | 30 | 60 |
 
 One by one costs 10 to 85 orders a night, marching 12 to 38. Over the oaths the closest calls
 are the stones (march 2.5 to 1) and the fen (one by one 3.7 to 1). The flame alone stood at 2.0
@@ -458,20 +458,20 @@ test checks it.
 
 The bot plays whole journeys on fixed seeds with each oath. It is a plain player: posts
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
-first and then the cheapest node. Minutes of night time per place, 4 seeds (2026-12-15, the
+first and then the cheapest node. Minutes of night time per place, 4 seeds (2026-12-22, the
 numbers of `journey_test.gd`):
 
 | Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Flame | 16.8 | 16.6 | 10.6 | 15.3 | 21.5 | 19.5 | 14.0 | 10.1 |
-| March | 16.1 | 11.8 | 10.8 | 18.5 | 16.9 | 24.3 | 12.3 | 10.5 |
-| Ash | 16.0 | 12.5 | 10.6 | 19.1 | 17.7 | 20.1 | 13.8 | 13.0 |
-| Slowest against fastest (limit 1.5) | 1.05 | 1.41 | 1.01 | 1.25 | 1.27 | 1.25 | 1.14 | 1.28 |
+| Flame | 16.8 | 16.6 | 10.6 | 14.0 | 16.4 | 19.4 | 13.8 | 11.6 |
+| March | 16.1 | 11.8 | 10.8 | 18.0 | 17.8 | 16.3 | 12.6 | 9.6 |
+| Ash | 16.0 | 12.5 | 10.6 | 18.3 | 11.9 | 19.6 | 15.1 | 13.8 |
+| Slowest against fastest (limit 1.5) | 1.05 | 1.41 | 1.01 | 1.30 | 1.49 | 1.20 | 1.20 | 1.44 |
 
-A journey is 81 to 95 nights and 113 to 132 minutes of night time, without the time spent in
+A journey is 78 to 90 nights and 109 to 122 minutes of night time, without the time spent in
 the tree and on the map. The first dawn comes on night 12 to 16. Night 1 is lost after about 30
 seconds with 28 to 36 embers (the first node costs 8), the first survived night is night 2 after
-about 77 seconds of play, the largest horde on screen is about 1600 to 2100 nightmares. 72 to 80
+about 77 seconds of play, the largest horde on screen is about 1600 to 2100 nightmares. 73 to 80
 of the 90 nodes are lit at the end. The march climbs the last hill fastest, it lives from posts
 that move and there all of them have to. The walk was 9 units a second at first: that left the
 other oaths 1.5 times slower, at 7.5 it was 1.19 and later 1.45 again, with one ash seed needing
@@ -479,8 +479,17 @@ other oaths 1.5 times slower, at 7.5 it was 1.19 and later 1.45 again, with one 
 minutes on average and the hill stood at 1.64, it is the lost nights on the way up, not the walk.
 In 0.9.2 the horde of the hill is a little thinner (0.52 of the open ground instead of 0.57):
 the march, which loses no night there, is as fast as before (10.5 minutes), the flame and the ash
-lose fewer and the hill stands at 1.28. The closest call is now the fen (1.41), where the flame is
-slowest since its cone asks for posts that walk.
+lose fewer and the hill stood at 1.28. In the fen the flame is slowest since its cone asks for posts
+that walk (1.41).
+
+In 0.9.7 the eleven lights that cost 24,000 to 36,000 embers and the two at 22,000 became 2,000 to
+5,000 cheaper. On the bridge nearly every night lit a node, at the mill the horde is thinner, a night
+pays half and only two nights in five did. Measured on six other seeds than the test (5 to 10, three
+oaths, both builds): nights that light a node went from 40 to 44 percent at the mill, 43 to 50 on the
+ice and 41 to 47 at the lighthouse, the longest wait there from 5 nights to 4, and the oaths stand
+1.11, 1.22 and 1.06 apart instead of 1.20, 1.36 and 1.25. On the four seeds of the test the ice is the
+closest call now (1.49). A deeper cut (4,000 to 6,000) was tried first and put the mill and the hill at
+1.54.
 
 Moving posts must win at least twice as many nights as a static ring, with every oath and in
 every place.
@@ -534,17 +543,27 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   when the flare strips it, swept back in a dive, and every lost third tears a notch out of them.
   The Hollow Stag carries a crown of antlers high while it prowls and swings it forward when it
   lowers its head to charge; its cage of ribs is a cold hollow until a lamp burns in it, a warm
-  coal and a soft glow on the ground (0.9.4), never a white blot over the bones. The
+  coal and a soft glow on the ground (0.9.4), never a white blot over the bones. Its bones are
+  the lightest thing on the ice, moon pale while it is hollow and warm with a lamp in it, with inked
+  edges (0.9.7), and the cracks of the ice are fainter, so the thin legs of the horde and the white
+  cracks under a post are the brightest lines there. A post that sleeps has a bright cold rim, so it
+  is found in the dark and in the crowd. The
   Weaver rears and lifts its front legs before it spins, draws them in while its threads hold and
   the web on its back burns, and lies on its back with its legs curled up when it falls. The
   Night Itself is torn mist hung with eyes around a maw of teeth that gapes and swallows the mist
   when it breathes, its eyes all turned on the flame. Choked it takes a body (0.9.6): a mask of
   old bone with shut, glowing eyes and a sewn maw under a crown of horns, a torn mantle of mist
   behind it, the light it swallowed burning around its edge like the sun around an eclipse and
-  leaking out through veins in the dark. It heaves at every gasp; in its last third the eyes
-  tear open, a crack splits the mask and it shudders. When it falls it cracks open with light,
+  leaking out through veins in the dark. It heaves at every gasp and shudders in its last third. The
+  face reads first however hurt it is (0.9.7): the mask looks at the player, upright on every side of
+  the lantern, with a wide brow, a narrow chin, a dark edge, slanted slit eyes in ink sockets and a
+  stitched grin; the horns pale towards their tips. Every lost third opens a dark crack in the bone,
+  never a bright one, and the veins of light stay off the mask, inside the body and dimmer than the
+  eyes. When it falls it cracks open with light,
   swells, bursts into pieces that fly apart and burn away, and rays run out over the hill
-  (`NightFall`, about two seconds, with the loudest shake of the game).
+  (`NightFall`, about two seconds, with the loudest shake of the game). While a boss falls and
+  while a night ends in its dawn the HUD is quiet: no hint, no note in the bar, and toasts (an
+  achievement) are kept and told on the next calm screen (0.9.7).
 - At night every place keeps its own drawing in the dark: moonlight picks out the brighter parts
   of its ground (paving, furrows, cracks in the ice, rock layers, stumps, the road), so the eight
   places differ beyond the light as well, and the ground between stays deep for the horde.
