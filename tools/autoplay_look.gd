@@ -1,0 +1,246 @@
+extends RefCounted
+## The pictures a release is judged by: the menu, every place in its night, its thickest moment,
+## its boss and its dawn, all posts lit and unlit, the figures in motion, the tree and the map. The
+## rules run ahead without a picture and with --fixed-fps every frame is the same length, so the
+## same picture of two builds shows the same moment.
+## Only some of it: --only=stones,ice,posts,menu,motion,screens
+
+const Hands: GDScript = preload("res://tools/autoplay_hands.gd")
+
+const NIGHT_AT: float = 27.0
+const CROWD_AT: float = 100.0
+## Frames of a dawn that are looked at, counted from its first one.
+const DAWN_FRAMES: PackedInt32Array = [40, 95, 160, 300]
+
+var _hands: Hands
+var _only: PackedStringArray
+
+
+func _init(hands: Hands) -> void:
+	_hands = hands
+	_only = DevTools.argument(DevTools.user_arguments(), "--only").split(",", false)
+
+
+func play() -> void:
+	await _hands.wait(1.0)
+	if _wants("menu"):
+		await _menu()
+	var progress: Progress = Progress.new()
+	progress.nights = 5
+	progress.run_seed = 5
+	progress.seen_types = (1 << EnemyTypes.COUNT) - 1
+	progress.write_save(Save.data)
+	SceneRouter.go_to(SceneRouter.GAME)
+	await _hands.wait_until(func() -> bool: return _hands.get_tree().current_scene is Game, 10.0)
+	await _hands.wait(1.5)
+	var game: Game = _hands.current_game()
+	if game == null:
+		return
+	for place: int in Places.COUNT:
+		if _wants(Places.IDS[place]):
+			await _place(game, place)
+		game.progress.place_dawn[place] = 1
+	if _wants("posts"):
+		await _posts(game)
+	if _wants("motion"):
+		await _motion(game)
+	if _wants("screens"):
+		await _screens(game)
+	if not _hands.has_failed():
+		print("AUTOPLAY OK: %d screenshots in %s" % [_hands.shots(), Hands.OUT_DIR])
+		_hands.get_tree().quit(0)
+
+
+func _wants(part: String) -> bool:
+	return _only.is_empty() or _only.has(part)
+
+
+func _frames(count: int) -> void:
+	for frame: int in count:
+		await _hands.get_tree().process_frame
+
+
+func _menu() -> void:
+	await _hands.shot("menu")
+	var menu: Node = _hands.get_tree().current_scene
+	for screen: String in ["Settings", "Records"]:
+		var button: Button = menu.find_child(screen, true, false)
+		button.pressed.emit()
+		await _hands.wait(0.8)
+		await _hands.shot(screen.to_lower())
+		await _hands.key(KEY_ESCAPE)
+		await _hands.wait(0.4)
+
+
+## Starts a night of a place with the tree of its oath and lets the rules run to a second of it.
+func _night(game: Game, place: int, choice: String, seconds: float) -> BotPlayer:
+	if game.sim != null and game.sim.over:
+		# Its dawn would go on over the next night.
+		await _hands.wait_until(
+			func() -> bool: return game.state in [Game.State.END, Game.State.SUMMARY], 14.0
+		)
+	game.progress.place = place
+	game.progress.place_dawn[place] = 0
+	_hands.grow(game.progress, SkillTree.OATHS[place % SkillTree.OATHS.size()])
+	game.progress.depth = Places.NIGHTS_TO_DAWN[place]
+	game.bot = null
+	game.start_night(choice)
+	var bot: BotPlayer = BotPlayer.new()
+	bot.place_towers(game.sim)
+	_run(game, bot, func() -> bool: return game.sim.time >= seconds)
+	await _frames(3)
+	return bot
+
+
+func _run(game: Game, bot: BotPlayer, until: Callable) -> void:
+	var sim: NightSim = game.sim
+	for step: int in 60 * 180:
+		var done: bool = until.call()
+		if done or sim.over:
+			return
+		sim.flame = maxf(sim.flame, sim.params.flame_max * 0.7)
+		if sim.boss != null:
+			# It must live until its picture is taken.
+			sim.boss.hp = maxf(sim.boss.hp, sim.boss.hp_max * 0.4)
+		sim.step(bot.decide(sim))
+
+
+func _place(game: Game, place: int) -> void:
+	var id: String = Places.IDS[place]
+	await _night(game, place, Progress.PLAIN_NIGHT, NIGHT_AT)
+	await _frames(40)
+	await _hands.shot(id + "_night")
+	var bot: BotPlayer = await _night(game, place, Progress.LAST_NIGHT, CROWD_AT)
+	await _frames(40)
+	await _hands.shot(id + "_crowd")
+	if Places.BOSS[place] != EnemyTypes.NONE:
+		bot = await _night(game, place, Progress.LAST_NIGHT, NightBoss.WAKE_AT + 3.0)
+		await _boss(game, bot, id)
+	await _dawn(game, id)
+
+
+func _boss(game: Game, bot: BotPlayer, id: String) -> void:
+	var boss: NightBoss = game.sim.boss
+	await _held(game, 20)
+	await _hands.shot(id + "_boss_waits")
+	_run(game, bot, func() -> bool: return boss.is_diving_soon())
+	await _held(game, 45)
+	await _hands.shot(id + "_boss_warns")
+	_run(game, bot, func() -> bool: return boss.mood == NightBoss.Mood.DIVE)
+	await _held(game, 70 if boss is VastBoss else 20)
+	await _hands.shot(id + "_boss_attacks")
+	_run(game, bot, func() -> bool: return boss.mood == NightBoss.Mood.BARE)
+	await _held(game, 40)
+	await _hands.shot(id + "_boss_bare")
+
+
+## Frames in which the flame does not go down, else the night would be lost before the picture.
+func _held(game: Game, count: int) -> void:
+	for frame: int in count:
+		game.sim.flame = game.sim.params.flame_max
+		if game.sim.boss != null and not game.sim.over:
+			game.sim.boss.hp = maxf(game.sim.boss.hp, game.sim.boss.hp_max * 0.4)
+		await _frames(1)
+
+
+func _dawn(game: Game, id: String) -> void:
+	var sim: NightSim = game.sim
+	sim.flame = 1000.0
+	sim.time = sim.params.duration
+	if sim.boss != null:
+		sim.boss.mood = NightBoss.Mood.DEAD
+	var gone: int = 0
+	for frame: int in DAWN_FRAMES:
+		await _frames(frame - gone)
+		gone = frame
+		await _hands.shot("%s_dawn_%d" % [id, frame])
+	await _hands.wait_until(func() -> bool: return game.state == Game.State.END, 12.0)
+	await _hands.wait(1.4)
+	await _hands.shot(id + "_end")
+
+
+## Every post there is around the lantern, awake, asleep and at work.
+func _posts(game: Game) -> void:
+	await _night(game, Places.STONES, Progress.PLAIN_NIGHT, 0.2)
+	var sim: NightSim = game.sim
+	sim.towers.count = 0
+	sim.params.tower_slots = TowerTypes.COUNT
+	sim.params.tower_unlocked.fill(true)
+	sim.params.light_radius = 190.0
+	for tick: int in 400:
+		sim.step(NightInput.new())
+	for type: int in TowerTypes.COUNT:
+		var way: Vector2 = Vector2.RIGHT.rotated(TAU * float(type) / 8.0 + 0.2) * 128.0
+		sim.towers.place(sim, type, way)
+	for tick: int in 90:
+		sim.step(NightInput.new())
+	game.set_process(false)
+	await _frames(20)
+	await _hands.shot("posts_lit")
+	sim.towers.active.fill(0)
+	await _frames(20)
+	await _hands.shot("posts_dark")
+	game.set_process(true)
+	for step: int in 24:
+		var way: Vector2 = Vector2.RIGHT.rotated(TAU * float(step) / 24.0) * 185.0
+		sim.spawn_enemy(EnemyTypes.HULK, way.x, way.y)
+	for frame: int in 8:
+		await _frames(4)
+		await _hands.shot("posts_work_%d" % frame)
+
+
+## What moves, a few frames apart: the figure at rest, in the flare, in danger, and the horde.
+func _motion(game: Game) -> void:
+	var bot: BotPlayer = await _night(game, Places.STONES, Progress.PLAIN_NIGHT, NIGHT_AT)
+	for frame: int in 6:
+		await _frames(8)
+		await _hands.shot("rest_%d" % frame)
+	Input.action_press(&"flare")
+	game.sim.oil = game.sim.params.oil_max
+	for frame: int in 6:
+		await _frames(6)
+		await _hands.shot("flare_%d" % frame)
+	Input.action_release(&"flare")
+	for frame: int in 5:
+		game.sim.flame = game.sim.params.flame_max * 0.12
+		await _frames(12)
+		await _hands.shot("danger_%d" % frame)
+	bot = await _night(game, Places.WOOD, Progress.LAST_NIGHT, CROWD_AT)
+	game.bot = bot
+	for frame: int in 6:
+		game.sim.flame = game.sim.params.flame_max
+		await _frames(5)
+		await _hands.shot("horde_%d" % frame)
+	game.bot = null
+
+
+func _screens(game: Game) -> void:
+	var progress: Progress = game.progress
+	for place: int in Places.COUNT:
+		progress.place_dawn[place] = 1 if place < Places.ICE else 0
+	progress.place = Places.ICE
+	_hands.grow(progress, "flame")
+	progress.depth = 3
+	game.open_tree()
+	await _hands.wait(1.2)
+	await _hands.shot("tree")
+	game.open_map()
+	await _hands.wait(1.2)
+	await _hands.shot("map")
+	progress.depth = Places.NIGHTS_TO_DAWN[Places.ICE]
+	game.open_tree()
+	game.ask_night()
+	await _hands.wait(0.8)
+	await _hands.shot("twists")
+	if game.twists() != null:
+		game.twists().cards()[-1].pressed.emit()
+	await _hands.wait(0.5)
+	game.open_pause()
+	await _hands.wait(0.6)
+	await _hands.shot("pause")
+	await _hands.key(KEY_ESCAPE)
+	await _hands.wait(0.3)
+	game.sim.flame = 0.0
+	await _hands.wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 20.0)
+	await _hands.wait(1.2)
+	await _hands.shot("summary")

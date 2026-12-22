@@ -30,12 +30,14 @@ const EASY_KINDS: int = 5
 const EASY_TYPES: int = 4
 
 ## From --bench=N or --bench=N,place,lite,easy: nightmares, place id, the cheap light and the
-## early night without strong nodes. With packs N is thinned like on a phone.
+## early night without strong nodes. With packs N is thinned like on a phone. With boss the last
+## boss of the place lies bare in its last third all the time: its costliest picture.
 var argument: String = "3000"
 
 var _count: int = 3000
 var _easy: bool = false
 var _packs: bool = false
+var _boss: bool = false
 var _place: int = Places.STONES
 var _sim: NightSim
 var _view: NightView
@@ -62,6 +64,7 @@ func _ready() -> void:
 		Settings.data.light_quality = SettingsData.LightQuality.LOW
 	_easy = words.has("easy")
 	_packs = words.has("packs")
+	_boss = words.has("boss")
 	_count = clampi(words[0].to_int(), 1, NightSim.MAX_ENEMIES - 100)
 	var scene: Node = get_tree().current_scene
 	if scene is CanvasItem:
@@ -86,10 +89,14 @@ func _ready() -> void:
 		for key: String in STRONG:
 			params.set(key, STRONG[key])
 	params.pulse_unlocked = true
+	if _boss:
+		params.boss = Places.BOSS[_place]
 	if _packs:
 		params.pack_from = NightParams.PHONE_PACK_FROM
 		_count = _bodies(params, _count)
 	_sim = NightSim.new(params)
+	if _boss:
+		_sim.time = NightBoss.WAKE_AT
 	_bot.place_towers(_sim)
 	_view = NightView.new()
 	_view.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -108,6 +115,8 @@ func _process(delta: float) -> void:
 		var before: int = Time.get_ticks_usec()
 		var order: NightInput = _bot.decide(_sim)
 		var decided: int = Time.get_ticks_usec()
+		if _boss:
+			_hold_boss()
 		_sim.step(order)
 		_sim_usec += Time.get_ticks_usec() - decided
 		_bot_usec += decided - before
@@ -127,6 +136,19 @@ func _process(delta: float) -> void:
 	if _tick_usec.size() >= MEASURED_STEPS:
 		_report()
 		get_tree().quit(0)
+
+
+## Keeps the boss down and wounded, whatever the posts do to it.
+func _hold_boss() -> void:
+	var boss: NightBoss = _sim.boss
+	if boss == null or not boss.is_awake():
+		return
+	boss.mood = NightBoss.Mood.BARE
+	boss.shroud = 0.0
+	boss.stolen = 0.0
+	boss.hp = boss.hp_max * 0.3
+	boss.set("_left", 1000.0)
+	boss.set("_bled_at", boss.hp)
 
 
 ## Bodies a phone shows for so many nightmares of the stream.
@@ -164,11 +186,12 @@ func _report() -> void:
 	var worst: int = sorted[sorted.size() - 1]
 	print(
 		(
-			"BENCH place=%s night=%s light=%s nightmares=%d embers=%d towers=%d frames=%d"
+			"BENCH place=%s night=%s light=%s boss=%s nightmares=%d embers=%d towers=%d frames=%d"
 			% [
 				Places.IDS[_place],
 				"easy" if _easy else "late",
 				"lite" if Settings.wants_cheap_light() else "full",
+				"bare" if _boss else "none",
 				_sim.e_count,
 				_sim.embers.count,
 				_sim.towers.count,
