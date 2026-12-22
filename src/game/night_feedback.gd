@@ -14,6 +14,11 @@ const ATTACKS: Dictionary[int, StringName] = {
 	EnemyTypes.NIGHT: &"breath",
 }
 
+## Under this share of the flame it is heard beating, faster the less is left.
+const LOW_FLAME: float = 0.34
+const BEAT_SLOW: float = 1.5
+const BEAT_FAST: float = 0.75
+
 var _view: NightView
 var _hud: NightHud
 var _shake: ScreenShake
@@ -26,6 +31,7 @@ var _collect_timer: float = 0.0
 ## Nightmares that fell into the gorge lately, told as one running count.
 var _fallen: int = 0
 var _fallen_at: float = -INF
+var _beat_in: float = 0.0
 
 
 func _init(view: NightView, hud: NightHud, shake: ScreenShake) -> void:
@@ -40,6 +46,7 @@ func reset() -> void:
 	_collect_pop = 0.0
 	_fallen = 0
 	_fallen_at = -INF
+	_beat_in = 0.0
 
 
 ## The embers of the last moments as one number over the lantern.
@@ -87,6 +94,8 @@ func react(sim: NightSim, progress: Progress, was_flaring: bool) -> void:
 		Audio.play_sfx(&"surge")
 	if sim.ev_front and sim.time > 1.0:
 		Audio.play_sfx(&"turn")
+	if beats(sim):
+		Audio.play_sfx(&"gutter", 0.04)
 	_react_to_place(sim, progress)
 	_watch_posts(sim)
 	var fresh: int = progress.meet_types(sim.ev_new_types)
@@ -94,6 +103,19 @@ func react(sim: NightSim, progress: Progress, was_flaring: bool) -> void:
 		if fresh & (1 << type) != 0:
 			var who: String = _view.tr(EnemyTypes.NAME_KEYS[type])
 			Events.toast_requested.emit(_view.tr("TOAST_NEW_ENEMY").format({"name": who}))
+
+
+## True in the steps in which a flame that is nearly out is heard.
+func beats(sim: NightSim) -> bool:
+	var share: float = sim.flame / sim.params.flame_max
+	if share > LOW_FLAME or share <= 0.0:
+		_beat_in = 0.0
+		return false
+	_beat_in -= sim.dt
+	if _beat_in > 0.0:
+		return false
+	_beat_in = lerpf(BEAT_FAST, BEAT_SLOW, share / LOW_FLAME)
+	return true
 
 
 ## The moon that comes and the tide that swells: told once when they begin.

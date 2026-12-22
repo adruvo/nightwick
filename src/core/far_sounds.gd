@@ -98,6 +98,13 @@ static func make(sound: StringName) -> AudioStreamWAV:
 				SfxSynth.noise(0.4, 2400.0, 500.0, 0.6, 104),
 				SfxSynth.chord([196.0, 294.0, 494.0, 587.0], 3.4, 0.7, 0.3),
 			]
+		&"gutter":
+			# The flame is nearly gone: it beats twice like a heart and gasps for air.
+			level = 0.3
+			parts = [
+				SfxSynth.chord([98.0, 73.0], 0.5, 1.0, 0.17),
+				SfxSynth.noise(0.34, 300.0, 1500.0, 0.35, 105),
+			]
 		_:
 			return SfxSynth.click()
 	return SfxSynth.mix(parts, level)

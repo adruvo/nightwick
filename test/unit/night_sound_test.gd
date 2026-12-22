@@ -52,6 +52,26 @@ func test_the_far_places_have_sounds_of_their_own() -> void:
 	assert_float(wire).is_less(SfxSynth.loudness(FarSounds.make(&"choke")))
 
 
+func test_a_flame_that_is_nearly_out_beats_faster_the_less_is_left() -> void:
+	assert_int(_beats(1.0)).is_equal(0)
+	var low: int = _beats(0.3)
+	assert_int(low).is_between(5, 9)
+	assert_int(_beats(0.02)).is_greater(low)
+
+
+## How often a flame of this share is heard in ten seconds.
+func _beats(share: float) -> int:
+	var sim: NightSim = NightSim.new(NightParams.new())
+	sim.flame = sim.params.flame_max * share
+	var view: NightView = auto_free(NightView.new())
+	var hud: NightHud = auto_free(NightHud.new())
+	var feedback: NightFeedback = NightFeedback.new(view, hud, null)
+	var count: int = 0
+	for step: int in roundi(10.0 / sim.dt):
+		count += 1 if feedback.beats(sim) else 0
+	return count
+
+
 func test_frequent_sounds_are_quieter_than_rare_ones() -> void:
 	var ember: float = SfxSynth.peak(NightSounds.make(&"ember"))
 	var shot: float = SfxSynth.peak(NightSounds.make(&"shot"))

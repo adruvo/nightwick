@@ -30,6 +30,7 @@ const NAMES: Array[StringName] = [
 	&"breath",
 	&"choke",
 	&"rest",
+	&"gutter",
 	&"moth",
 	&"march",
 	&"kindle",
