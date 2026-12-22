@@ -1,15 +1,22 @@
 class_name GroundLayer
 extends ColorRect
-## The lit ground under a night. Desktop computes every stone in the shader; the cheap path
-## for phones bakes the bare ground of a place into a texture once and only lights it.
+## The lit ground under a night. The bare ground of a place is painted into a texture once, as fine
+## as the window needs it, and every frame only lights it. The simple version paints it coarser and
+## lights it with less.
 
 const FULL_SHADER: Shader = preload("res://src/game/shaders/ground.gdshader")
 const LITE_SHADER: Shader = preload("res://src/game/shaders/ground_lite.gdshader")
 const BAKE_SHADER: Shader = preload("res://src/game/shaders/ground_bake.gdshader")
 const NOISE_SHADER: Shader = preload("res://src/game/shaders/noise_bake.gdshader")
-## World units the baked ground covers and its size in pixels.
-const COVER: Vector2 = Vector2(2400.0, 1200.0)
-const BAKE_SIZE: Vector2i = Vector2i(2048, 1024)
+## World units the painted ground covers. The hill repeats every 1200 of them along the road.
+const COVER: Vector2 = Vector2(3600.0, 1400.0)
+## Pixels of the picture for one unit: the simple version, and the bounds of the full one.
+const LITE_DENSITY: float = 0.8
+const COARSEST: float = 1.0
+const FINEST: float = 2.2
+## The simple version lights only so many pixels per side of the screen. Its ground is painted
+## coarser than the screen anyway, so little is lost and two thirds of the work is.
+const LITE_SCALE: float = 0.6
 const NOISE_SIZE: Vector2i = Vector2i(512, 512)
 ## Room in the shaders for things that give light besides the lantern.
 const MAX_LAMPS: int = 16
@@ -18,11 +25,16 @@ var place: int = Places.STONES
 var lite: bool = false
 
 var _look: ShaderMaterial = ShaderMaterial.new()
+## The small picture the simple version lights, and what shows it over the whole screen.
+var _small: SubViewport
+var _screen: TextureRect
 var _bake: SubViewport
+var _density: float = 0.0
 var _bake_look: ShaderMaterial
 var _noise: SubViewport
 var _shape: PackedFloat32Array = PackedFloat32Array()
 var _tower_lights: PackedVector3Array = PackedVector3Array()
+var _post_count: int = 0
 var _lamps: PackedVector4Array = PackedVector4Array()
 var _lamp_count: int = 0
 var _smoke: PackedFloat32Array = PackedFloat32Array()
@@ -48,20 +60,25 @@ func _init() -> void:
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	set_lite(lite)
+	get_viewport().size_changed.connect(_fit_window)
+	resized.connect(_fit_window)
 
 
 ## Switches between the full shader and the one for phones.
 func set_lite(on: bool) -> void:
 	lite = on
 	_look.shader = LITE_SHADER if on else FULL_SHADER
-	if on and _bake == null:
+	if _bake == null:
 		_bake_look = ShaderMaterial.new()
 		_bake_look.shader = BAKE_SHADER
 		_bake_look.set_shader_parameter("cover", COVER)
-		_bake = _add_bake(BAKE_SIZE, _bake_look)
+		_bake = _add_bake(Vector2i.ONE, _bake_look)
 		var grain: ShaderMaterial = ShaderMaterial.new()
 		grain.shader = NOISE_SHADER
 		_noise = _add_bake(NOISE_SIZE, grain)
+	_light_small(on)
+	_density = _wanted_density()
+	_resize(_bake, Vector2i(COVER * _density))
 	show_place(place)
 
 
@@ -69,8 +86,6 @@ func set_lite(on: bool) -> void:
 func show_place(index: int) -> void:
 	place = PlacePainter.look(index)
 	PlacePainter.dress(_look, place)
-	if not lite:
-		return
 	PlacePainter.dress(_bake_look, place)
 	_bake.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_look.set_shader_parameter("baked", _bake.get_texture())
@@ -140,17 +155,26 @@ func walked() -> float:
 	return _walked
 
 
-## Posts with their own little light, only in the full version.
+## Where the posts stand: x, y, and 1 for one that is awake.
+func posts() -> PackedVector3Array:
+	return _tower_lights
+
+
+func post_count() -> int:
+	return _post_count
+
+
+## Posts have their own little light on the ground, only in the full version.
 func light_posts(sim: NightSim) -> void:
-	var count: int = 0
-	if sim != null and not lite:
+	_post_count = 0
+	if sim != null:
 		var towers: NightTowers = sim.towers
-		count = towers.count
-		for index: int in count:
+		_post_count = towers.count
+		for index: int in _post_count:
 			var lit: float = 1.0 if towers.active[index] == 1 else 0.0
 			_tower_lights[index] = Vector3(towers.x[index], towers.y[index], lit)
 	if not lite:
-		_look.set_shader_parameter("tower_count", count)
+		_look.set_shader_parameter("tower_count", _post_count)
 		_look.set_shader_parameter("towers", _tower_lights)
 
 
@@ -183,11 +207,60 @@ func turn_sides(delta: float, sim: NightSim, idle_wind: Vector2, glare: float, s
 	_look.set_shader_parameter("glare_amount", _glare_amount)
 
 
+## A larger window asks for a finer picture of the ground.
+func _fit_window() -> void:
+	if absf(_wanted_density() - _density) > 0.15:
+		set_lite(lite)
+	elif lite:
+		_resize(_small, _small_size())
+
+
+## Lights the ground in a small picture of its own, or right on the screen.
+func _light_small(on: bool) -> void:
+	material = null if on else _look
+	color.a = 0.0 if on else 1.0
+	if on and _small == null:
+		_small = _add_bake(_small_size(), _look)
+		_small.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		_screen = TextureRect.new()
+		_screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_screen.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_screen.texture = _small.get_texture()
+		_screen.show_behind_parent = true
+		add_child(_screen)
+	elif not on and _small != null:
+		_small.queue_free()
+		_screen.queue_free()
+		_small = null
+
+
+func _small_size() -> Vector2i:
+	var pixels: float = get_viewport().get_final_transform().get_scale().x
+	return Vector2i((size * pixels * LITE_SCALE).max(Vector2.ONE))
+
+
+## As many pixels as the ground has on the screen when the view is close.
+func _wanted_density() -> float:
+	if lite:
+		return LITE_DENSITY
+	var pixels: float = get_viewport().get_final_transform().get_scale().x
+	return clampf(NightView.ZOOM_NEAR * pixels, COARSEST, FINEST)
+
+
+static func _resize(target: SubViewport, pixels: Vector2i) -> void:
+	target.size = pixels
+	var sheet: ColorRect = target.get_child(0)
+	sheet.size = Vector2(pixels)
+
+
 ## A small viewport that paints one shader once and keeps the picture.
 func _add_bake(pixels: Vector2i, look: ShaderMaterial) -> SubViewport:
 	var target: SubViewport = SubViewport.new()
 	target.size = pixels
 	target.disable_3d = true
+	# Without it the picture keeps only two bits of alpha, and that is where the water is.
+	target.transparent_bg = true
 	target.gui_disable_input = true
 	target.render_target_update_mode = SubViewport.UPDATE_ONCE
 	var sheet: ColorRect = ColorRect.new()

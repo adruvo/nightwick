@@ -112,6 +112,7 @@ func _ready() -> void:
 	_ember_mesh = _show_mesh(HordeLayer.quads(NightEmbers.MAX_EMBERS), _ember_material)
 	_aura = _add_layer(_draw_aura, true)
 	_horde = HordeLayer.new()
+	_horde.set_simple(_ground.lite)
 	_world.add_child(_horde)
 	_fall = NightFall.new()
 	_fall.burst.connect(_on_night_burst)
@@ -172,6 +173,7 @@ func _process(delta: float) -> void:
 	_keeper.danger = _danger
 	_keeper.dawn = dawn
 	_keeper.gone = out_amount
+	_keeper.stands_out = _horde.crowd * (1.0 - dawn)
 	_keeper.watch(delta, sim, idle_wind, _idle_terrain)
 	_keeper.step(delta, _time, _pixels())
 	_air.breathe(not _ground.lite, dawn)
@@ -179,6 +181,7 @@ func _process(delta: float) -> void:
 	_air.set_look(&"time", _time)
 	_horde.light_up(delta, sim, light * (1.0 - out_amount), _ground, dawn)
 	_horde.set_time(_time)
+	_horde.set_pixels(_pixels())
 	_fx_material.set_shader_parameter("crowd", _horde.crowd)
 	_ember_material.set_shader_parameter("time", _time)
 	_fx_material.set_shader_parameter("time", _time)
@@ -416,6 +419,7 @@ func _on_setting_changed(key: StringName) -> void:
 		var cheap: bool = Settings.wants_cheap_light()
 		if cheap != _ground.lite:
 			_ground.set_lite(cheap)
+			_horde.set_simple(cheap)
 
 
 ## Distance from the lantern to the edge of the light in a direction.
@@ -458,6 +462,7 @@ func _draw_actors() -> void:
 		if hover_tower >= 0 and hover_tower < sim.towers.count and hover_tower != held_tower:
 			NightPosts.foot_ring(pen, _post_at[hover_tower], Palette.ACCENT_BRIGHT, 1.0)
 		if show_gauges and dawn <= 0.0:
+			NightPosts.clearing(pen, _horde.crowd)
 			NightPosts.gauges(pen, sim)
 	pen.flush()
 

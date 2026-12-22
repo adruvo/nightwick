@@ -1,28 +1,51 @@
 class_name HordeLayer
 extends Node2D
-## The nightmares of a night: one mesh, drawn in passes by enemies.gdshader. The crowd lies at
-## the bottom, the dangers over it, the bosses on top.
+## The nightmares of a night: one mesh, drawn in passes. The crowd lies at the bottom, the dangers
+## over it (both enemies.gdshader, from the pictures of HordeSheet), the bosses on top
+## (bosses.gdshader).
 
 const SHADER: Shader = preload("res://src/game/shaders/enemies.gdshader")
+const BOSS_SHADER: Shader = preload("res://src/game/shaders/bosses.gdshader")
 const PASSES: int = 3
 ## From this many on the crowd is drawn calmer, and with this many as calm as it gets.
 const CROWD_FROM: float = 150.0
 const CROWD_FULL: float = 700.0
+## So many of the great ones start to look like a wall, and with so many they are one.
+const WALL_FROM: float = 16.0
+const WALL_FULL: float = 70.0
+## Seconds between two counts of them.
+const COUNT_EVERY: float = 0.5
+## Shares of the dawn in which its light runs out over the field, and how far it runs. The end of a
+## common night stops at a half of a dawn: it has reached the edge of the picture by then.
+const BURN_FROM: float = 0.03
+const BURN_UNTIL: float = 0.54
+const BURN_REACH: float = 1500.0
 
 ## How crowded the night is now, eased.
 var crowd: float = 0.0
+## How much the great ones stand like a wall, eased.
+var wall: float = 0.0
 
 var _mesh: MultiMesh
 ## One per pass. They share the mesh and the texture.
 var _looks: Array[ShaderMaterial] = []
 var _swarm: SwarmTexture = SwarmTexture.new()
+var _sheet: HordeSheet = HordeSheet.new()
+var _simple: bool = false
+var _great: int = 0
+var _counted: float = 0.0
 
 
 func _ready() -> void:
 	_mesh = quads(NightSim.MAX_ENEMIES)
+	add_child(_sheet)
+	_sheet.paint(_simple)
 	for layer: int in PASSES:
 		var look: ShaderMaterial = ShaderMaterial.new()
-		look.shader = SHADER
+		var boss: bool = layer == PASSES - 1
+		look.shader = BOSS_SHADER if boss else SHADER
+		if not boss:
+			_sheet.dress(look)
 		look.set_shader_parameter("swarm", _swarm.texture)
 		look.set_shader_parameter("layer", layer)
 		_looks.append(look)
@@ -30,6 +53,21 @@ func _ready() -> void:
 		node.multimesh = _mesh
 		node.material = look
 		add_child(node)
+
+
+## Fewer looks and smaller pictures for weak machines.
+func set_simple(on: bool) -> void:
+	_simple = on
+	if is_node_ready():
+		_sheet.paint(on)
+
+
+## How far from the lantern the dawn has burnt the night, below zero before it starts.
+static func burn_at(dawn: float) -> float:
+	if dawn <= BURN_FROM:
+		return -1.0
+	var part: float = (dawn - BURN_FROM) / (BURN_UNTIL - BURN_FROM)
+	return BURN_REACH * pow(part, 1.5)
 
 
 ## A quad for each of count things. They all lie at zero: the shader moves them.
@@ -81,21 +119,49 @@ func show_night(sim: NightSim) -> void:
 	_mesh.visible_instance_count = sim.e_count
 
 
-## What shines on them. The ground knows the shape of the light and the lamps.
+## What shines on them. The ground knows the shape of the light, the lamps and the posts.
 func light_up(delta: float, sim: NightSim, light: float, ground: GroundLayer, dawn: float) -> void:
 	var many: float = float(sim.e_count) if sim != null else 0.0
 	var goal: float = clampf((many - CROWD_FROM) / (CROWD_FULL - CROWD_FROM), 0.0, 1.0)
 	crowd = move_toward(crowd, goal, delta * 2.5)
+	_count_great(delta, sim)
+	var stand: float = clampf((float(_great) - WALL_FROM) / (WALL_FULL - WALL_FROM), 0.0, 1.0)
+	wall = move_toward(wall, stand, delta * 1.5)
+	var facts: Dictionary[StringName, Variant] = {
+		&"light": light,
+		&"shape": ground.shape(),
+		&"lamps": ground.lamps(),
+		&"lamp_count": ground.lamp_count(),
+		&"posts": ground.posts(),
+		&"post_count": ground.post_count(),
+		&"far_fade": sim.spawn_radius if sim != null else 780.0,
+		&"burn": burn_at(dawn),
+		&"hit_light": _hit_light(sim),
+		&"crowd": crowd,
+		&"wall": wall,
+		&"fine": 0.0 if ground.lite else 1.0,
+	}
 	for look: ShaderMaterial in _looks:
-		look.set_shader_parameter("light", light)
-		look.set_shader_parameter("shape", ground.shape())
-		look.set_shader_parameter("lamps", ground.lamps())
-		look.set_shader_parameter("lamp_count", ground.lamp_count())
-		look.set_shader_parameter("far_fade", sim.spawn_radius if sim != null else 780.0)
-		look.set_shader_parameter("dawn", dawn)
-		look.set_shader_parameter("hit_light", _hit_light(sim))
-		look.set_shader_parameter("crowd", crowd)
-		look.set_shader_parameter("fine", 0.0 if ground.lite else 1.0)
+		for fact: StringName in facts:
+			look.set_shader_parameter(fact, facts[fact])
+
+
+func _count_great(delta: float, sim: NightSim) -> void:
+	_counted -= delta
+	if _counted > 0.0:
+		return
+	_counted = COUNT_EVERY
+	_great = 0
+	if sim != null:
+		for index: int in sim.e_count:
+			if int(sim.e_look[index]) == EnemyTypes.HULK:
+				_great += 1
+
+
+## Pixels of the screen for one unit of the world, the edges are as sharp as that.
+func set_pixels(pixels: float) -> void:
+	for look: ShaderMaterial in _looks:
+		look.set_shader_parameter("pixels", pixels)
 
 
 func set_time(time: float) -> void:

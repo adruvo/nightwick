@@ -22,6 +22,8 @@ var danger: float = 0.0
 var dawn: float = 0.0
 var gone: float = 0.0
 var walks: float = 0.0
+## 1 in a great horde: a line of light runs around the figure.
+var stands_out: float = 0.0
 var aim: Vector2 = Vector2.RIGHT
 var wind: Vector2 = Vector2.ZERO
 ## What it looks at, a direction. The keeper turns to it.
@@ -122,6 +124,7 @@ func _tell(look: ShaderMaterial, time: float) -> void:
 	look.set_shader_parameter("aim", aim)
 	look.set_shader_parameter("wind", wind)
 	look.set_shader_parameter("hurt", _hurt)
+	look.set_shader_parameter("stands_out", stands_out)
 	look.set_shader_parameter("sun", sun)
 	look.set_shader_parameter("sun_color", sun_color)
 

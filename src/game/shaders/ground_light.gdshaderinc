@@ -1,13 +1,10 @@
 // The world under the lantern: lit ground inside the light, cold mist outside, dawn on top.
-// LITE is defined by the phone version: surface and noise come from textures.
+// LITE is defined by the simple version: it leaves out what a weak chip should not pay for.
 
-#ifdef LITE
+// The bare ground of the place and two kinds of noise, painted once by GroundLayer.
 uniform sampler2D baked : filter_linear, repeat_disable;
 uniform sampler2D noise_map : filter_linear, repeat_enable;
-uniform vec2 cover = vec2(2400.0, 1200.0);
-#else
-#include "res://src/game/shaders/ground_surface.gdshaderinc"
-#endif
+uniform vec2 cover = vec2(3600.0, 1400.0);
 
 uniform vec2 rect_size = vec2(1920.0, 1080.0);
 uniform vec2 center = vec2(960.0, 540.0);
@@ -56,7 +53,6 @@ uniform vec3 sun_shade : source_color = vec3(0.3, 0.36, 0.62);
 // Screen direction the sun rises from.
 uniform vec2 sun_from = vec2(0.0, -1.0);
 
-#ifdef LITE
 float noise(vec2 p) {
 	return texture(noise_map, p / 32.0).r;
 }
@@ -70,19 +66,6 @@ vec4 ground_at(vec2 world) {
 	float along = walked > 0.0 ? fract(world.x / cover.x + 0.5) : world.x / cover.x + 0.5;
 	return textureLod(baked, vec2(along, world.y / cover.y + 0.5), 0.0);
 }
-#else
-float noise(vec2 p) {
-	return value_noise(p);
-}
-
-float fbm(vec2 p) {
-	return value_fbm(p);
-}
-
-vec4 ground_at(vec2 world) {
-	return surface(world);
-}
-#endif
 
 float light_towards(float angle) {
 	float at = fract(angle / 6.2831853 + 1.0) * 64.0;

@@ -27,6 +27,19 @@ static func gauges(ci: Pen, sim: NightSim) -> void:
 	NightPainter.icon(ci, "oil", GAUGE_AT + Vector2(13.0, GAUGE.y + 1.0), 19.0, oil_color)
 
 
+## The ground around the keeper in a great horde: a round of warm light over the bodies, so the
+## keeper is found at once. amount is how crowded the night is.
+static func clearing(ci: Pen, amount: float) -> void:
+	if amount <= 0.0:
+		return
+	ci.draw_set_transform(GAUGE_AT, 0.0, Vector2(1.0, GAUGE.y / GAUGE.x))
+	ci.draw_circle(Vector2.ZERO, GAUGE.x, Color(0.16, 0.075, 0.03, 0.62 * amount), true, -1.0, true)
+	ci.draw_arc(
+		Vector2.ZERO, GAUGE.x + 9.0, 0.0, TAU, 48, Color(1.0, 0.8, 0.42, 0.75 * amount), 3.4
+	)
+	ci.draw_set_transform(Vector2.ZERO)
+
+
 static func _gauge(ci: Pen, side: float, share: float, color: Color) -> void:
 	var gap: float = 0.36
 	ci.draw_polyline(_bow(side, gap, 1.0), Color(0.03, 0.02, 0.05, 0.82), 11.0, true)

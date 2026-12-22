@@ -33,6 +33,8 @@ uniform vec2 sun = vec2(0.0, -1.0);
 // 1 draws only its shadow, for the morning.
 uniform float shade = 0.0;
 uniform float shade_strength = 0.0;
+// 1 in a great horde: a line of light around the whole figure.
+uniform float stands_out = 0.0;
 uniform vec3 sun_color : source_color = vec3(1.0, 0.8, 0.6);
 
 float cloth(vec2 p, float sway) {
@@ -84,6 +86,8 @@ void fragment() {
 	cold = mix(cold, vec3(0.62, 0.58, 0.72), dawn);
 
 	vec4 acc = vec4(0.0);
+	// Distance to the whole figure.
+	float whole = 1000.0;
 	// Its shadow on the ground, soft and wide.
 	vec2 floor_at = (w - vec2(-14.0, 24.0)) * vec2(1.0, 2.6);
 	lay(acc, -1000.0, vec3(0.0), 0.55 * (1.0 - shade) * (1.0 - 0.5 * dawn) * smoothstep(36.0, 22.0, length(floor_at)));
@@ -100,6 +104,7 @@ void fragment() {
 		float wide = 3.6 + 1.6 * along - t0;
 		float tail_d = max(abs(q.y - fall - wave) - wide, max(q.x, -q.x - (38.0 - 9.0 * t0) + 4.0 * abs(fract((q.y - fall - wave) / 6.0) - 0.5)));
 		vec3 red = vec3(0.82, 0.13, 0.09) * (0.75 + 0.35 * sin(along * 9.0 - time * 5.0 + t0)) * (1.0 - 0.25 * t0);
+		whole = min(whole, tail_d * 0.8);
 		part(acc, tail_d * 0.8, w, red, lamp, warm, cold * 1.2, 4.0, 1.5);
 	}
 
@@ -122,6 +127,7 @@ void fragment() {
 	// A band of pale stitches above the hem.
 	float band = abs(w.y - low + 6.0 + 0.4 * rag) - 0.8;
 	wool = mix(wool, vec3(0.78, 0.6, 0.34), (1.0 - smoothstep(-soft, soft, band)) * step(0.3, fract(w.x * 0.2)));
+	whole = min(whole, cloak * 0.9);
 	part(acc, cloak * 0.9, w, wool, lamp, warm, cold, 11.0, 1.7);
 	// The opening in front: the dark lining and a lit edge.
 	float gap = bar(w, neck + vec2(6.0, 8.0), vec2(middle + 6.0, low - 1.0), 0.5, 4.2);
@@ -134,6 +140,7 @@ void fragment() {
 	float crook = max(abs(length(bend) - 6.2) - 1.9, bend.y - 0.5);
 	staff = min(staff, crook);
 	staff = min(staff, length(w - crown - vec2(12.4, 1.0)) - 2.3);
+	whole = min(whole, staff);
 	part(acc, staff, w, wood, lamp, warm, cold, 2.4, 1.5);
 	part(acc, box(turned(w - grip, 0.0), vec2(0.0, 7.0), vec2(2.8, 2.2), 1.0), w, vec3(0.7, 0.45, 0.2), lamp, warm, cold, 2.0, 1.0);
 
@@ -141,6 +148,7 @@ void fragment() {
 	vec2 shoulder = neck + vec2(4.0, 9.0);
 	vec2 elbow = mix(shoulder, grip, 0.55) + vec2(-1.0, 6.0 - 4.0 * flare);
 	float sleeve = smin(bar(w, shoulder, elbow, 6.0, 5.6), bar(w, elbow, grip - vec2(3.4, -1.0), 5.6, 5.0), 3.0);
+	whole = min(whole, sleeve);
 	part(acc, sleeve, w, vec3(0.24, 0.27, 0.45) * (0.9 + 0.2 * cloth(w * 1.6, 0.0)), lamp, warm, cold, 6.0, 1.5);
 	part(acc, length(w - grip) - 3.7, w, vec3(0.62, 0.38, 0.24), lamp, warm, cold, 3.0, 1.3);
 	// The other hand comes up against the dark when the flame is low, and greets the sun.
@@ -154,6 +162,7 @@ void fragment() {
 	// The mantle over the shoulders and the scarf around the neck.
 	vec2 m = w - neck - vec2(0.0, 7.0);
 	float mantle = max(oval(m, vec2(0.0, 0.0), vec2(15.5, 12.0)), m.y - 6.5 + 1.6 * abs(fract(m.x * 0.16) - 0.5) * 2.0);
+	whole = min(whole, mantle);
 	part(acc, mantle, w, vec3(0.2, 0.23, 0.4) * (0.95 + 0.18 * cloth(m * 1.4, 2.0)), lamp, warm, cold, 7.0, 1.6);
 	float knot = oval(w, neck + vec2(0.5, 0.0), vec2(11.0, 5.6));
 	part(acc, knot, w, vec3(0.86, 0.15, 0.1) * (0.85 + 0.25 * sin(w.y * 1.5 + w.x * 0.35)), lamp, warm, cold * 1.2, 4.0, 1.5);
@@ -164,6 +173,7 @@ void fragment() {
 	float tip = smin(bar(h, vec2(-4.0, -6.0), vec2(-13.0, -14.0), 7.5, 3.4), bar(h, vec2(-13.0, -14.0), vec2(-22.0, -10.0 + 1.6 * sin(time * 2.0) - 5.0 * gale), 3.4, 0.6), 3.0);
 	float hood = smin(length(h * vec2(1.0, 0.95)) - 12.6, tip, 5.0);
 	vec3 felt = vec3(0.24, 0.27, 0.46) * (0.95 + 0.16 * cloth(h * 1.5, 1.0));
+	whole = min(whole, hood);
 	if (bare < 0.5) {
 		part(acc, hood, w, felt, lamp, warm, cold, 8.0, 1.7);
 		// The dark under it, and two eyes that have looked into a flame for too long.
@@ -198,6 +208,7 @@ void fragment() {
 	vec3 brass = vec3(0.68, 0.46, 0.22);
 	part(acc, ring(l, vec2(0.0, 2.0), 3.0, 0.9), w, brass, flame_at, warm, cold, 1.5, 1.2);
 	float cage = taper(l - vec2(0.0, 0.0), 12.0, 31.0, 7.6, 9.6);
+	whole = min(whole, cage);
 	lay(acc, cage - 1.6, INK, 1.0);
 	vec3 glass = mix(vec3(0.1, 0.1, 0.17), mix(vec3(0.95, 0.42, 0.1), vec3(1.0, 0.68, 0.24), bright), clamp(bright * 1.4, 0.0, 1.0));
 	glass += vec3(0.5, 0.36, 0.16) * bright * exp(-dot(l - vec2(0.0, 22.0), l - vec2(0.0, 22.0)) / 40.0);
@@ -210,6 +221,13 @@ void fragment() {
 	for (int i = 0; i < 3; i++) {
 		float x = (float(i) - 1.0) * (8.0 + (l.y - 12.0) * 0.09);
 		lay(acc, max(abs(l.x - x) - (i == 1 ? 0.55 : 1.1), abs(l.y - 21.5) - 9.5), vec3(0.16, 0.09, 0.06), 0.95);
+	}
+	if (stands_out > 0.0 && shade < 0.5) {
+		float ring_of_light = 1.0 - smoothstep(3.0, 4.6, whole);
+		float haze = exp(-max(whole - 3.0, 0.0) / 7.0) * 0.5;
+		float a = max(ring_of_light, haze) * stands_out;
+		float all = acc.a + a * (1.0 - acc.a);
+		acc = vec4(mix(mix(vec3(1.0, 0.6, 0.22), vec3(1.0, 0.9, 0.62), ring_of_light), acc.rgb, acc.a / max(all, 0.0001)), all);
 	}
 	if (shade > 0.5) {
 		float high = clamp((24.0 - u.y) / 110.0, 0.0, 1.0);
