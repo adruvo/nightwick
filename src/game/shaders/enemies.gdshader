@@ -41,12 +41,19 @@ void fragment() {
 	vec3 hue = mix(vec3(0.8, 0.94, 1.3), vec3(1.3, 0.98, 0.78), smoothstep(0.2, 0.8, fract(v_seed * 29.7)));
 	vec3 skin = hide.rgb * hue * (0.8 + 0.5 * fract(v_seed * 11.3));
 	// Darker towards the ground they stand on.
-	skin *= 1.14 - 0.5 * smoothstep(-0.5, 0.85, dot(p, v_down));
+	float low = dot(p, v_down);
+	skin *= 1.14 - 0.5 * smoothstep(-0.5, 0.85, low);
+	// Great ones overlap. Each has a pale back and legs in the dark, so a back always stands
+	// against the legs of the one behind it, whatever the light.
+	float great = float(v_type == 3);
+	float grade = great * mix(0.55, 1.0, wall);
+	skin *= mix(1.0, mix(1.55, 0.3, smoothstep(-0.62, 0.42, low)), grade);
 
 	// Three steps of value: at the edge of the light a body is seen, behind it is a shape of ink with
 	// a moonlit edge, and far behind only a darker place in the mist with eyes in it.
 	vec3 night_look = in_the_dark(skin, rim, up * v_front) + glow_color * rim * 0.16 * v_front;
-	night_look = mix(vec3(0.035, 0.03, 0.07), night_look, 0.3 + 0.7 * v_front);
+	night_look = mix(vec3(0.035, 0.03, 0.07), night_look, max(0.3 + 0.7 * v_front, 0.72 * great));
+	night_look += vec3(0.2, 0.25, 0.42) * great * rim * smoothstep(0.1, 0.8, up) * 0.55;
 	vec3 color = mix(night_look, in_the_light(skin, p, rim, bend, to_lamp), v_lit);
 	color = mix(color, vec3(0.42, 0.62, 0.95), v_slow * 0.16);
 	// A hit lights the inside up and leaves the edge, so a struck crowd is not one white blot.
@@ -61,7 +68,7 @@ void fragment() {
 
 	// An ink line around everything. The dangers at the front have a thin line of their own colour
 	// outside it, and what is close to the flame a hot one.
-	float line = mix(2.6, 1.7, small) * unit;
+	float line = mix(2.6 + 0.8 * grade, 1.7, small) * unit;
 	float inked = 1.0 - smoothstep(-edge, edge, body - line);
 	float under = inked * mix(0.6, 1.0, v_front);
 	float seam = (1.0 - smoothstep(-edge, edge, body - line - 1.5 * unit)) * (1.0 - inked);
@@ -79,6 +86,10 @@ void fragment() {
 	}
 
 	float shadow = shadow_at(p, 0.76) * mix(1.0, 0.5, crowd * small) * v_front * (1.0 - v_burnt);
+	// The dark a great one throws on whoever stands behind it.
+	// The picture knows no distance beyond FAR, there it must have ended.
+	float halo = min(line + 11.0 * unit, FAR * 0.9);
+	shadow = max(shadow, grade * 0.62 * (1.0 - smoothstep(line, halo, body)) * (1.0 - v_burnt));
 	seen = vec4(mix(vec3(0.012, 0.006, 0.02), seen.rgb, seen.a / max(seen.a + shadow * (1.0 - seen.a), 0.0001)), seen.a + shadow * (1.0 - seen.a));
 	if (v_type == 6) {
 		// Unseen it is only a dent in the light: the outline and a hint of the eyes.
@@ -91,5 +102,5 @@ void fragment() {
 		vec2 from = clamp(flake_from(p) * 0.5 + 0.5, 0.006, 0.994) * v_step.y / SHEET;
 		seen = ash(seen, p, step(textureLod(hides, v_cells.xy + from, 0.0).a, DEEP / (DEEP + FAR)));
 	}
-	COLOR = vec4(seen.rgb, seen.a * v_far * mix(0.62, 1.0, v_front));
+	COLOR = vec4(seen.rgb, seen.a * v_far * mix(0.62, 1.0, max(v_front, great)));
 }

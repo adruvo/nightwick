@@ -1,7 +1,7 @@
 // How nightmares walk: the quad of every one of them, its gait, the light that falls on it and how
 // much of it the eye should get. Shared by enemies.gdshader and bosses.gdshader. Everything about
 // them comes from a texture that SwarmTexture fills, a block of rows each:
-// x, y, type plus seed, hit flash, seconds slowed, turn away from the lantern.
+// x, y, type plus seed, hit flash, seconds slowed, turn away from the lantern, whom the quad draws.
 
 uniform sampler2D swarm : filter_nearest, repeat_disable;
 uniform int rows = 1;
@@ -103,7 +103,7 @@ float read(int channel, int id) {
 
 void vertex() {
 	// Backwards: who came first is drawn last, so the front of the horde covers its tail.
-	int id = count - 1 - INSTANCE_ID;
+	int id = int(read(6, count - 1 - INSTANCE_ID) + 0.5);
 	float look = read(2, id);
 	int type = int(floor(look) + 0.5);
 	v_type = type;
@@ -162,6 +162,7 @@ void vertex() {
 		size *= v_seed > 0.9 ? 1.3 : 1.0;
 		v_size = size;
 		float beat = time * (1.0 - 0.5 * v_slow) + v_seed * 40.0;
+			size *= type == 3 ? 1.0 - 0.12 * wall : 1.0;
 		v_beat = beat;
 		// Ash flies up and out of the quad of its body, so the quad grows while it burns.
 		float grown = 1.0 + 0.8 * v_burnt;

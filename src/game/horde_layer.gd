@@ -13,6 +13,10 @@ const CROWD_FULL: float = 700.0
 ## So many of the great ones start to look like a wall, and with so many they are one.
 const WALL_FROM: float = 16.0
 const WALL_FULL: float = 70.0
+## Rows a great one is sorted by, and the ids behind each of them in the key of the sort.
+const ROW: float = 2.0
+const ROWS_ABOVE: float = 1024.0
+const KEY: int = 8192
 ## Seconds between two counts of them.
 const COUNT_EVERY: float = 0.5
 ## Shares of the dawn in which its light runs out over the field, and how far it runs. The end of a
@@ -33,6 +37,10 @@ var _swarm: SwarmTexture = SwarmTexture.new()
 var _sheet: HordeSheet = HordeSheet.new()
 var _simple: bool = false
 var _great: int = 0
+## Which nightmare each quad draws: its own, only the great ones change places. See _sort_great.
+var _order: PackedFloat32Array = PackedFloat32Array()
+var _greats: PackedInt32Array = PackedInt32Array()
+var _keys: PackedFloat32Array = PackedFloat32Array()
 var _counted: float = 0.0
 
 
@@ -101,8 +109,9 @@ func show_night(sim: NightSim) -> void:
 		_mesh.visible_instance_count = 0
 		return
 	if not _swarm.is_sent(sim, sim.e_count):
+		_sort_great(sim)
 		var channels: Array[PackedFloat32Array] = [
-			sim.e_x, sim.e_y, sim.e_look, sim.e_hit, sim.e_slow, sim.e_turn
+			sim.e_x, sim.e_y, sim.e_look, sim.e_hit, sim.e_slow, sim.e_turn, _order
 		]
 		var rows: int = _swarm.send(channels)
 		for look: ShaderMaterial in _looks:
@@ -118,6 +127,30 @@ func show_night(sim: NightSim) -> void:
 		top.set_shader_parameter("boss_hp", boss.hp / maxf(boss.hp_max, 1.0))
 		top.set_shader_parameter("boss_stolen", 1.0 if boss.stolen > 0.0 else 0.0)
 	_mesh.visible_instance_count = sim.e_count
+
+
+## The great ones overlap, so among themselves they are drawn from the back of the picture to the
+## front: whoever stands lower covers the legs of the one behind, never its head.
+func _sort_great(sim: NightSim) -> void:
+	for index: int in _greats:
+		_order[index] = float(index)
+	if _order.size() != sim.e_x.size():
+		_order.resize(sim.e_x.size())
+		for index: int in _order.size():
+			_order[index] = float(index)
+	_greats.clear()
+	_keys.clear()
+	var index: int = sim.e_type.find(EnemyTypes.HULK)
+	while index >= 0 and index < sim.e_count:
+		_greats.append(index)
+		var row: float = roundf(clampf(sim.e_y[index] / ROW + ROWS_ABOVE, 0.0, ROWS_ABOVE * 2.0))
+		_keys.append(row * float(KEY) + float(index))
+		index = sim.e_type.find(EnemyTypes.HULK, index + 1)
+	_keys.sort()
+	# The first of the list is drawn last.
+	var last: int = _keys.size() - 1
+	for at: int in _greats.size():
+		_order[_greats[at]] = float(int(_keys[last - at]) % KEY)
 
 
 ## What shines on them. The ground knows the shape of the light, the lamps and the posts.
