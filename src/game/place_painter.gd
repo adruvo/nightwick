@@ -17,7 +17,7 @@ const MIST: Array[Color] = [
 	Color("6f69a3"),
 	Color("3d8a86"),
 	Color("6c7796"),
-	Color("96604f"),
+	Color("6a5f86"),
 	Color("4f86ad"),
 	Color("3f7f92"),
 	Color("7d6a70"),

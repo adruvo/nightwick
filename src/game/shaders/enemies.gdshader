@@ -663,8 +663,14 @@ void fragment() {
 		color = mix(color * vec3(0.5, 0.5, 0.62), color, v_front);
 	}
 	if (type == 9) {
-		// Old bone, pale in the dark, so the great shape reads against the snow.
-		color = mix(color, mix(vec3(0.95, 0.72, 0.42), vec3(0.5, 0.6, 0.74), v_slow), solid * (1.0 - glow) * 0.6);
+		// Old bone, moon pale while it is hollow and warm once there is light in it: the lightest
+		// thing on the ice, so the great shape reads before the horde around it.
+		vec3 bone = mix(vec3(0.82, 0.88, 0.97), vec3(1.0, 0.84, 0.58), max(1.0 - v_slow, boss_stolen));
+		bone *= 1.0 - 0.35 * smoothstep(-0.02, -0.16, body);
+		color = mix(color, bone, solid * (1.0 - glow) * 0.88);
+		// Inked edges, so the pale bones read on the pale ice and on the lit ground alike.
+		float ink_edge = smoothstep(-0.045, -0.012, body) * solid * (1.0 - glow);
+		color = mix(color, vec3(0.04, 0.03, 0.08), ink_edge * 0.9);
 	}
 	if (type == 12) {
 		// Pale as a thing that has never seen the day, its belly paler still when it lies on it.

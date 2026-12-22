@@ -228,7 +228,8 @@ vec4 mill_ground(vec2 world) {
 vec4 ice_ground(vec2 world) {
 	float grain = value_fbm(world / 8.0);
 	float wide = value_fbm(world / 120.0 + 13.0);
-	// Deep clear ice with white cracks that run through it at two sizes.
+	// Deep clear ice with cracks that run through it at two sizes, faint enough that the thin
+	// legs of the horde and the white cracks under a post stay the brightest lines on it.
 	vec3 deep = mix(vec3(0.17, 0.21, 0.29), vec3(0.38, 0.45, 0.54), value_fbm(world / 52.0 + 2.0));
 	vec2 bend = vec2(value_noise(world / 30.0), value_noise(world / 30.0 + 40.0)) * 0.35;
 	vec2 plate = cobbles(world / 118.0 + bend);
@@ -236,7 +237,7 @@ vec4 ice_ground(vec2 world) {
 	float crack = 1.0 - smoothstep(0.0, 0.022, plate.x);
 	float fine = (1.0 - smoothstep(0.0, 0.03, chip.x)) * smoothstep(0.45, 0.7, chip.y);
 	float halo = exp(-plate.x * 16.0) * 0.2;
-	vec3 ice = deep * (0.85 + 0.35 * plate.y) + vec3(0.62, 0.68, 0.76) * (crack * 0.7 + fine * 0.32 + halo);
+	vec3 ice = deep * (0.85 + 0.35 * plate.y) + vec3(0.62, 0.68, 0.76) * (crack * 0.42 + fine * 0.14 + halo * 0.7);
 	// Bubbles caught under the surface.
 	vec2 cell = floor(world / 17.0);
 	vec2 spot = fract(world / 17.0) - 0.3 - 0.4 * vec2(hash21(cell), hash21(cell + 3.0));
