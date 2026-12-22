@@ -3,8 +3,9 @@ extends VBoxContainer
 ## The main numbers of the whole lantern on the card of the tree, two in a row. What the chosen
 ## node changes is lit and shows the number it would have. Rows that do not fit are left out.
 
-## With fewer rows than this the numbers go before the picture does.
-const LEAST: int = 1
+## With fewer rows than this the picture and the faces go before the numbers do: light, oil, flame
+## and posts are always told.
+const LEAST: int = 2
 
 var _cells: Array[PanelContainer] = []
 var _values: Array[Label] = []

@@ -181,7 +181,6 @@ func refresh() -> void:
 
 ## The strip under the purse: what to save for, or what is left when the tree has all of it.
 func _refresh_goal() -> void:
-	_goal_button.visible = not _goal.is_empty() or progress.is_finished()
 	if not _goal.is_empty():
 		var left: int = TreeGoal.way_cost(progress, _goal) - progress.embers
 		_goal_name.text = tr(SkillTree.name_key(_goal))
@@ -316,7 +315,7 @@ func _build_card() -> void:
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(card)
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 12)
+	column.add_theme_constant_override("separation", 8)
 	card.add_child(column)
 	var purse_row: HBoxContainer = HBoxContainer.new()
 	purse_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -369,11 +368,14 @@ func _build_card() -> void:
 func _fit_numbers() -> void:
 	if _card != null and _numbers != null:
 		var room: float = _card.get_parent_area_size().y - 80.0
-		# The faces of the next night come before the last rows of numbers, not before all.
+		# Before two rows of numbers go, the faces of the next night go, then the next goal.
 		_picture.custom_minimum_size.y = NodePicture.STRIP
+		_goal_button.visible = not _goal.is_empty() or progress.is_finished()
 		if _numbers.fit(_card, room) < TreeNumbers.LEAST:
 			_picture.custom_minimum_size.y = 0.0
-			_numbers.fit(_card, room)
+			if _numbers.fit(_card, room) < TreeNumbers.LEAST:
+				_goal_button.visible = false
+				_numbers.fit(_card, room)
 
 
 ## What the player saves for. Pressing it shows the node.
@@ -381,14 +383,14 @@ func _build_goal(column: Control) -> void:
 	_goal_button = Button.new()
 	_goal_button.name = "Goal"
 	_goal_button.theme_type_variation = &"SmallButton"
-	_goal_button.custom_minimum_size = Vector2(0.0, 118.0)
+	_goal_button.custom_minimum_size = Vector2(0.0, 106.0)
 	_goal_button.pressed.connect(_on_goal)
 	column.add_child(_goal_button)
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for side: String in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 12)
+		margin.add_theme_constant_override("margin_" + side, 8 if side in ["top", "bottom"] else 12)
 	_goal_button.add_child(margin)
 	var lines: VBoxContainer = VBoxContainer.new()
 	lines.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -504,8 +506,11 @@ func _refresh_card() -> void:
 	_numbers.show_node(progress, _chosen)
 	_picture.show_node(progress, _chosen)
 	_fit_numbers.call_deferred()
+	# Once more when the words have found their lines.
+	get_tree().create_timer(0.0).timeout.connect(_fit_numbers)
 	var cost: Dictionary = {"cost": SkillTree.cost(_chosen)}
 	var color: Color = Palette.ACCENT
+	var words: StringName = &"AccentLabel"
 	match progress.check_buy(_chosen, full_game):
 		Progress.BuyCheck.OWNED:
 			var root: bool = _chosen == SkillTree.ROOT
@@ -523,19 +528,18 @@ func _refresh_card() -> void:
 		Progress.BuyCheck.OTHER_OATH:
 			var leaving: String = tr("OATH_" + OathBook.gives_way(progress).to_upper())
 			_state.text = tr("TREE_STATE_OATH").format({"name": leaving})
+			words = &"CoachLabel"
 			color = Palette.ACCENT_BRIGHT
 		Progress.BuyCheck.NEEDS_DAWN:
 			var dawns: int = SkillTree.dawns(_chosen)
-			_state.text = tr("TREE_STATE_DAWN")
-			if dawns > 1:
-				_state.text = tr("TREE_STATE_DAWNS").format({"n": dawns})
+			var key: String = "TREE_STATE_DAWNS" if dawns > 1 else "TREE_STATE_DAWN"
+			_state.text = tr(key).format({"n": dawns})
 			color = Palette.TEXT_DIM
 		_:
 			_state.text = tr("TREE_STATE_LOCKED").format(cost)
 			color = Palette.TEXT_DIM
 	_state.modulate = color
-	var owned: bool = progress.has_node(_chosen)
-	_state.theme_type_variation = &"DimLabel" if owned else &"AccentLabel"
+	_state.theme_type_variation = &"DimLabel" if progress.has_node(_chosen) else words
 
 
 ## The numbers of a node before and after it.

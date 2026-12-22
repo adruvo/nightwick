@@ -266,10 +266,18 @@ func test_lost_night_shows_summary_saves_and_opens_the_tree() -> void:
 	tree.choose("slot_2")
 	assert_str(tree.chosen()).is_equal("slot_2")
 	await runner.simulate_frames(3)
-	# The numbers of the lantern take only the room the card has: nothing is pushed off it.
+	# The numbers of the lantern take only the room the card has: nothing is pushed off it. But
+	# light, oil, flame and posts always stand there, whatever the node has to say.
 	assert_int(tree.numbers().shown() % 2).is_equal(0)
-	var bottom: float = tree.begin_button().get_global_rect().end.y
-	assert_float(bottom).is_less_equal(tree.get_global_rect().end.y)
+	for id: String in SkillTree.ids():
+		tree.choose(id)
+		await runner.simulate_frames(2)
+		assert_int(tree.numbers().shown()).override_failure_message(id).is_greater_equal(4)
+		var bottom: float = tree.begin_button().get_global_rect().end.y
+		assert_float(bottom).override_failure_message(id).is_less_equal(
+			tree.get_global_rect().end.y
+		)
+	tree.choose("slot_2")
 	await _key(runner, KEY_Q)
 	assert_object(get_viewport().gui_get_focus_owner()).is_same(tree.begin_button())
 	await _key(runner, KEY_ENTER)
