@@ -92,11 +92,14 @@ tests run thousands of ticks in milliseconds.
   Capacities of those arrays are multiples of `SwarmTexture.WIDTH`.
 - Nightmares are one MultiMesh drawn three times with the uniform `layer`: the crowd, the single
   dangers over it, the bosses on top. `crowd` (from the number alive) thins the small ones and
-  dims deaths and hits, so a great horde does not turn into one mass. Each body is ink dark with
-  an outline in the colour of its kind and casts its own shadow inside its quad (a halo and a
-  blob that falls down the screen), so the horde reads on every ground without a second pass.
+  dims deaths and hits, so a great horde does not turn into one mass. `HordeLayer` owns the mesh
+  and the three passes. Every kind is a creature with its own size, gait and drawing in
+  `horde_shapes.gdshaderinc`: in the dark ink with its eyes and coals, in the light its own
+  colours, warm on the side of the flame, with a long shadow on the other side. With the cheap
+  light the uniform `fine` is 0 and bodies are shaded with screen derivatives instead of two more
+  looks at the shape.
   The boss layer also gets what the boss does (`boss_mood`, `boss_warn`, `boss_hp`,
-  `boss_stolen`, set by `NightView._update_enemies`), so a boss changes its silhouette with its
+  `boss_stolen`, set by `HordeLayer.show_night`), so a boss changes its silhouette with its
   phase and shows a glowing crack for every third of its health it has lost. The rules never read
   any of it. The body the Night Itself takes when it chokes is in `night_body.gdshaderinc`, shared
   with `night_fall.gdshader`: `NightFall` draws its end over the place it fell (the rules are done
@@ -106,9 +109,13 @@ tests run thousands of ticks in milliseconds.
   `NightPosts.boss_aura`), so the boss stands as a dark silhouette in front of it; its rings
   (`NightPosts.boss`) and the ring of a hint that points at it stand outside its body
   (`NightPosts.boss_reach`), never across its face.
-- The lantern has a keeper beside it (`NightPainter.keeper`, `keeper_hand`), drawn in the same
-  `Pen` layer as the lantern, inside the ring of the gauges, over the nightmares, with a warm
-  outline so a horde at the lantern does not swallow it.
+- The keeper in the middle is `KeeperFigure` (`keeper.gdshader`), the posts are `PostFigures`
+  (`posts.gdshader`), both over the nightmares. The posts share their drawing with the buttons of
+  the HUD (`post_picture.gdshaderinc`, `post_icon.gdshader`). Both throw a silhouette away from
+  the flame, and away from the sun at dawn. `KeeperFigure.watch` only reads the sim.
+- `AirLayer` (`air.gdshader`) hangs over the night: haze in the light, dust, fog and the rays of
+  the morning. The cheap light leaves the dust and the soft beams out. `PlacePainter.sun_at`,
+  `sun_light` and the dawn part of `ground_light.gdshaderinc` make the morning of a place.
 - `NightEffects` turns the `ev_*` fields of a step into sparks, bolts and marks. A death is a
   flash, a puff and hot shards, a large body adds a shock ring; a boss that changes its phase
   or falls gets two rings, and `NightFeedback` adds a longer shake and hit-stop. `NightControls`
@@ -239,7 +246,9 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 - The smallest font in the theme is 24 px, which is 16 px on a 1280x800 screen. A test
   enforces it.
 - `ThemeBuilder` builds the theme in code from `Palette`; `tools/build_theme.cmd` saves it
-  to `src/ui/theme/main_theme.tres`, the project default theme. Fonts: Outfit for text, Grenze Gotisch for titles (both OFL).
+  to `src/ui/theme/main_theme.tres`, the project default theme. Buttons and panels are `ForgedBox`, a style box drawn in
+  code (iron, rivets, heat). `HudPainter.frame` forges the frame of a night, `TreeBranches`
+  grows the branches of the ember tree. Fonts: Outfit for text, Grenze Gotisch for titles (both OFL).
 - Every screen works with keyboard, gamepad, mouse and touch: a first focus is set on
   open, focus states are visible, `UiOverlay` locks the screen below a modal and gives the
   focus back on close.

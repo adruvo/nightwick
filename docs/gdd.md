@@ -531,12 +531,12 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
 - Every input answers: posts land with sparks, kills pop and drop embers that fly to the
   lantern and tick the purse up, bites shake the screen, the surge warns with an arc on its
   side, the dawn washes the whole field in daylight and burns the horde away.
-- Each kind has its own silhouette and way of moving: the Mite is a legged bug that hops, the
-  Skitter a lean hunting bug with hooked mandibles, six quick legs and a whipping sting that
-  darts from side to side, the Brood a
-  swelling sack with its young glowing inside, the Hulk a horned beast with plates and two
-  fists that rocks from arm to arm, the Gloom a slow crown of arms around a glowing mouth. The Shade, the Snuffer
-  and the Gleaner keep to the same cold family, the Gleaner shows the embers in its belly.
+- Each kind has its own silhouette, size and gait (0.10.0): the Mite is a small eared imp that hops,
+  the Skitter a low runner with a glowing sting over its back, the Brood a beast that carries a
+  cluster of glowing eggs, the Hulk a shaggy hill with horns and dragging fists, the Gloom a drifting
+  bell with long arms, the Shade a thin figure with open hands, the Snuffer a stooped candle
+  thief, the Gleaner a fat toad with the embers in its belly. In the dark they are ink and eyes,
+  in the light they show their own colours, burn on the side of the flame and throw a shadow.
 - Each boss has a silhouette of its own that changes with what it does, and every third of its
   health it loses opens another glowing crack in it. The Shroudmoth is a death's-head moth: its
   wings are folded into a narrow dart while it is wrapped, thrown wide open with two great eyes
@@ -549,7 +549,7 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   cracks under a post are the brightest lines there. A post that sleeps has a bright cold rim, so it
   is found in the dark and in the crowd. The
   Weaver rears and lifts its front legs before it spins, draws them in while its threads hold and
-  the web on its back burns, and lies on its back with its legs curled up when it falls. The
+  the web on its back burns, and lies with its legs flung out and their ends curled when it falls. The
   Night Itself is torn mist hung with eyes around a maw of teeth that gapes and swallows the mist
   when it breathes, its eyes all turned on the flame. Choked it takes a body (0.9.6): a mask of
   old bone with shut, glowing eyes and a sewn maw under a crown of horns, a torn mantle of mist
@@ -574,8 +574,17 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   runnels of the fen are wider, with dark peat banks and a thin sheen, so they read in the mist.
 - A boss stands dark against its own light: the glow around it is drawn under the nightmares,
   and its rings and the ring of a hint that points at it lie outside its body.
-- The keeper beside the lantern has a warm outline, so nightmares that reach the lantern do not
-  swallow its dark cloak.
+- The keeper is the hero of the picture (0.10.0): a tall hooded figure with a red scarf and a
+  lantern on a staff. It turns to the danger, leans into a flare, flinches at a bite, crouches when
+  the flame runs low, walks on the last hill and takes the hood off at dawn.
+- Every post is a thing of its own with its own light: a spark fork, a bell in its gallows, a crystal
+  in a claw, a mortar, a mirror on a tripod, a horn, a torch basket and a reel of glowing wire.
+  Asleep it is cold iron. The buttons of the HUD show the same figures.
+- The dawn rises from one side of every place: rays, long shadows of things that stand outside the
+  picture, a line of night that draws back over the ground, colours of the place itself.
+- The interface is forged: iron plates with brass corners around the night, buttons of hammered
+  iron, the main button hot from the fire, the night a burning wick, the tree branches with embers
+  inside.
 - All sounds are synthesized in code (`src/core/night_sounds.gd`). Three loops run all the
   time and `NightMix` balances them: a crackling flame bed that roars up with the flare, a
   low drone, and the voice of the horde that grows louder and climbs a fourth as the horde

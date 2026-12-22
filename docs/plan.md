@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.9.7, milestone 7: the content of 1.0)
+## State (0.10.0, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -32,7 +32,8 @@ Playable from the main menu over eight places to the end of the story:
   the Stag at night, and a first look with fresh eyes (see milestone 7), 0.9.5: the card of the
   tree, the summary on phones and the end of the road, 0.9.6: the body and the fall of the Night
   Itself, the credits in the menu, the store button and the menus on phones (see milestone 7),
-  0.9.7: a quiet climax, the face of the choked Night, the boards and the middle of the road.
+  0.9.7: a quiet climax, the face of the choked Night, the boards and the middle of the road,
+  0.10.0: the visual round (the keeper, the posts, the horde, the air, the dawns, the forged interface).
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -187,9 +188,19 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
       the mill, 43 to 50 on the ice, 41 to 47 at the lighthouse; cheaper middle of the tree, see
       `docs/gdd.md`; still the slowest stretch of the road);
    7. a last night of the late middle is a wall of bodies of one size, the kinds are hard to tell
-      apart in it (open).
+      apart in it (better in 0.10.0: every kind has its own shape, size, hide and light; the Hulk
+      still makes the wall).
    `tools\bench.cmd 3000`, three rounds each, 0.9.6 and 0.9.7 in turn: 3.42 and 3.49 ms a frame on the
    stones, 3.91 and 4.06 ms on the last hill.
+   In 0.10.0 only the picture changed, not one rule: `src/sim` and `src/data` are the same. The keeper
+   is a large figure that reacts, eight posts have eight silhouettes, the horde are creatures that
+   change in the light, the air has haze and rays, each dawn has a sun with long shadows, the frame, the
+   buttons and the panels are forged, the ember tree has branches. Checked with `tools\autoplay.cmd look`
+   at 1920x1080, 1280x800 and phone size against the same moments of 0.9.7. Bench
+   (3000, three rounds, medians): 3.05 ms a frame on the stones, 3.11 on the last hill, 4.14 with the
+   Night Itself bare, 4.63 with the Stag bare (one round 5.74), see `docs/testing.md`.
+   Weakest now: the Hulk wall of the late last nights, the flat round pictures of the journey map,
+   the icons of the tree, which are still plain signs.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create, and the wishlist button opens the
    store page), Steam page and demo, the unlock on mobile, 1.0.0 after the playtest fixes.

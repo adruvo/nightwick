@@ -134,6 +134,7 @@ tools\autoplay.cmd first [WxH]     a new player on an empty save, to the second 
 tools\autoplay.cmd crowd [WxH]     the same thick moment of every last night, to compare looks
 tools\autoplay.cmd end [WxH]       the Night Itself breathing, choked, in its last third and its fall
                                    as frame sequences, the end of the road, the credits of the menu
+tools\autoplay.cmd look [WxH]      the same named moments of every place, post, boss and screen
 tools\autoplay.cmd flash           flashes measured with the no-flash mode off and on
 tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
@@ -176,7 +177,8 @@ tools\bench.cmd 3000
 `tools/bench.gd` runs the real hot path: one late night with N nightmares kept alive, all eight posts
 with their strongest nodes firing, embers flying, everything drawn, vsync off. It prints the average, p95 and worst frame
 time, the time of one sim step, the processor and GPU time of drawing and the draw calls. The
-words after the number choose the place and the ground: `tools\bench.cmd 3000 fen lite`. With
+words after the number choose the place and the ground: `tools\bench.cmd 3000 fen lite`. The word
+`boss` keeps the boss of the place bare in its last third (`tools\bench.cmd 3000 hill boss`). With
 `easy` it is the scene of the first measurements (five posts, no strong nodes, the first five
 kinds), with `packs` the horde is thinned like on a phone.
 
@@ -210,6 +212,21 @@ three times in turn: frame avg median 4.40 against 4.03 ms, GPU 0.72 against 0.7
 For 0.9.7 (the face of the Night, the ice, the rims of the posts) 0.9.6 and 0.9.7 ran three times in
 turn on a shared machine: frame avg 3.42 against 3.49 ms on the stones and 3.91 against 4.06 ms on the
 last hill, GPU 1.11 against 1.12 ms and 0.83 against 0.83 ms.
+
+For 0.10.0 (the visual round) 0.9.7 was measured first and the new build later the same night, three
+rounds each on a shared machine. Medians, mean / p95 of a frame and GPU time in ms:
+
+| Place | 0.9.7 | GPU | 0.10.0 | GPU |
+| --- | --- | --- | --- | --- |
+| stones | 4.22 / 8.85 | 1.58 | 3.05 / 8.23 | 2.56 |
+| last hill | 4.28 / 8.28 | 1.24 | 3.11 / 7.02 | 2.41 |
+| ice | 3.69 / 7.60 | 2.83 | 3.36 / 7.91 | 2.97 |
+| last hill, the Night Itself bare (`boss`) | 4.63 / 9.12 | 2.45 | 4.14 / 8.41 | 3.86 |
+| ice, the Stag bare (`boss`) | 3.87 / 7.81 | 2.33 | 4.63 / 9.30 | 4.51 |
+
+The machine was busier in the first half, so the lower means are not a gain: the GPU does more now. The
+Stag is the worst case, one of its three rounds was 5.74 ms. The cheap light turns the finer shading
+of the horde, the dust and the soft beams off.
 
 The day before, with the processor 100 percent busy, the same bench gave p95 12.4 to 17.3 ms:
 that was the load, not the game. The HUD frame makes the window smaller, not the work.
