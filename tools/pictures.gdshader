@@ -7,7 +7,6 @@ render_mode blend_disabled, unshaded;
 
 #include "res://src/game/shaders/shapes.gdshaderinc"
 #include "res://src/game/shaders/ink.gdshaderinc"
-#include "res://src/game/shaders/post_picture.gdshaderinc"
 
 uniform vec2 cells = vec2(8.0, 5.0);
 
@@ -76,8 +75,87 @@ float bow(vec2 u, vec2 c, float r, float thick, float from, float to) {
 	return d;
 }
 
-vec4 post_sign(vec2 u, int type) {
-	return post_picture(u * 1.22 + vec2(0.0, -20.5), Post(type, 1.0, 0.0, normalize(vec2(1.0, -0.5)), vec2(-1.0, -0.6), 0.4 + float(type)));
+// The heads of the posts, not the posts: a medallion of the tree is as small as a fingernail on a
+// phone, and there a whole post on its foot is a dark stick. Few parts, large and bright.
+const vec3 STEEL = vec3(0.62, 0.64, 0.8);
+
+vec4 post_sign(vec4 acc, vec2 u, int type) {
+	vec2 h = vec2(abs(u.x), u.y);
+	switch (type) {
+		case 0: { // spark: a ball of lightning in a fork
+			float fork = min(bar(h, vec2(0.0, 18.0), vec2(17.0, 6.0), 4.0, 4.0), bar(h, vec2(17.0, 6.0), vec2(14.0, -20.0), 4.0, 1.4));
+			solid_part(acc, min(fork, bar(u, vec2(0.0, 18.0), vec2(0.0, 28.0), 5.0, 5.0)), u, STEEL, 3.6);
+			float star = min(bar(h, vec2(0.0, -6.0), vec2(20.0, -6.0), 4.0, 0.2), bar(u, vec2(0.0, -28.0), vec2(0.0, 13.0), 0.2, 4.0));
+			shining(acc, smin(length(u - vec2(0.0, -6.0)) - 10.0, star, 4.0), GOLD, PALE, 5.0);
+			break;
+		}
+		case 1: { // bell
+			shining(acc, length(u - vec2(0.0, 20.0)) - 6.0, HOT, GOLD, 5.0);
+			solid_part(acc, ring(u, vec2(0.0, -23.0), 5.0, 1.8), u, BRASS, 2.0);
+			float side = 9.0 + 11.0 * smoothstep(-14.0, 16.0, u.y) + 4.0 * smoothstep(10.0, 18.0, u.y);
+			float bell = max(abs(u.x) - side, max(-12.0 - u.y, u.y - 17.0)) * 0.85;
+			bell = smin(bell, length(u - vec2(0.0, -10.0)) - 10.0, 4.0);
+			vec3 bronze = vec3(0.42, 0.86, 0.62) * (1.0 - 0.45 * smoothstep(1.8, 0.8, abs(u.y - 9.0)));
+			solid_part(acc, bell, u, bronze, 8.0);
+			break;
+		}
+		case 2: { // prism: a crystal
+			vec2 c = turned(u, -0.22);
+			float gem = max(abs(c.x) - 12.5, max(-(c.y + 29.0) + abs(c.x) * 1.35, c.y - 27.0 + abs(c.x) * 0.9)) * 0.72;
+			lay(acc, gem - 2.4, INK, 1.0);
+			float face = c.x < -4.0 ? 0.35 : (c.x < 5.0 ? 1.0 : 0.62);
+			vec3 amber = mix(vec3(0.72, 0.12, 0.04), vec3(1.0, 0.56, 0.14), face);
+			lay(acc, gem, amber + PALE * 0.55 * exp(-pow(length((c - vec2(0.5, 0.0)) / vec2(4.0, 15.0)), 2.0)), 1.0);
+			lay(acc, max(gem + 1.5, min(abs(c.x + 4.0), abs(c.x - 5.0)) - 0.9), PALE, 0.8);
+			break;
+		}
+		case 3: { // mortar: a pot that has just thrown its coal
+			vec2 c = turned(u - vec2(-3.0, 10.0), -0.5);
+			solid_part(acc, min(length(c - vec2(0.0, 6.0)) - 14.0, box(c, vec2(0.0, -3.0), vec2(13.0, 10.0), 2.0)), u, STEEL * 0.86, 8.0);
+			solid_part(acc, box(c, vec2(0.0, -11.0), vec2(16.0, 4.0), 2.0), u, BRASS * 1.2, 3.4);
+			lay(acc, egg(c, vec2(0.0, -13.0), vec2(11.0, 3.0)), HOT, 1.0);
+			shining(acc, length(u - vec2(15.0, -18.0)) - 8.0, HOT, PALE, 6.0);
+			break;
+		}
+		case 4: // burning glass
+			solid_part(acc, bar(u, vec2(11.0, 13.0), vec2(22.0, 26.0), 4.4, 5.0), u, WOOD * 1.3, 4.0);
+			solid_part(acc, length(u - vec2(-3.0, -5.0)) - 23.0, u, BRASS * 1.15, 4.0);
+			shining(acc, length(u - vec2(-3.0, -5.0)) - 16.0, vec3(0.2, 0.68, 0.7), vec3(0.62, 1.0, 0.94), 13.0);
+			lay(acc, bow(u, vec2(-3.0, -5.0), 10.5, 2.0, 3.3, 4.5), vec3(1.0), 0.95);
+			break;
+		case 5: { // horn, and what it blows
+			float horn = bar(u, vec2(-25.0, 15.0), vec2(-10.0, 15.0), 3.0, 5.0);
+			horn = min(horn, bar(u, vec2(-10.0, 15.0), vec2(4.0, 3.0), 5.0, 8.5));
+			horn = min(horn, bar(u, vec2(4.0, 3.0), vec2(8.0, -11.0), 8.5, 13.0));
+			solid_part(acc, horn, u, BONE * 1.1, 7.0);
+			vec2 mouth = turned(u - vec2(9.5, -14.0), 0.28);
+			solid_part(acc, egg(mouth, vec2(0.0), vec2(16.0, 7.0)), u, BRASS * 1.2, 3.0);
+			lay(acc, egg(mouth, vec2(0.0), vec2(11.5, 4.2)), vec3(0.24, 0.08, 0.05), 1.0);
+			solid_part(acc, box(turned(u - vec2(-9.0, 14.0), 0.35), vec2(0.0), vec2(2.6, 7.6), 1.4), u, BRASS * 1.2, 2.0);
+			break;
+		}
+		case 6: // torch: a basket of fire
+			solid_part(acc, bar(u, vec2(0.0, 14.0), vec2(0.0, 28.0), 4.6, 4.0), u, WOOD * 1.3, 4.0);
+			burn(acc, u, vec2(0.0, 10.0), 38.0, 14.0);
+			solid_part(acc, taper(u, 5.0, 17.0, 17.0, 9.0), u, STEEL * 0.8, 4.0);
+			for (int i = 0; i < 3; i++) {
+				lay(acc, box(u, vec2(-8.0 + 8.0 * float(i), 10.5), vec2(2.0, 3.0), 0.8), GOLD, 1.0);
+			}
+			break;
+		default: { // ember wire: between two pegs
+			for (int i = 0; i < 2; i++) {
+				float x = -20.0 + 40.0 * float(i);
+				solid_part(acc, bar(u, vec2(x, 26.0), vec2(x, -14.0), 5.0, 4.4), u, WOOD * 1.3, 4.0);
+				shining(acc, length(u - vec2(x, -19.0)) - 6.6, GOLD, PALE, 5.0);
+			}
+			for (int i = 0; i < 2; i++) {
+				float y = -8.0 + 17.0 * float(i) + 4.0 * cos(u.x * 0.16);
+				shining(acc, max(abs(u.y - y) - 2.6, abs(u.x) - 19.0), HOT, PALE, 2.6);
+			}
+			break;
+		}
+	}
+	return acc;
 }
 
 vec4 picture(int id, vec2 u) {
@@ -297,7 +375,7 @@ vec4 picture(int id, vec2 u) {
 			}
 			break;
 		default:
-			acc = post_sign(u, id - 26);
+			acc = post_sign(acc, u, id - 26);
 			break;
 	}
 	return acc;

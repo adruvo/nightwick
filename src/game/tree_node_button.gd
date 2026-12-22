@@ -87,7 +87,7 @@ func _draw() -> void:
 		Look.LOCKED:
 			fill = Palette.BACKGROUND
 			ring = Color(Palette.OUTLINE, 0.7)
-			tint = Color(0.36, 0.34, 0.44, 0.8)
+			tint = Color(0.5, 0.48, 0.6, 0.9)
 		Look.FULL_GAME:
 			fill = Palette.BACKGROUND
 			ring = Palette.NIGHT
