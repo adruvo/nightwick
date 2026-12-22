@@ -53,10 +53,12 @@ comes from an inherited variation) and closes the gaps between them so all of it
 
 ## The ground on phones
 
-Phones use the lite ground (`src/game/shaders/ground_lite.gdshader`): the bare ground of a
-place is painted into a texture once, and the noise comes from a texture too. The light, its
-edge and the shadows are the same code as on the desktop. The setting "Light quality" overrides
-it. On a desktop GPU it saves 20 to 47 percent of the GPU time, see `docs/testing.md`.
+Phones use the lite ground (`src/game/shaders/ground_lite.gdshader`). Since 0.11.0 the bare ground
+is painted into a texture once on every machine; the lite one is painted coarser, lit at 0.6 of
+the size of the screen in a viewport of its own and has no light of the posts. The sheet of the
+nightmares (`HordeSheet`) is smaller too. The light, its edge and the shadows are the same code as
+on the desktop. The setting "Light quality" overrides it. What it saves on a desktop GPU is in
+`docs/testing.md`; no real phone was measured.
 
 On the Android emulator (API 36, 2400x1080) the menu night runs at 59 to 60 frames per second,
 which is the limit of its screen.

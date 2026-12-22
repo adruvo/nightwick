@@ -165,7 +165,9 @@ below 0.8 (the definition of WCAG 2.3.1). It plays the
 last night on the ice, the brightest ground, with the whole tree lit. Measured 2026-12-14 over
 682 frames: with the mode off 18 to 19 percent of the picture flashes more than three times a
 second; with it on 0.0 percent, and no cell changes faster than 0.88 per second during flares,
-the second wind and the dawn. Opening a screen is the one quick change that is allowed (5 per
+the second wind and the dawn. For 0.11.0 (the fire of the dawn) 0.10.0 and the new build ran one
+after the other: 32.1 and 30.9 percent with the mode off, 0.0 percent with it on in both, and no
+cell faster than 0.78 and 0.80 per second. Opening a screen is the one quick change that is allowed (5 per
 second, once).
 
 ## Performance bench
@@ -228,7 +230,37 @@ The machine was busier in the first half, so the lower means are not a gain: the
 Stag is the worst case, one of its three rounds was 5.74 ms. The cheap light turns the finer shading
 of the horde, the dust and the soft beams off.
 
-The day before, with the processor 100 percent busy, the same bench gave p95 12.4 to 17.3 ms:
+For 0.11.0 (horde and ground painted once, readable crowds, the burning dawn) 0.10.0 and the new
+build ran three times in turn on 2026-12-22 at 1920x1080. Other work kept the processor 70 to 96
+percent busy and used the GPU too, so all numbers are higher than on a quiet machine. Medians, mean /
+p95 of a frame and GPU time in ms (the GPU number now counts the small viewport of the cheap light):
+
+| Place | 0.10.0 | GPU | 0.11.0 | GPU |
+| --- | --- | --- | --- | --- |
+| stones | 5.74 / 12.8 | 3.29 | 5.45 / 12.3 | 1.05 |
+| fen | 5.20 / 11.7 | 3.94 | 4.18 / 10.5 | 1.09 |
+| bridge | 5.57 / 13.0 | 3.54 | 5.10 / 12.1 | 0.69 |
+| mill | 4.68 / 10.3 | 3.15 | 4.61 / 10.2 | 0.67 |
+| ice | 5.15 / 10.8 | 4.16 | 3.42 / 8.5 | 0.71 |
+| lighthouse | 6.88 / 15.2 | 2.45 | 5.47 / 11.8 | 0.63 |
+| wood | 4.46 / 10.4 | 3.14 | 4.63 / 10.4 | 0.76 |
+| last hill | 5.51 / 11.2 | 2.55 | 5.80 / 11.3 | 0.65 |
+| fen, `boss` | 7.27 / 12.8 | 4.22 | 4.51 / 9.4 | 0.98 |
+| ice, `boss` | 6.45 / 12.7 | 5.90 | 4.65 / 10.1 | 1.42 |
+| wood, `boss` | 5.34 / 10.8 | 5.14 | 4.50 / 9.4 | 1.21 |
+| last hill, `boss` | 5.86 / 12.9 | 4.73 | 5.00 / 10.4 | 1.36 |
+
+The mean of a frame is now the processor: one step of the rules took 3.7 to 6 ms in these runs
+and 3.2 to 4 ms on a quieter machine, where the ice took 2.11 ms a frame and the bare Stag 2.56 ms. The
+limit of 5 ms was not kept in every place under this load. It has to be measured again on a
+quiet machine.
+
+The cheap light, one run each at 3840x2160 with the GPU full: ice 1.68 against 3.05 ms of the full
+light (0.10.0: 2.51 and 6.43), stones 1.74 against 3.01 ms (0.10.0: 2.78 and 8.20). At 1920x1080
+this card hardly notices it (0.73 against 1.05 ms on the stones). `no-ground`, `no-horde` and
+`no-air` after the place leave a layer out, to see what it costs.
+
+The day before 0.10.0, with the processor 100 percent busy, the same bench gave p95 12.4 to 17.3 ms:
 that was the load, not the game. The HUD frame makes the window smaller, not the work.
 
 The picture takes 8 to 10 draw calls. On a free processor the old places took 2.4 to 3.8 ms per

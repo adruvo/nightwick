@@ -530,7 +530,12 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   picture is centred and zoomed for the window, so the whole light and its edge stay in view.
 - Every input answers: posts land with sparks, kills pop and drop embers that fly to the
   lantern and tick the purse up, bites shake the screen, the surge warns with an arc on its
-  side, the dawn washes the whole field in daylight and burns the horde away.
+  side. At dawn a line of fire runs out from the lantern: nightmares char, break and fly off as
+  ash, behind the line the place lies in the low sun with long shadows and birds (0.11.0).
+- However great the horde, the keeper (a line of light, a clearing), the posts and the bodies at
+  the edge of the light stand out; the rows behind them sink into one dark mass (0.11.0).
+- The journey map is one painted land from the stones to the last hill. A place is in the fog, at
+  night or in its morning, and the keeper walks the road to the one that is chosen (0.11.0).
 - Each kind has its own silhouette, size and gait (0.10.0): the Mite is a small eared imp that hops,
   the Skitter a low runner with a glowing sting over its back, the Brood a beast that carries a
   cluster of glowing eggs, the Hulk a shaggy hill with horns and dragging fists, the Gloom a drifting

@@ -95,9 +95,22 @@ tests run thousands of ticks in milliseconds.
   dims deaths and hits, so a great horde does not turn into one mass. `HordeLayer` owns the mesh
   and the three passes. Every kind is a creature with its own size, gait and drawing in
   `horde_shapes.gdshaderinc`: in the dark ink with its eyes and coals, in the light its own
-  colours, warm on the side of the flame, with a long shadow on the other side. With the cheap
-  light the uniform `fine` is 0 and bodies are shaded with screen derivatives instead of two more
-  looks at the shape.
+  colours, warm on the side of the flame, with a long shadow on the other side. The drawings are
+  far too dear to work out for every pixel of 3000 bodies: `HordeSheet` paints every step of every
+  gait once into two pictures (`horde_bake.gdshader`: hide and distance, then facing and glow) and
+  `enemies.gdshader` only reads and lights them. The four bosses stay drawn live
+  (`bosses.gdshader`, `boss_shapes.gdshaderinc`). What both share, from the thinning of a crowd to
+  the ash of the morning, is `horde_walk.gdshaderinc`. A gait must repeat after a whole beat, or it
+  jumps on the sheet. Tables of a shader are read in `vertex()`: in `fragment()` they cost more
+  than the whole drawing.
+- A great horde keeps an order of values (view only): what stands at the edge of the light has
+  a hot outline, behind it bodies sink into the dark in two steps, most of the overlapping Hulks
+  of the back rows become one mass, and bodies step back where the keeper or a post stands.
+  `HordeLayer.crowd` says how full it is; the keeper then gets a line of light and a clearing.
+- The morning is one number, `NightView.dawn`. `HordeLayer.burn_at` turns it into the radius of the
+  fire that runs out from the lantern: the horde chars, breaks into ash and is gone behind it, the
+  ground (`ground_light.gdshaderinc`) turns from night to day along the same line. `DawnBirds`
+  cross the picture afterwards.
   The boss layer also gets what the boss does (`boss_mood`, `boss_warn`, `boss_hp`,
   `boss_stolen`, set by `HordeLayer.show_night`), so a boss changes its silhouette with its
   phase and shows a glowing crack for every third of its health it has lost. The rules never read
@@ -127,10 +140,20 @@ tests run thousands of ticks in milliseconds.
   for all posts, rings and lines. Every painter takes a `Pen`. Stones, reeds and planks are
   only drawn again when the light on them changed (`NightView._scenery_changed`), the reeds
   sway in `scenery.gdshader`.
+- `JourneyMap` is the land of the map: `journey_map.gdshader` paints it once when the map opens or
+  changes its size, with every place in the fog, at night or in its morning. `JourneyPainter`
+  draws the landmarks and their weather over it, the lamps burn as far as the player came and a small
+  `KeeperFigure` walks the road to the chosen place.
+- `PictureSheet` holds the painted signs (tree, powers, twists, achievements) and the landmarks.
+  They are drawn by shaders in `tools/` and rendered into `assets/pictures` with
+  `tools\build_pictures.cmd`. A new sign needs a name in `PictureSheet.NAMES` and a case in
+  `tools/pictures.gdshader` in the same order. `NightPainter.icon` still has the plain ones for
+  small marks in the night.
 - `NightHud` is a solid frame: a bar at the top and a dock at each side. The night is seen
   through the window between them (`NightHud.field`), and `NightView.show_through` centres and
   zooms the picture for that window, so no panel ever lies on a nightmare and no nightmare under a
-  panel. Announcements go to `NightNotes` in the bar, global toasts too (`Toast.lane`); a note
+  panel. Announcements go to `NightNotes` in the bar, over the
+  horizon of the place where the night turns to morning (`HudPainter.horizon`), global toasts too (`Toast.lane`); a note
   with a tag (the gorge) is one running count. While a boss falls and when a night ends in its
   dawn `NightHush` keeps the bar, the hint and the toasts quiet and tells the toasts on the next
   calm screen.
@@ -143,9 +166,9 @@ tests run thousands of ticks in milliseconds.
   `NodeChange.overview`, the main numbers of the whole lantern) are what the tree says about
   itself. Both are plain classes, `TreeScreen` and its `TreeNumbers` only show them.
   A moved node must not let lines cross, `test/unit/tree_goal_test.gd` checks it.
-- `GroundLayer` draws the lit ground. The full shader computes every stone per pixel; the lite
-  one bakes the bare ground of a place into a texture once and only lights it. Both include
-  the same light code. `Settings.wants_cheap_light()` decides: phones by default.
+- `GroundLayer` draws the lit ground. The bare ground of a place is baked into a texture once and
+  every frame only lights it, with the same light code for both settings. The simple light works
+  at 0.6 of the size in a viewport of its own and leaves out the light of the posts. `Settings.wants_cheap_light()` decides: phones by default.
 - `FlashGuard` is the no-flash mode: a layer over everything that keeps the last picture and
   lets the new one in only as fast as the limit allows. `FlashMeter` measures captured frames.
   Code that opens a full screen calls `FlashGuard.screen_changes()` (`UiOverlay` does it).

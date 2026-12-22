@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.10.0, milestone 7: the content of 1.0)
+## State (0.11.0, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -33,7 +33,9 @@ Playable from the main menu over eight places to the end of the story:
   tree, the summary on phones and the end of the road, 0.9.6: the body and the fall of the Night
   Itself, the credits in the menu, the store button and the menus on phones (see milestone 7),
   0.9.7: a quiet climax, the face of the choked Night, the boards and the middle of the road,
-  0.10.0: the visual round (the keeper, the posts, the horde, the air, the dawns, the forged interface).
+  0.10.0: the visual round (the keeper, the posts, the horde, the air, the dawns, the forged interface),
+  0.11.0: the second visual round (half the GPU time, readable crowds, the burning dawn, the painted
+  map and signs).
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -199,8 +201,19 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
    at 1920x1080, 1280x800 and phone size against the same moments of 0.9.7. Bench
    (3000, three rounds, medians): 3.05 ms a frame on the stones, 3.11 on the last hill, 4.14 with the
    Night Itself bare, 4.63 with the Stag bare (one round 5.74), see `docs/testing.md`.
-   Weakest now: the Hulk wall of the late last nights, the flat round pictures of the journey map,
-   the icons of the tree, which are still plain signs.
+   In 0.11.0 again only the picture changed. The horde and the ground are painted once and only lit
+   every frame, so the GPU time fell in every place (medians of 2.5 to 5.9 ms down to 0.6 to 1.4 ms, see `docs/testing.md`).
+   A great horde keeps the keeper, the posts and the nearest bodies in front, the rest sinks into the
+   dark. At dawn a line of fire runs out from the lantern, nightmares char and fly off as ash, the day
+   stands behind it, birds cross it. The journey map is one painted land with eight landmarks, their
+   weather, a road with lamps and the keeper walking on it. The tree, the powers, the twists and the
+   achievements have painted signs. The bar of a night shows the horizon of its place, where the
+   moon sets and the sun comes up. On phones the card of the map ran past the right edge (fixed).
+   The app icon is the keeper with the lantern and the Windows builds carry it (`app_icon_test.gd`
+   guards it). Checked at 1920x1080, 1280x800 in Slovak and phone size.
+   Weakest now: the processor still spends most of a frame on the rules and nothing here changed
+   that; in the thickest crowds a post in the dark is still hard to find among the bodies; the
+   small nodes of the tree are too small on a phone for some of the painted signs.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create, and the wishlist button opens the
    store page), Steam page and demo, the unlock on mobile, 1.0.0 after the playtest fixes.
