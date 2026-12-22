@@ -40,7 +40,10 @@ in the player's hands.
 
 ## Core loop
 
-- **Night** (45 s at first, 9 s longer per survived night up to 90 s, the last night 120 s).
+- **Night** (37 s at first, 9 s longer per survived night up to 80 s, the last night 107 s, the very
+  first last night 66 s). It opens in the middle of things: what would have come in the 9 s before
+  is already on its way, and the first of it steps into the light within two seconds. On the first
+  depth it is half as many, a few steps further out, so there is time to set the first post.
   The player raises and moves a few posts inside the light and works the lantern: point and
   hold to **flare** (a cone of light towards the pointer, faster posts inside it, burns
   light-eaters, costs oil) and tap the **backdraft** (pushes everything in the light back
@@ -55,14 +58,15 @@ in the player's hands.
   with a higher reward. Nobody is asked before the first survived night, and after two losses
   in a row a third card offers the night as it was: twists make a night harder, and a weak
   player was caught in a row of them.
-- **Dawn**. After 5 or 6 survived nights in a place its last night opens: longer, with one
+- **Dawn**. After 3 survived nights at the stones, 6 in the fen and 5 elsewhere the last night opens: longer, with one
   great wave at 80 percent or a boss. Surviving it brings the sunrise of that place and opens
   the road to the next one. The tree and the embers come along.
 
 Every night either unlocks something or visibly moves the purse toward the next node. The
 summary after each night shows how far the flame was held on a line from moon to sun, time,
 nightmares banished, embers gathered, which of them are records (not after the first night,
-where everything is one), and how many embers are missing for the next node. A deep night, a
+where everything is one), and how many embers are missing for the next node. When nothing in the tree
+can be paid yet, its first button leads right into the next night and the tree is the second one. A deep night, a
 candle night and every summary on a phone use two columns: the words on the left, the numbers
 and the button on the right, so a long summary never runs past the screen and a phone can show
 its words a third larger.
@@ -126,10 +130,10 @@ the next node, so almost every night lights something, and a lost last night her
 one by a third. The message at the start of the night says how often the flame will come back.
 Who does not lose never sees it.
 
-| Nights to the first dawn | Before | Now |
-| --- | --- | --- |
-| Clumsy novice (24 seeds, `tools\balance.cmd novice 24`) | more than 60 | 16 to 18 |
-| Plain bot (12 and 18 journeys) | 17 to 22 | 12 to 16 |
+| Nights to the first dawn | Without help | 0.12 | Now |
+| --- | --- | --- | --- |
+| Clumsy novice (24 seeds, `tools\balance.cmd novice 24`) | more than 60 | 16 to 19 | 9 to 10 |
+| Plain bot (12 journeys) | 17 to 22 | 12 to 16 | 7 to 11 |
 
 ### The Weaver
 
@@ -363,7 +367,7 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
   Nightmare health is 1 + 0.12 x depth + 0.022 x depth squared, ember value grows 6 percent
   per depth.
 - Spawn rate starts at 0.5 of the base rate and gains 0.85 during the first night, 0.25 more
-  per depth up to 2.4. A surge comes from the front every 17 s from second 20.
+  per depth up to 2.4. A surge comes from the front every 17 s from second 12.
 - Flame: 10 bites at the start. Oil: 100, the flare burns 30 per second, oil comes back at
   7 per second. With flare power 0.3 the light reaches 66 percent further in the aimed
   direction (falling off with the cube of the cosine), posts in the cone work up to 90
@@ -375,16 +379,16 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
 | Nightmare | Health | Speed | Bite | Embers | Comes | Idea |
 | --- | --- | --- | --- | --- | --- | --- |
 | Mite | 3 | 50 | 1 | 1 | always | the swarm |
-| Skitter | 2 | 104 | 1 | 1 | second 18 | fast, slips past slow posts |
+| Skitter | 2 | 104 | 1 | 1 | second 10 | fast, slips past slow posts |
 | Brood | 9 | 40 | 2 | 3 | depth 1 | splits into 3 mites |
 | Hulk | 40 | 25 | 5 | 7 | depth 3 | tank, a wall for the others |
 | Gloom | 20 | 36 | 2 | 4 | depth 2 | comes from any side, stops at the edge and eats a wedge of light (46 percent, 70 at most) |
-| Shade | 8 | 58 | 2 | 3 | depth 8 | no post sees it outside of the flare, until it is within 42 percent of the light |
+| Shade | 8 | 58 | 2 | 3 | depth 6 | no post sees it outside of the flare, until it is within 42 percent of the light |
 | Snuffer | 14 | 62 | 1 | 4 | depth 12 | runs to the closest burning post and puts it out for 8 s, a post that walks burns again |
 | Gleaner | 34 | 30 | 3 | 5 | depth 15 | swallows embers within 52, pays one and a half times of it when it dies |
 | Shieldback | 30 | 34 | 3 | 7 | depth 19 | its plate stops 88 percent of what comes from ahead: hit it from the side, with a blast, or stun it |
 | Whisperer | 9 | 52 | 2 | 4 | depth 21 | waits outside of the light until six are there, then all run in at once. A flare wakes them one by one |
-| Wisp | 6 | 32 | 2 | 3 | depth 10 | follows the flare: in its cone it runs 1.9 times as fast and drinks 0.35 oil a second. The flare goes elsewhere, or the posts take it first |
+| Wisp | 6 | 32 | 2 | 3 | depth 9 | follows the flare: in its cone it runs 1.9 times as fast and drinks 0.35 oil a second. The flare goes elsewhere, or the posts take it first |
 | Howler | 26 | 44 | 3 | 6 | depth 17 | when it falls, everything within 95 shakes off its stun and runs 1.45 times as fast for 2.5 s. It must fall far from the flame: reach, the mortar, the glass |
 
 | Post | Damage | Every | Reach | Idea |
@@ -396,7 +400,7 @@ Source of truth: `src/data/` and `src/sim/night_params.gd`. Short version:
 | Burning Glass | 34 | 3.6 s | 190 | one heavy ray at the toughest nightmare in reach, up to four times as often inside the flare |
 | Storm Horn | 3 | 3.2 s | 105 | throws everything lit around it back for 0.42 s, and off the loose planks |
 | Torch Post | 0 | 0.5 s | 105 | does not shoot, it is a small lantern of its own: posts can stand beyond the edge of the light |
-| Ember Wire | 4.5 | 0.25 s | 210 | a glowing wire to the closest other post burns whatever crosses it |
+| Ember Wire | 4.5 | 0.25 s | 210 | a glowing wire to the closest other post (never one on its own spot) burns whatever crosses it |
 
 ## Ember Tree
 
@@ -450,7 +454,8 @@ old oath goes out and the new one is lit as far as the embers carry.
 amber tag, what cannot be paid yet shows a ring that fills with the purse, and what is locked is
 small and has no price. Above the words of a node stand how many lights are within reach and the
 **next big light**: the cheapest way to a node that changes how a night is played (`TreeGoal`),
-with what is missing. It is marked in the tree and a press leads to it. A node tells its numbers
+with what is missing. It is marked in the tree and a press leads to it. The card always tells light, oil, flame and posts of
+the lantern: before they go, the faces of the next night and the next goal make room. A node tells its numbers
 as before and after (`NodeChange`). No line crosses another or runs through a foreign light, a
 test checks it.
 
@@ -459,19 +464,28 @@ test checks it.
 The bot plays whole journeys on fixed seeds with each oath. It is a plain player: posts
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
 first and then the cheapest node. Minutes of night time per place, 4 seeds (2026-12-22, the
-numbers of `journey_test.gd`):
+numbers of `journey_test.gd`, 0.13.0):
 
 | Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Flame | 16.8 | 16.6 | 10.6 | 14.0 | 16.4 | 19.4 | 13.8 | 11.6 |
-| March | 16.1 | 11.8 | 10.8 | 18.0 | 17.8 | 16.3 | 12.6 | 9.6 |
-| Ash | 16.0 | 12.5 | 10.6 | 18.3 | 11.9 | 19.6 | 15.1 | 13.8 |
-| Slowest against fastest (limit 1.5) | 1.05 | 1.41 | 1.01 | 1.30 | 1.49 | 1.20 | 1.20 | 1.44 |
+| Flame | 7.9 | 15.0 | 10.3 | 17.3 | 22.2 | 19.7 | 12.1 | 14.1 |
+| March | 6.8 | 10.3 | 13.7 | 13.2 | 19.7 | 20.2 | 12.7 | 10.2 |
+| Ash | 7.8 | 13.4 | 13.8 | 15.1 | 16.9 | 21.6 | 12.6 | 12.1 |
+| Slowest against fastest (limit 1.5) | 1.17 | 1.45 | 1.33 | 1.31 | 1.31 | 1.10 | 1.05 | 1.39 |
+| All three, minutes from the start to the dawn | 7.5 | 20.4 | 33.0 | 48.2 | 67.8 | 88.3 | 100.8 | 112.9 |
+| The same in 0.12 | 16.3 | 30.0 | 40.6 | 57.4 | 72.8 | 91.2 | 105.0 | 116.6 |
+| Nights from the start to the dawn | 9.5 | 20.9 | 30.5 | 41.9 | 58.4 | 74.8 | 84.7 | 93.7 |
+| The same in 0.12 | 14.4 | 24.4 | 31.2 | 42.6 | 53.7 | 66.2 | 76.1 | 83.8 |
 
-A journey is 78 to 90 nights and 109 to 122 minutes of night time, without the time spent in
-the tree and on the map. The first dawn comes on night 12 to 16. Night 1 is lost after about 30
-seconds with 28 to 36 embers (the first node costs 8), the first survived night is night 2 after
-about 77 seconds of play, the largest horde on screen is about 1600 to 2100 nightmares. 73 to 80
+A journey is 107 to 119 minutes of night time on average, without the time spent in
+the tree and on the map: 3 percent shorter than before, with more and shorter nights. Half of
+the time the stones and the fen gave away went to the ice and the lighthouse, which are now the slowest
+part of the road: from the mill on about half of the nights light no node. The horde of the
+fen, the mill, the ice and the lighthouse is a little thinner, because the lantern arrives there with
+fewer lights and no night has empty seconds any more. The two first lights behind the oath of the
+flame cost less (220 and 500), the fen would stand at 1.8 without that and the thinner horde. Night 1 is
+lost with 32 to 38 embers (the first node costs 8), the first survived night is night 2 after
+about 63 seconds of play, the largest horde on screen is about 1600 to 2100 nightmares. 73 to 80
 of the 90 nodes are lit at the end. The march climbs the last hill fastest, it lives from posts
 that move and there all of them have to. The walk was 9 units a second at first: that left the
 other oaths 1.5 times slower, at 7.5 it was 1.19 and later 1.45 again, with one ash seed needing

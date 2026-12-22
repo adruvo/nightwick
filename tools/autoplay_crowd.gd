@@ -5,7 +5,8 @@ extends RefCounted
 
 const Hands: GDScript = preload("res://tools/autoplay_hands.gd")
 
-const SECONDS: float = 100.0
+## Share of the night at which it is thick: right after its great wave.
+const AT: float = 0.835
 
 var _hands: Hands
 
@@ -35,7 +36,7 @@ func play() -> void:
 		var bot: BotPlayer = BotPlayer.new()
 		bot.place_towers(game.sim)
 		var sim: NightSim = game.sim
-		while sim.time < SECONDS and not sim.over:
+		while sim.time < AT * sim.params.duration and not sim.over:
 			sim.flame = maxf(sim.flame, sim.params.flame_max * 0.5)
 			sim.step(bot.decide(sim))
 		print("AUTOPLAY crowd %s: %d nightmares" % [Places.IDS[place], sim.e_count])

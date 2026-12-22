@@ -34,6 +34,7 @@ func test_place_tables_have_one_row_per_place() -> void:
 		Places.BASE_DEPTH,
 		Places.NIGHTS_TO_DAWN,
 		Places.LAST_DEPTH,
+		Places.LAST_SECONDS,
 		Places.HORDE,
 		Places.FLANK,
 		Places.BOSS,

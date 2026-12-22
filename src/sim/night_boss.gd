@@ -7,7 +7,7 @@ extends RefCounted
 
 enum Mood { ASLEEP, CIRCLE, DIVE, BARE, DEAD }
 
-const WAKE_AT: float = 14.0
+const WAKE_AT: float = 8.0
 ## Seconds of a full flare that burn the shroud off.
 const SHROUD_SECONDS: float = 1.5
 const BARE_SECONDS: float = 6.5

@@ -87,7 +87,7 @@ func test_last_night_is_long_and_has_a_fixed_depth() -> void:
 	var params: NightParams = progress.build_params()
 	assert_bool(params.final_night).is_true()
 	assert_int(params.depth).is_equal(Places.LAST_DEPTH[0])
-	assert_float(params.duration).is_equal(NightParams.LAST_NIGHT_SECONDS)
+	assert_float(params.duration).is_equal(Places.LAST_SECONDS[0])
 	var result: NightResult = _result(true, 5)
 	result.final_night = true
 	result.depth = params.depth
@@ -95,6 +95,23 @@ func test_last_night_is_long_and_has_a_fixed_depth() -> void:
 	assert_bool(progress.dawn_reached).is_true()
 	assert_bool(progress.is_last_night()).is_false()
 	assert_int(progress.depth).is_equal(Places.NIGHTS_TO_DAWN[0] + 1)
+
+
+func test_a_save_from_before_the_shorter_first_place_stands_before_its_dawn() -> void:
+	# The stones took six nights until 0.12, now they take three.
+	for depth: int in range(3, 7):
+		var data: Dictionary = {}
+		var old: Progress = Progress.new()
+		old.depth = depth
+		old.nights = 9
+		old.embers = 40
+		old.write_save(data)
+		var progress: Progress = Progress.from_save(data)
+		assert_int(progress.depth).is_equal(depth)
+		assert_int(progress.embers).is_equal(40)
+		assert_bool(progress.is_last_night()).is_true()
+		assert_int(progress.nights_to_dawn()).is_equal(0)
+		assert_bool(progress.build_params().final_night).is_true()
 
 
 func test_apply_result_counts_and_reports_records() -> void:

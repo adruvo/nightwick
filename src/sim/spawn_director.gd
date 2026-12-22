@@ -5,13 +5,19 @@ extends RefCounted
 
 ## Enemies per second at depth 0 before the ramp.
 const BASE_RATE: float = 2.0
-const GRACE_SECONDS: float = 2.5
+## A night begins in the middle of things: what would have come in so many seconds before it is
+## already on its way, the first of it a step outside the light.
+const AHEAD_SECONDS: float = 9.0
+const AHEAD_GAP: float = 14.0
+## The first depth is where people learn to set a post: half as many, and a few steps further.
+const FIRST_GAP: float = 88.0
+const FIRST_SHARE: float = 0.5
 const RAMP_START: float = 0.5
 const RAMP_GAIN: float = 0.85
 const RAMP_GAIN_STEP: float = 0.25
 const RAMP_GAIN_MAX: float = 2.4
 const RAMP_POWER: float = 1.3
-const FIRST_SURGE: float = 20.0
+const FIRST_SURGE: float = 12.0
 const SURGE_EVERY: float = 17.0
 const SURGE_SECONDS: float = 1.4
 const SURGE_ARC: float = 0.4
@@ -80,8 +86,6 @@ func _init() -> void:
 
 ## Stream rate in enemies per second at a moment of the night.
 static func rate_at(params: NightParams, time: float) -> float:
-	if time < GRACE_SECONDS:
-		return 0.0
 	var part: float = clampf(time / params.duration, 0.0, 1.0)
 	var overtime: float = 1.0 + maxf(time - params.duration, 0.0) * OVERTIME_GAIN
 	var gain: float = minf(RAMP_GAIN + RAMP_GAIN_STEP * float(params.depth), RAMP_GAIN_MAX)
@@ -97,7 +101,7 @@ static func tide_at(params: NightParams, time: float) -> float:
 
 
 static func is_high_tide(time: float) -> bool:
-	return fposmod(time - GRACE_SECONDS, TIDE_EVERY) < TIDE_HIGH
+	return fposmod(time, TIDE_EVERY) < TIDE_HIGH
 
 
 ## True when the type can spawn at this depth and time.
@@ -114,7 +118,10 @@ static func is_available(type: int, depth: int, time: float) -> bool:
 func step(sim: NightSim) -> void:
 	var params: NightParams = sim.params
 	var rate: float = rate_at(params, sim.time)
+	var opens: bool = not _front_set
 	_step_front(sim)
+	if opens:
+		_send_ahead(sim, rate)
 	_stream += rate * sim.dt
 	while _stream >= 1.0:
 		_stream -= 1.0
@@ -124,6 +131,33 @@ func step(sim: NightSim) -> void:
 	_step_surge(sim, rate)
 	if params.final_night and not last_wave_done and sim.progress() >= LAST_WAVE_AT:
 		_last_wave(sim, rate)
+
+
+## How far outside the light the first of them stands.
+static func ahead_gap(depth: int) -> float:
+	return FIRST_GAP if depth == 0 else AHEAD_GAP
+
+
+## The stream of the seconds before the night, evenly along its way.
+func _send_ahead(sim: NightSim, rate: float) -> void:
+	var many: int = ceili(rate * AHEAD_SECONDS * (FIRST_SHARE if sim.params.depth == 0 else 1.0))
+	for place: int in many:
+		var walked: float = AHEAD_SECONDS * (1.0 - float(place) / float(many))
+		var type: int = pick_type(sim)
+		_walk_ahead(sim, sim.spawn_at_angle(type, _angle_for(sim, type)), walked)
+
+
+## Puts a new one as far on its way to the light as it comes in some seconds.
+func _walk_ahead(sim: NightSim, index: int, seconds: float) -> void:
+	if index < 0:
+		return
+	var at: Vector2 = Vector2(sim.e_x[index], sim.e_y[index])
+	var far: float = at.length()
+	var edge: float = sim.light_towards(at.x, at.y) + ahead_gap(sim.params.depth)
+	at *= maxf(far - EnemyTypes.SPEED[sim.e_type[index]] * seconds, minf(edge, far)) / far
+	sim.e_x[index] = at.x
+	sim.e_y[index] = at.y
+	sim.e_dist[index] = sqrt(at.x * at.x + at.y * at.y)
 
 
 ## How many nightmares of a kind walk as one now.
@@ -172,7 +206,7 @@ func _step_front(sim: NightSim) -> void:
 		front_angle = sim.terrain.snap(sim.rng.range_float(0.0, TAU))
 		if sim.terrain.has_sails:
 			front_angle = sim.terrain.sail_angle
-		_front_in = sim.params.front_seconds + GRACE_SECONDS
+		_front_in = sim.params.front_seconds
 		fronts = 1
 		sim.ev_front = true
 		sim.ev_front_angle = front_angle

@@ -5,10 +5,9 @@ extends RefCounted
 
 const BASE_RADIUS: float = 165.0
 ## Nights start short and grow with the depth, so the first dawn is never far away.
-const FIRST_NIGHT_SECONDS: float = 45.0
+const FIRST_NIGHT_SECONDS: float = 37.0
 const NIGHT_SECONDS_STEP: float = 9.0
-const NIGHT_SECONDS: float = 90.0
-const LAST_NIGHT_SECONDS: float = 120.0
+const NIGHT_SECONDS: float = 80.0
 ## Wind bends the light from the second depth on and grows to its full strength.
 const WIND_DEPTH: int = 1
 const WIND_FIRST: float = 0.16

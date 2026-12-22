@@ -8,7 +8,8 @@ extends RefCounted
 const Hands: GDScript = preload("res://tools/autoplay_hands.gd")
 
 const NIGHT_AT: float = 27.0
-const CROWD_AT: float = 100.0
+## Share of a last night at which it is thick: right after its great wave.
+const CROWD_AT: float = 0.835
 ## Frames of a dawn that are looked at, counted from its first one.
 const DAWN_FRAMES: PackedInt32Array = [20, 40, 65, 95, 130, 160, 220, 300]
 
@@ -110,7 +111,8 @@ func _place(game: Game, place: int) -> void:
 	await _night(game, place, Progress.PLAIN_NIGHT, NIGHT_AT)
 	await _frames(40)
 	await _hands.shot(id + "_night")
-	var bot: BotPlayer = await _night(game, place, Progress.LAST_NIGHT, CROWD_AT)
+	var thick: float = CROWD_AT * Places.LAST_SECONDS[place]
+	var bot: BotPlayer = await _night(game, place, Progress.LAST_NIGHT, thick)
 	await _frames(40)
 	await _hands.shot(id + "_crowd")
 	if Places.BOSS[place] != EnemyTypes.NONE:
@@ -207,7 +209,8 @@ func _motion(game: Game) -> void:
 		game.sim.flame = game.sim.params.flame_max * 0.12
 		await _frames(12)
 		await _hands.shot("danger_%d" % frame)
-	bot = await _night(game, Places.WOOD, Progress.LAST_NIGHT, CROWD_AT)
+	var thick: float = CROWD_AT * Places.LAST_SECONDS[Places.WOOD]
+	bot = await _night(game, Places.WOOD, Progress.LAST_NIGHT, thick)
 	game.bot = bot
 	for frame: int in 6:
 		game.sim.flame = game.sim.params.flame_max
@@ -248,6 +251,8 @@ func _screens(game: Game) -> void:
 		progress.place_dawn[place] = 1 if place < Places.ICE else 0
 	progress.place = Places.ICE
 	progress.depth = Places.NIGHTS_TO_DAWN[Places.ICE]
+	# The cards come once a last night was tried.
+	progress.tries = 1
 	game.open_tree()
 	game.ask_night()
 	await _hands.wait(0.8)

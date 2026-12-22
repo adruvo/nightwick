@@ -117,7 +117,7 @@ func _react_to_twist(sim: NightSim) -> void:
 	if sim.twists.eclipse_warning and not _moon_told:
 		_hud.note(_view.tr("NIGHT_ECLIPSE"))
 	_moon_told = sim.twists.eclipse_warning
-	if sim.params.tides and sim.time > SpawnDirector.GRACE_SECONDS:
+	if sim.params.tides:
 		var high: bool = SpawnDirector.is_high_tide(sim.time)
 		if high and not _high_tide:
 			_hud.note(_view.tr("NIGHT_TIDE"))

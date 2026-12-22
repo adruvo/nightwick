@@ -4,8 +4,9 @@ extends GdUnitTestSuite
 
 const SEEDS: int = 8
 const MAX_NIGHTS: int = 40
-const MOST_NIGHTS: int = 20
-const USUAL: PackedInt32Array = [12, 18]
+const LEAST_NIGHTS: int = 7
+const MOST_NIGHTS: int = 14
+const USUAL: PackedInt32Array = [8, 12]
 ## Nights in a row that may be lost before a morning or a new node comes.
 const DROUGHT: int = 3
 
@@ -23,7 +24,9 @@ func test_a_novice_sees_the_first_dawn_in_time() -> void:
 		var note: String = run.report()
 		print(note)
 		assert_bool(run.reached(0)).override_failure_message(note).is_true()
-		assert_int(run.nights[0]).override_failure_message(note).is_between(10, MOST_NIGHTS)
+		assert_int(run.nights[0]).override_failure_message(note).is_between(
+			LEAST_NIGHTS, MOST_NIGHTS
+		)
 		assert_int(run.drought).override_failure_message(note).is_less_equal(DROUGHT)
 		nights.append(run.nights[0])
 	nights.sort()

@@ -82,7 +82,7 @@ func _place(game: Game, place: int) -> void:
 	elif Places.BOSS[place] == EnemyTypes.NIGHT:
 		await _night(game)
 	else:
-		await _until_time(game, 100.0)
+		await _until_time(game, 0.835 * game.sim.params.duration)
 		await _hands.shot(id + "_last_night")
 	game.bot = null
 	game.sim.flame = 1000.0

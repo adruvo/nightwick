@@ -11,13 +11,13 @@ func _sim(depth: int = 0, final_night: bool = false) -> NightSim:
 	params.final_night = final_night
 	params.flame_max = 1000000.0
 	if final_night:
-		params.duration = NightParams.LAST_NIGHT_SECONDS
+		params.duration = Places.LAST_SECONDS[0]
 	return NightSim.new(params, 1.0 / 30.0)
 
 
 func test_rate_ramps_through_the_night_and_with_density() -> void:
 	var params: NightParams = NightParams.new()
-	assert_float(SpawnDirector.rate_at(params, 0.0)).is_equal(0.0)
+	assert_float(SpawnDirector.rate_at(params, 0.0)).is_greater(0.0)
 	var early: float = SpawnDirector.rate_at(params, 5.0)
 	var late: float = SpawnDirector.rate_at(params, 85.0)
 	assert_float(early).is_greater(0.0)
@@ -27,6 +27,38 @@ func test_rate_ramps_through_the_night_and_with_density() -> void:
 	assert_float(SpawnDirector.rate_at(deep, 85.0)).is_greater(late * 2.0)
 	params.horde_mult = 2.0
 	assert_float(SpawnDirector.rate_at(params, 85.0)).is_equal_approx(late * 2.0, 0.001)
+
+
+func test_every_night_has_something_to_do_within_two_seconds() -> void:
+	for place: int in Places.COUNT:
+		for depth: int in [Places.BASE_DEPTH[place], Places.LAST_DEPTH[place]]:
+			var params: NightParams = NightParams.new()
+			params.seed_value = 3
+			params.depth = depth
+			params.place = place
+			params.final_night = depth == Places.LAST_DEPTH[place]
+			var sim: NightSim = NightSim.new(params, 1.0 / 30.0)
+			while sim.time < 2.0:
+				sim.step(_idle)
+			assert_int(sim.lit_count()).is_greater(0)
+			# But nobody is bitten before the first post can stand.
+			assert_float(sim.flame).is_equal(sim.params.flame_max)
+
+
+func test_what_is_ahead_of_a_night_comes_as_a_stream_and_not_as_one_blow() -> void:
+	var sim: NightSim = _sim()
+	sim.step(_idle)
+	var near: int = 0
+	for index: int in sim.e_count:
+		near += 1 if sim.e_dist[index] < sim.light + 60.0 else 0
+		assert_float(sim.e_dist[index]).is_greater(sim.light)
+	assert_int(sim.e_count).is_between(3, 8)
+	assert_int(near).is_equal(0)
+	# Later nights open with a full stream that touches the light.
+	var later: NightSim = _sim(3)
+	later.step(_idle)
+	assert_int(later.e_count).is_greater(sim.e_count * 2)
+	assert_int(later.count_within(later.light + 60.0)).is_between(1, 8)
 
 
 func test_types_arrive_with_depth_and_time() -> void:

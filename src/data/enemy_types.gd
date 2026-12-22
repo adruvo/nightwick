@@ -52,11 +52,11 @@ const RADIUS: PackedFloat32Array = [
 ]
 ## First night depth that can spawn the type.
 const MIN_DEPTH: PackedInt32Array = [
-	0, 0, 1, 3, 2, 9999, 8, 12, 15, 9999, 19, 21, 9999, 9999, 10, 17
+	0, 0, 1, 3, 2, 9999, 6, 12, 15, 9999, 19, 21, 9999, 9999, 9, 17
 ]
 ## Seconds into the night before the type appears at its first depth.
 const MIN_TIME: PackedFloat32Array = [
-	0.0, 18.0, 16.0, 24.0, 20.0, 0.0, 12.0, 14.0, 16.0, 0.0, 12.0, 14.0, 0.0, 0.0, 14.0, 16.0
+	0.0, 10.0, 8.0, 14.0, 12.0, 0.0, 6.0, 6.0, 8.0, 0.0, 6.0, 6.0, 0.0, 0.0, 6.0, 8.0
 ]
 ## Relative spawn weight once available.
 const WEIGHT: PackedFloat32Array = [

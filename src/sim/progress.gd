@@ -423,7 +423,7 @@ func build_params(choice: String = "") -> NightParams:
 	elif is_last_night() and (choice.is_empty() or choice == LAST_NIGHT):
 		params.final_night = true
 		params.depth = Places.LAST_DEPTH[place]
-		params.duration = NightParams.LAST_NIGHT_SECONDS
+		params.duration = Places.LAST_SECONDS[place]
 		params.boss = Places.BOSS[place]
 		if params.boss != EnemyTypes.NONE:
 			params.horde_mult *= Places.BOSS_HORDE
