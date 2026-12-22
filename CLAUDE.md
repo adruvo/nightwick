@@ -94,9 +94,12 @@ tools\fetch_godotsteam.cmd           GodotSteam binaries, once per clone
 - A new tree node needs: a row in `SkillTree.NODES` or `SkillFarNodes.NODES` (after the nodes
   it requires), an effect key `NightParams.apply` knows, `NODE_<ID>` and `NODE_<ID>_DESC` in the CSV. Tests check
   all three.
-- Nightmares are drawn by `src/game/shaders/enemies.gdshader` from a MultiMesh. A new kind
-  needs a row in every `EnemyTypes` table, a size and a shape in the shader. A new boss extends
-  `NightBoss` and gets a row in `Places.BOSS`.
+- Nightmares are drawn from a MultiMesh in two steps: `HordeSheet` paints every gait once
+  (`horde_bake.gdshader`), `enemies.gdshader` only reads and lights that sheet. A new kind needs a
+  row in every `EnemyTypes` table, a size and a layer in `horde_walk.gdshaderinc`, a shape in
+  `horde_shapes.gdshaderinc` and its gait in `horde_sheet.gdshaderinc`. A new boss extends
+  `NightBoss`, gets a row in `Places.BOSS` and is drawn live by `bosses.gdshader`
+  (`boss_shapes.gdshaderinc`).
 - Hot loops in `NightSim`, `NightTowers`, `NightEmbers` and `NightView` use packed arrays
   and must not allocate per tick. Check with `tools\bench.cmd 3000`.
 - The edge of the light is `NightSim.shape_at`, 64 directions. Never compare a distance with
