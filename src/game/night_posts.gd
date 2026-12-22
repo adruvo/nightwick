@@ -7,29 +7,54 @@ extends RefCounted
 const REACH_PER_RADIUS: float = 2.2
 ## The hint ring around a boss stands this far outside the boss rings.
 const HINT_OUTSIDE: float = 16.0
+## Middle and half axes of the gauges on the ground.
+const GAUGE_AT: Vector2 = Vector2(0.0, 20.0)
+const GAUGE: Vector2 = Vector2(62.0, 30.0)
 
 
-## Flame on the left of the lantern, oil on the right.
+## The two gauges lie on the ground around the feet of the keeper: the flame on the left, the
+## oil on the right, both empty from the back and their signs stand in front.
 static func gauges(ci: Pen, sim: NightSim) -> void:
 	var flame_share: float = clampf(sim.flame / maxf(sim.params.flame_max, 1.0), 0.0, 1.0)
 	var oil_share: float = clampf(sim.oil / maxf(sim.params.oil_max, 1.0), 0.0, 1.0)
-	var back: Color = Color(0.0, 0.0, 0.0, 0.55)
-	var gap: float = 0.35
-	var span: float = PI - gap * 2.0
-	ci.draw_arc(Vector2.ZERO, 43.0, PI * 0.5 + gap, PI * 1.5 - gap, 24, back, 7.0, true)
-	ci.draw_arc(Vector2.ZERO, 43.0, -PI * 0.5 + gap, PI * 0.5 - gap, 24, back, 7.0, true)
-	# What the two arcs are: the flame that must not go out and the oil that flares burn.
-	NightPainter.icon(ci, "flame", Vector2(-9.5, 44.0), 18.0, Color("fff3c4"))
-	NightPainter.icon(ci, "oil", Vector2(9.5, 44.0), 18.0, Palette.ACCENT)
-	var flame_color: Color = Palette.negative().lerp(Color("fff3c4"), flame_share)
-	if flame_share > 0.0:
-		var from: float = PI * 0.5 + gap
-		var to: float = from + span * flame_share
-		ci.draw_arc(Vector2.ZERO, 43.0, from, to, 24, flame_color, 4.5, true)
-	if oil_share > 0.0:
-		var from: float = PI * 0.5 - gap
-		var oil_color: Color = Palette.EMBER if sim.flaring else Palette.ACCENT
-		ci.draw_arc(Vector2.ZERO, 43.0, from, from - span * oil_share, 24, oil_color, 4.5, true)
+	var flame_color: Color = Palette.negative().lerp(
+		Color("ffe9a8"), smoothstep(0.1, 0.6, flame_share)
+	)
+	var oil_color: Color = Palette.EMBER if sim.flaring else Color("ff9d2e")
+	_gauge(ci, 1.0, flame_share, flame_color)
+	_gauge(ci, -1.0, oil_share, oil_color)
+	NightPainter.icon(ci, "flame", GAUGE_AT + Vector2(-13.0, GAUGE.y + 1.0), 21.0, flame_color)
+	NightPainter.icon(ci, "oil", GAUGE_AT + Vector2(13.0, GAUGE.y + 1.0), 19.0, oil_color)
+
+
+static func _gauge(ci: Pen, side: float, share: float, color: Color) -> void:
+	var gap: float = 0.36
+	ci.draw_polyline(_bow(side, gap, 1.0), Color(0.03, 0.02, 0.05, 0.82), 11.0, true)
+	ci.draw_polyline(_bow(side, gap, 1.0), Color(0.36, 0.27, 0.2, 0.9), 8.4, true)
+	ci.draw_polyline(_bow(side, gap, 1.0), Color(0.05, 0.035, 0.07, 1.0), 6.2, true)
+	if share > 0.01:
+		ci.draw_polyline(_bow(side, gap, share), color.darkened(0.25), 5.4, true)
+		ci.draw_polyline(_bow(side, gap, share), color.lightened(0.15), 2.6, true)
+
+
+## A bow on the ground from the front to the back on one side, share of the way.
+static func _bow(side: float, gap: float, share: float) -> PackedVector2Array:
+	var points: PackedVector2Array = PackedVector2Array()
+	for step: int in 25:
+		var turn: float = PI * 0.5 + side * (gap + (PI - gap * 1.6) * share * float(step) / 24.0)
+		points.append(GAUGE_AT + Vector2(cos(turn) * GAUGE.x, sin(turn) * GAUGE.y))
+	return points
+
+
+## A ring on the ground around the foot of a post. share of a full turn.
+static func foot_ring(
+	ci: Pen, at: Vector2, color: Color, share: float, reach: float = 24.0, wide: float = 2.6
+) -> void:
+	var points: PackedVector2Array = PackedVector2Array()
+	for step: int in 33:
+		var turn: float = -PI * 0.5 + TAU * share * float(step) / 32.0
+		points.append(at + Vector2(cos(turn) * reach, 8.0 + sin(turn) * reach * 0.55))
+	ci.draw_polyline(points, color, wide, true)
 
 
 ## Light on the posts, beams and mortar shells, on the additive layer.
@@ -41,23 +66,16 @@ static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -
 			continue
 		var at: Vector2 = shown[index]
 		var kick: float = clampf(1.0 - towers.since_shot[index] / 0.2, 0.0, 1.0)
-		var top: Vector2 = (
-			at
-			+ (
-				Vector2(0.0, -14.0 if towers.type[index] == TowerTypes.SPARK else -5.0)
-				* NightView.POST_SCALE
-			)
-		)
-		var hot: Color = Color(1.0, 0.7, 0.35, 0.55 + 0.4 * kick)
-		NightPainter.glow(ci, top, 15.0 + 12.0 * kick, hot)
+		var type: int = towers.type[index]
+		var top: Vector2 = at + PostFigures.head(type)
+		var own: Color = PostFigures.LIGHTS[clampi(type, 0, PostFigures.LIGHTS.size() - 1)]
+		var beat: float = 0.9 + 0.1 * sin(sim.time * 5.0 + float(index) * 2.1)
+		NightPainter.glow(ci, top, (30.0 + 22.0 * kick) * beat, Color(own, 0.34 + 0.5 * kick))
+		NightPainter.glow(ci, at + Vector2(0.0, 7.0), 34.0, Color(own, 0.16 + 0.2 * kick))
 		# Fresh from a march: the post burns brighter until the rush is over.
 		var rush: float = towers.rush[index] / NightTowers.RUSH_SECONDS
 		if rush > 0.0:
-			var left: float = TAU * rush
-			var ring: Color = Color(1.0, 0.8, 0.45, 0.65)
-			ci.draw_arc(
-				at + Vector2(0.0, 6.5), 23.0, -PI * 0.5, left - PI * 0.5, 28, ring, 2.6, true
-			)
+			foot_ring(ci, at, Color(1.0, 0.8, 0.45, 0.8), rush, 27.0)
 		if sim.over:
 			# The night is done: no shot hangs in the daylight.
 			continue
@@ -65,19 +83,27 @@ static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -
 			_wires(ci, sim, shown, index, kick)
 		if towers.type[index] == TowerTypes.BEAM and towers.since_shot[index] < 0.16:
 			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index])
-			ci.draw_line(top, aim, Color(1.0, 0.5, 0.2, 0.4), 9.0)
-			ci.draw_line(top, aim, Color(1.0, 0.92, 0.75, 0.9), 2.6)
+			ci.draw_line(top, aim, Color(1.0, 0.26, 0.06, 0.4), 15.0)
+			ci.draw_line(top, aim, Color(1.0, 0.5, 0.16, 0.6), 7.0)
+			ci.draw_line(top, aim, Color(1.0, 0.93, 0.75, 0.95), 2.6)
+			NightPainter.glow(ci, aim, 26.0, Color(1.0, 0.5, 0.2, 0.8))
 		if towers.type[index] == TowerTypes.LENS and towers.since_shot[index] < 0.3:
 			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index])
 			var left_over: float = 1.0 - towers.since_shot[index] / 0.3
-			ci.draw_line(top, aim, Color(1.0, 0.45, 0.15, 0.45 * left_over), 22.0 * left_over)
-			ci.draw_line(top, aim, Color(1.0, 0.95, 0.8, left_over), 5.0)
+			ci.draw_line(top, aim, Color(0.3, 0.8, 0.72, 0.4 * left_over), 30.0 * left_over)
+			ci.draw_line(top, aim, Color(0.75, 1.0, 0.92, 0.6 * left_over), 12.0 * left_over)
+			ci.draw_line(top, aim, Color(1.0, 1.0, 0.92, left_over), 4.0)
 	for index: int in 0 if sim.over else towers.shell_count:
 		var turn: float = 1.0 - towers.shell_time[index] / TowerTypes.MORTAR_FLIGHT
 		var from: Vector2 = Vector2(towers.shell_from_x[index], towers.shell_from_y[index])
 		var to: Vector2 = Vector2(towers.shell_x[index], towers.shell_y[index])
-		var at: Vector2 = from.lerp(to, turn) + Vector2(0.0, -sin(turn * PI) * 60.0)
-		NightPainter.glow(ci, at, 13.0 + 8.0 * sin(turn * PI), Color(1.0, 0.75, 0.4, 1.0))
+		from += PostFigures.head(TowerTypes.MORTAR)
+		# A burning pot with a tail of sparks.
+		for spark: int in 6:
+			var before: float = maxf(turn - 0.045 * float(spark), 0.0)
+			var at: Vector2 = from.lerp(to, before) + Vector2(0.0, -sin(before * PI) * 85.0)
+			var left: float = 1.0 - float(spark) / 6.0
+			NightPainter.glow(ci, at, 19.0 * left + 3.0, Color(1.0, 0.42 + 0.4 * left, 0.2, left))
 		var mark: Color = Color(1.0, 0.5, 0.2, 0.25)
 		ci.draw_arc(to, TowerTypes.MORTAR_BLAST * 0.5, 0.0, TAU, 24, mark, 1.5)
 
@@ -90,8 +116,8 @@ static func _wires(
 		var end: int = sim.towers.wire_end(sim, index, nth)
 		if end < 0:
 			return
-		var from: Vector2 = shown[index] + Vector2(0.0, -10.0)
-		var to: Vector2 = shown[end] + Vector2(0.0, -8.0)
+		var from: Vector2 = shown[index] + PostFigures.head(TowerTypes.WIRE)
+		var to: Vector2 = shown[end] + Vector2(0.0, -20.0)
 		var wire: PackedVector2Array = PackedVector2Array()
 		for step: int in 11:
 			var part: float = float(step) / 10.0
@@ -121,9 +147,9 @@ static func thread(ci: Pen, one: Vector2, other: Vector2) -> void:
 
 
 ## The post under the pointer before it is placed or dropped.
-static func ghost(ci: Pen, type: int, at: Vector2, ok: bool, reach: float) -> void:
+static func ghost(ci: Pen, at: Vector2, ok: bool, reach: float) -> void:
 	var good: Color = Palette.ACCENT_BRIGHT if ok else Palette.negative()
-	NightPainter.tower(ci, type, at, 1.0, ok, -at, 0.0)
+	foot_ring(ci, at, good, 1.0, 25.0, 3.0)
 	if reach > 0.0:
 		var segments: int = 28
 		for index: int in segments:
@@ -136,7 +162,9 @@ static func ghost(ci: Pen, type: int, at: Vector2, ok: bool, reach: float) -> vo
 
 
 ## Where every post would stand after a march, with a line from where it stands now.
-static func march(ci: Pen, sim: NightSim, spots: PackedVector2Array, ok: bool) -> void:
+static func march(
+	ci: Pen, figures: PostFigures, sim: NightSim, spots: PackedVector2Array, ok: bool
+) -> void:
 	var color: Color = Palette.ACCENT_BRIGHT if ok else Palette.negative()
 	var towers: NightTowers = sim.towers
 	for index: int in towers.count:
@@ -145,8 +173,8 @@ static func march(ci: Pen, sim: NightSim, spots: PackedVector2Array, ok: bool) -
 		if from.distance_to(to) > 16.0:
 			var way: Vector2 = (to - from).normalized()
 			ci.draw_dashed_line(from + way * 16.0, to - way * 18.0, Color(color, 0.8), 2.4, 9.0)
-		NightPainter.tower(ci, towers.type[index], to, 1.0, ok, to, 0.0)
-		ci.draw_arc(to + Vector2(0.0, 5.0), 17.0, 0.0, TAU, 24, Color(color, 0.9), 1.8, true)
+		figures.add(towers.type[index], to, ok, to, 0.0)
+		foot_ring(ci, to, Color(color, 0.9), 1.0)
 
 
 ## Radius of the rings around a boss: just outside its body, so they never cross its face.
@@ -263,13 +291,13 @@ static func threads(ci: Pen, sim: NightSim, shown: PackedVector2Array, time: flo
 		for loop: int in 4:
 			var y: float = 6.0 - 7.0 * float(loop)
 			ci.draw_line(
-				at + Vector2(-10.0, y),
-				at + Vector2(10.0, y - 4.0),
+				at + Vector2(-13.0, y * 1.6),
+				at + Vector2(13.0, y * 1.6 - 5.0),
 				Color(0.88, 0.86, 1.0),
 				2.2,
 				true
 			)
-		ci.draw_arc(at + Vector2(0.0, 8.0), 21.0, 0.0, TAU, 28, Color(0.88, 0.86, 1.0, 0.7), 2.4)
+		foot_ring(ci, shown[index], Color(0.88, 0.86, 1.0, 0.8), 1.0)
 
 
 ## The Night breathes in: light runs from the lantern into it and a ring closes. Only a closed

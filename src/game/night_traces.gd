@@ -41,7 +41,7 @@ static func smoke(ci: Pen, sim: NightSim, shown: PackedVector2Array, time: float
 		var left: float = sim.towers.snuffed[index]
 		if left <= 0.0:
 			continue
-		var at: Vector2 = shown[index] + Vector2(0.0, -18.0)
+		var at: Vector2 = shown[index] + PostFigures.head(sim.towers.type[index])
 		var thread: PackedVector2Array = PackedVector2Array()
 		for step: int in 9:
 			var up: float = float(step) * 5.0
@@ -49,9 +49,7 @@ static func smoke(ci: Pen, sim: NightSim, shown: PackedVector2Array, time: float
 		ci.draw_polyline(thread, Color(0.72, 0.76, 0.86, 0.7), 2.4, true)
 		var share: float = TAU * (1.0 - left / EnemyTypes.SNUFF_SECONDS)
 		var ring: Color = Color(0.62, 0.95, 0.82, 0.8)
-		ci.draw_arc(
-			shown[index] + Vector2(0.0, 5.0), 19.0, -PI * 0.5, share - PI * 0.5, 28, ring, 2.4
-		)
+		NightPosts.foot_ring(ci, shown[index], ring, share / TAU)
 
 
 ## The old glass of the lighthouse: a bow of cut lenses that turns with the beam.
