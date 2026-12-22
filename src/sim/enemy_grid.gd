@@ -152,14 +152,6 @@ func gather_line(sim: NightSim, at: Vector2, way: Vector2, length: float, wide: 
 	return count
 
 
-## Collects every nightmare into found. Returns how many.
-func gather_all(sim: NightSim) -> int:
-	build(sim)
-	for index: int in sim.e_count:
-		found[index] = index
-	return sim.e_count
-
-
 ## Damages nightmares within reach, up to limit of them. reach must not exceed CELL.
 ## brittle_most caps what brittleness adds to this damage (see NightSim.damage). Returns how many.
 func damage_near(

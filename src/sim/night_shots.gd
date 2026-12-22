@@ -10,6 +10,8 @@ const JUMP_REACH: float = 95.0
 const JUMP_SHARE: float = 1.0
 ## Half the radius of the largest body: a line burns what it touches this far from its edge.
 const WIDEST: float = 30.0
+## Posts closer than one unit (squared) stand on the same spot.
+const SAME_SPOT: float = 1.0
 
 var count: int = 0
 var type: PackedInt32Array = PackedInt32Array()
@@ -308,7 +310,9 @@ func _fire_torch(sim: NightSim, index: int) -> bool:
 	return sim.grid.damage_round(sim, x[index], y[index], far, amount) > 0
 
 
-## The posts a wire post is joined to now: the closest ones in reach. -1 for none.
+## The posts a wire post is joined to now: the closest ones in reach, but never one on its own
+## spot. A march that finds no free ground can leave two posts there, and a wire without a length
+## has no direction either. -1 for none.
 func wire_end(sim: NightSim, index: int, nth: int = 0) -> int:
 	var far: float = reach(sim, index) ** 2
 	var first: int = -1
@@ -319,7 +323,7 @@ func wire_end(sim: NightSim, index: int, nth: int = 0) -> int:
 			if other == index or other == first:
 				continue
 			var squared: float = position(index).distance_squared_to(position(other))
-			if squared <= best_squared:
+			if squared <= best_squared and squared > SAME_SPOT:
 				best = other
 				best_squared = squared
 		if turn == nth:
@@ -348,12 +352,7 @@ func _burn_between(sim: NightSim, from: Vector2, to: Vector2, amount: float) -> 
 	var ys: PackedFloat32Array = sim.e_y
 	var types: PackedInt32Array = sim.e_type
 	var wide: float = TowerTypes.WIRE_WIDTH + WIDEST
-	# Two posts on one spot leave the wire without a direction: then it burns the whole horde.
-	var count_near: int = (
-		sim.grid.gather_all(sim)
-		if way.length_squared() < 0.99
-		else sim.grid.gather_line(sim, from, way, length, wide)
-	)
+	var count_near: int = sim.grid.gather_line(sim, from, way, length, wide)
 	for at: int in count_near:
 		var enemy: int = sim.grid.found[at]
 		var ex: float = xs[enemy] - from.x

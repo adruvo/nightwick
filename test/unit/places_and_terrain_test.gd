@@ -247,7 +247,6 @@ func test_enemy_grid_gathers_the_same_as_a_full_search_while_they_come_and_fall(
 			var along: float = off.dot(way)
 			if along >= 0.0 and along <= reach and absf(off.cross(way)) <= 40.0:
 				assert_bool(line.has(enemy)).is_true()
-		assert_int(sim.grid.gather_all(sim)).is_equal(sim.e_count)
 
 
 ## What the grid found, and nothing twice.

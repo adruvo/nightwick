@@ -145,6 +145,28 @@ func test_a_wire_burns_what_crosses_it_and_nothing_else() -> void:
 	assert_float(sim.e_hp[beside]).is_equal(hp)
 
 
+## A march without free ground can leave two posts on one spot. The wire between them had no
+## direction and burned the whole horde.
+func test_a_wire_on_the_spot_of_another_post_never_burns_the_whole_horde() -> void:
+	var sim: NightSim = _sim(Places.STONES)
+	sim.towers.place(sim, TowerTypes.BELL, Vector2(190.0, -60.0))
+	sim.towers.place(sim, TowerTypes.WIRE, Vector2(190.0, 60.0))
+	sim.towers.x[1] = sim.towers.x[0]
+	sim.towers.y[1] = sim.towers.y[0]
+	var hp: PackedFloat32Array = PackedFloat32Array()
+	for step: int in 24:
+		var way: Vector2 = Vector2.RIGHT.rotated(TAU * float(step) / 24.0) * 240.0
+		sim.e_speed[sim.spawn_enemy(EnemyTypes.HULK, way.x, way.y)] = 0.0
+		hp.append(sim.e_hp[step])
+	_run(sim, TowerTypes.SETUP_SECONDS + 1.0)
+	assert_int(sim.towers.wire_end(sim, 1)).is_equal(-1)
+	for step: int in 24:
+		assert_float(sim.e_hp[step]).is_equal(hp[step])
+	# With a third post in reach the wire runs there.
+	sim.towers.place(sim, TowerTypes.BELL, Vector2(190.0, 60.0))
+	assert_int(sim.towers.wire_end(sim, 1)).is_equal(2)
+
+
 func test_the_shield_stops_what_comes_from_ahead() -> void:
 	var sim: NightSim = _sim(Places.STONES)
 	var shell: int = sim.spawn_enemy(EnemyTypes.SHELL, 200.0, 0.0)
