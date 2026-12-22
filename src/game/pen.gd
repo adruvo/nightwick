@@ -70,6 +70,8 @@ func draw_texture_rect(texture: Texture2D, rect: Rect2, _tile: bool, color: Colo
 ## A piece of a sheet of pictures. It follows draw_set_transform.
 func draw_texture_part(texture: Texture2D, rect: Rect2, part: Rect2, color: Color) -> void:
 	flush()
+	# Small signs come from large cells.
+	_item.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	if _moved:
 		_item.draw_set_transform_matrix(_move)
 	_item.draw_texture_rect_region(texture, rect, part, color)
