@@ -10,7 +10,7 @@ const Hands: GDScript = preload("res://tools/autoplay_hands.gd")
 const NIGHT_AT: float = 27.0
 const CROWD_AT: float = 100.0
 ## Frames of a dawn that are looked at, counted from its first one.
-const DAWN_FRAMES: PackedInt32Array = [40, 95, 160, 300]
+const DAWN_FRAMES: PackedInt32Array = [20, 40, 65, 95, 130, 160, 220, 300]
 
 var _hands: Hands
 var _only: PackedStringArray
@@ -227,6 +227,24 @@ func _screens(game: Game) -> void:
 	game.open_map()
 	await _hands.wait(1.2)
 	await _hands.shot("map")
+	# The first morning: one place behind the keeper, the next one ahead.
+	progress.place_dawn.fill(0)
+	progress.place_dawn[Places.STONES] = 1
+	progress.place = Places.STONES
+	game.open_map()
+	for part: int in 3:
+		await _hands.wait(0.5)
+		await _hands.shot("map_walk_%d" % part)
+	# The end of the road, with its lamps and candles.
+	progress.place_dawn.fill(1)
+	progress.place = Places.HILL
+	progress.dawn_reached = true
+	game.open_map()
+	await _hands.wait(1.2)
+	await _hands.shot("map_end")
+	for place: int in Places.COUNT:
+		progress.place_dawn[place] = 1 if place < Places.ICE else 0
+	progress.place = Places.ICE
 	progress.depth = Places.NIGHTS_TO_DAWN[Places.ICE]
 	game.open_tree()
 	game.ask_night()

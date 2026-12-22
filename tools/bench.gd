@@ -54,6 +54,7 @@ var _bot_usec: int = 0
 var _tick_usec: PackedInt64Array = PackedInt64Array()
 var _sim_steps: int = 0
 var _gpu_ms: float = 0.0
+var _screens: Array[RID] = []
 var _draw_ms: float = 0.0
 
 
@@ -104,9 +105,17 @@ func _ready() -> void:
 	add_child(_view)
 	_view.show_place(_place)
 	_view.frame_light(params.light_radius)
+	_leave_out(words)
 	_refill()
 	_last_usec = Time.get_ticks_usec()
-	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	_screens = [get_viewport().get_viewport_rid()]
+	# The engine counts every viewport for itself: the small one of the cheap light belongs to it.
+	for node: Node in _view.find_children("*", "SubViewport", true, false):
+		var inner: SubViewport = node as SubViewport
+		if inner != null and inner.render_target_update_mode == SubViewport.UPDATE_ALWAYS:
+			_screens.append(inner.get_viewport_rid())
+	for screen: RID in _screens:
+		RenderingServer.viewport_set_measure_render_time(screen, true)
 
 
 func _process(delta: float) -> void:
@@ -129,13 +138,27 @@ func _process(delta: float) -> void:
 		_frame_usec.append(now - _last_usec)
 		if steps > 0:
 			_tick_usec.append(now - _last_usec)
-		var screen: RID = get_viewport().get_viewport_rid()
-		_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(screen)
-		_draw_ms += RenderingServer.viewport_get_measured_render_time_cpu(screen)
+		for screen: RID in _screens:
+			_gpu_ms += RenderingServer.viewport_get_measured_render_time_gpu(screen)
+			_draw_ms += RenderingServer.viewport_get_measured_render_time_cpu(screen)
 	_last_usec = now
 	if _tick_usec.size() >= MEASURED_STEPS:
 		_report()
 		get_tree().quit(0)
+
+
+## no-ground, no-horde, no-air and the like: what a layer costs is the time without it.
+func _leave_out(words: PackedStringArray) -> void:
+	for word: String in words:
+		if not word.begins_with("no-"):
+			continue
+		var layer: Variant = _view.get("_" + word.trim_prefix("no-"))
+		if layer is CanvasItem:
+			var item: CanvasItem = layer
+			# The view shows some of them again in every frame, an empty canvas layer mask stays.
+			item.visibility_layer = 0
+		else:
+			push_error("No layer of the view is called %s" % word)
 
 
 ## Keeps the boss down and wounded, whatever the posts do to it.
