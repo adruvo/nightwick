@@ -214,8 +214,8 @@ func _bot_nights() -> void:
 	await shot("summary_survived")
 	await key(KEY_ENTER)
 	await wait(0.6)
-	# A deep night for the biggest horde of the slice.
-	game.progress.depth = 4
+	# The deepest night before the last one, for the biggest horde of the first place.
+	game.progress.depth = Places.NIGHTS_TO_DAWN[0] - 1
 	tree = game.overlay()
 	await _begin(game)
 	await _dark_tricks(game)
