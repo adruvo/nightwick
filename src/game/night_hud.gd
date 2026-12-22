@@ -3,7 +3,8 @@ extends Control
 ## Everything around a night. It is a solid frame and the night is the window in it, see field():
 ## no nightmare ever walks under a panel, and no panel ever hides one. Only the hint stands in
 ## the window, see HintCard.
-##   top    night, time, banished, wind and twist, then the boss, then announcements
+##   top    night, time, banished, wind and twist, then the boss, then the horizon of the place,
+##          where the night turns to morning and announcements stand
 ##   left   the posts
 ##   right  purse, speed and pause at the top, the powers at the bottom
 ## Reads the sim, sends what the player pressed as signals.
@@ -55,6 +56,7 @@ var _hint_card: HintCard
 var _notes: NightNotes
 var _pause: Button
 var _progress: float = 0.0
+var _place: int = 0
 var _last_night: bool = false
 var _shown_embers: int = -1
 var _shown_progress: float = -1.0
@@ -80,6 +82,8 @@ func _ready() -> void:
 	row.add_child(_build_boss())
 	_notes = NightNotes.new()
 	_notes.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_notes.draw.connect(_draw_horizon)
+	_notes.child_order_changed.connect(_notes.queue_redraw)
 	row.add_child(_notes)
 	var left: VBoxContainer = _dock()
 	_build_posts(left)
@@ -98,6 +102,8 @@ func _ready() -> void:
 ## Rebuilds the tower tray for the night that starts.
 func setup(params: NightParams, night_number: int) -> void:
 	_last_night = params.final_night
+	_place = params.place
+	_shown_progress = -1.0
 	_endless = params.endless
 	_shown_second = -1
 	_clock.visible = not _endless
@@ -155,6 +161,7 @@ func refresh(sim: NightSim, selected_type: int) -> void:
 	if absf(_progress - _shown_progress) > 0.002:
 		_shown_progress = _progress
 		_clock.queue_redraw()
+		_notes.queue_redraw()
 	var embers: int = floori(sim.embers.bank + 0.5)
 	if embers != _shown_embers:
 		var grew: bool = embers > _shown_embers and _shown_embers >= 0
@@ -336,7 +343,7 @@ func _build_night(row: Control) -> void:
 	name_pair.add_child(_twist)
 	var time_pair: VBoxContainer = _pair(row)
 	_clock = Control.new()
-	_clock.custom_minimum_size = Vector2(260.0, 34.0)
+	_clock.custom_minimum_size = Vector2(300.0, 34.0)
 	_clock.draw.connect(_draw_clock)
 	time_pair.add_child(_clock)
 	var told: HBoxContainer = HBoxContainer.new()
@@ -464,6 +471,11 @@ func _label(variation: StringName) -> Label:
 func _draw_clock() -> void:
 	var sun: Color = Palette.EMBER if _last_night else Palette.ACCENT
 	HudPainter.wick(_clock, _progress, sun, Palette.BACKGROUND, 0.8)
+
+
+func _draw_horizon() -> void:
+	var told: bool = _notes.get_child_count() > 0
+	HudPainter.horizon(_notes, _place, 0.0 if _endless else _progress, told)
 
 
 func _draw_wind() -> void:

@@ -123,6 +123,66 @@ static func wick(item: Control, share: float, sun: Color, behind: Color, zoom: f
 	pen.flush()
 
 
+## The horizon of a place in a long window of the bar: the moon goes over it, the sky pales and at
+## the end the sun stands on the hills. share is how much of the night has gone. Behind an
+## announcement it is veiled, so that the words can be read.
+static func horizon(item: Control, place: int, share: float, veiled: bool) -> void:
+	var area: Rect2 = Rect2(Vector2(0.0, 9.0), item.size - Vector2(0.0, 20.0))
+	if area.size.x < 60.0:
+		return
+	var pen: Pen = Pen.new(item)
+	pen.draw_rect(area.grow(3.0), Color("6d5342"))
+	pen.draw_rect(area.grow(1.0), Color("0b070b"))
+	var early: float = smoothstep(0.55, 1.0, share)
+	var high: Color = JourneyPainter.SKY_HIGH[place].lerp(Color("5b3a5e"), early)
+	var low: Color = JourneyPainter.SKY_LOW[place].darkened(0.25)
+	low = low.lerp(PlacePainter.SUN_LOW[place].darkened(0.12), early)
+	var a: Vector2 = area.position
+	var b: Vector2 = area.end
+	pen.draw_polygon(
+		PackedVector2Array([a, Vector2(b.x, a.y), b, Vector2(a.x, b.y)]),
+		PackedColorArray([high, high, low, low])
+	)
+	for star: int in roundi(area.size.x / 26.0):
+		var spot: Vector2 = Vector2(
+			fposmod(float(star) * 0.7549, 1.0), 0.08 + 0.5 * fposmod(float(star) * 0.5698, 1.0)
+		)
+		var seen: float = (0.35 + 0.5 * fposmod(float(star) * 0.27, 1.0)) * (1.0 - early)
+		pen.draw_circle(a + spot * area.size, 1.6, Color(0.86, 0.9, 1.0, seen), true, -1.0, true)
+	var floor_y: float = b.y
+	# The moon crosses the sky and sets, the sun comes up at the other end.
+	var moon: Vector2 = Vector2(
+		lerpf(a.x + 40.0, b.x - 40.0, share), a.y + 24.0 + 60.0 * pow(absf(share - 0.45) * 1.5, 2.0)
+	)
+	if moon.y < b.y - 12.0:
+		NightPainter.glow(pen, moon, 34.0, Color(0.75, 0.8, 1.0, 0.4))
+		pen.draw_circle(moon, 11.0, Color("dfe4ff").darkened(0.3 * early), true, -1.0, true)
+		pen.draw_circle(moon + Vector2(5.0, -3.0), 8.6, high.lerp(low, 0.3), true, -1.0, true)
+	if early > 0.0:
+		var sun: Vector2 = Vector2(b.x - 90.0, lerpf(b.y + 14.0, b.y - 30.0, early))
+		NightPainter.glow(pen, sun, 60.0, Color(1.0, 0.7, 0.4, 0.6 * early))
+		if sun.y < b.y - 6.0:
+			pen.draw_circle(sun, 13.0, Color("ffedc4"), true, -1.0, true)
+	for row: int in 2:
+		var hills: PackedVector2Array = PackedVector2Array(
+			[Vector2(b.x, floor_y), Vector2(a.x, floor_y)]
+		)
+		for step: int in 25:
+			var part: float = float(step) / 24.0
+			var bend: float = sin(
+				part * (9.0 + 5.0 * float(row)) + float(place) * 1.3 + float(row) * 2.0
+			)
+			var tall: float = (20.0 - 8.0 * float(row)) + bend * (7.0 - 2.0 * float(row))
+			hills.append(Vector2(a.x + part * area.size.x, floor_y - tall))
+		pen.draw_colored_polygon(hills, low.darkened(0.5 + 0.22 * float(row)))
+	var tint: Color = Color(0.62, 0.6, 0.86).lerp(Color(1.05, 0.95, 0.88), early)
+	var foot: Vector2 = Vector2(a.x + area.size.x * 0.3, floor_y - 5.0)
+	PictureSheet.draw_land(pen, place, foot, area.size.y * 1.08, tint)
+	if veiled:
+		pen.draw_rect(area, Color(0.04, 0.03, 0.05, 0.8))
+	pen.flush()
+
+
 ## Arrow that points where the wind pushes the light.
 static func wind(item: Control, angle: float) -> void:
 	var pen: Pen = Pen.new(item)
