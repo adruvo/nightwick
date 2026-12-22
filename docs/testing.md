@@ -130,11 +130,15 @@ tools\autoplay.cmd                 1920x1080, screenshots in out\autoplay
 tools\autoplay.cmd 1280x800        Steam Deck size
 tools\autoplay.cmd places [WxH]    every place: night, march, twist, last night, dawn, map
 tools\autoplay.cmd late [WxH]      the same from the lighthouse to the end and one candle night
+tools\autoplay.cmd through [WxH]   every night of places 3 to 7 to its end, played by the bot in the
+                                   real game with its tree, cards, summaries and dawns, about 10 min
 tools\autoplay.cmd first [WxH]     a new player on an empty save, to the second place
 tools\autoplay.cmd crowd [WxH]     the same thick moment of every last night, to compare looks
 tools\autoplay.cmd end [WxH]       the Night Itself breathing, choked, in its last third and its fall
                                    as frame sequences, the end of the road, the credits of the menu
 tools\autoplay.cmd look [WxH]      the same named moments of every place, post, boss and screen
+tools\autoplay.cmd still [WxH]     films a heavy night, a low flame, a lost night and a boss fight:
+                                   the picture must not jump, pump, flash or stutter
 tools\autoplay.cmd flash           flashes measured with the no-flash mode off and on
 tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
@@ -171,6 +175,26 @@ cell faster than 0.78 and 0.80 per second. 0.12.0: 30.6 percent off, 0.0 percent
 second. Opening a screen is the one quick change that is allowed (5 per
 second, once).
 
+### A still picture
+
+The owner finds a shaking picture very unpleasant. `tools\autoplay.cmd still` films five scenes frame by
+frame into `out/film` and fails when the camera moves outside the one soft swing of a fallen boss or
+a lost night, when the time slows down, or when the mean light of the field steps by more than 0.015
+of the full range from one frame to the next. The first film of 0.12.1 found what the tests of the camera could not
+see. Measured on the frames at 1280x720 (mean light of the field, largest step in one frame):
+
+| Scene | 0.12.1 | 0.13.0 | What it was |
+| --- | --- | --- | --- |
+| Heavy night | 0.023 | 0.006 | a backdraft lit the whole crowd at once, the glow jumped when the front turned |
+| Flame nearly out | 0.004 | 0.008 | the red border pulsed 1.4 times a second, now less than once |
+| Lost night | 0.011 | 0.003 | one soft swing of 2.5 pixels, on purpose |
+| Boss fight | 0.012 | 0.011 | time stopped at every phase; the glow cut from side to side with the pointer, its image in a pool went out at once (0.022 before that was found) |
+| Boss falls | 0.004 | 0.004 | time stopped for 6 frames; one soft swing of 2.5 pixels stays |
+
+Time slowed in 7 frames before and in none now. The nights are not the same ones, because the pacing
+changed, so the steps say that nothing jumps, not that one build is darker. The flash walk gave 13.9
+percent with the mode off (30.6 in 0.12.0), 0.0 percent with it on and 0.91 per second.
+
 ## Golden runs
 
 ```
@@ -185,6 +209,12 @@ the order of the horde, every array, posts, embers, terrain, boss and the state 
 Copy the tool into the old build, write its files there first, then compare. `quick` leaves the
 journeys out. The files are good on one machine only (other systems round the last bit differently), so they are
 not in the repository and not part of the tests.
+
+For 0.13.0 the wire rule alone was put into 0.12.1 and compared, before the balance changed: of 90
+runs (2.2 million ticks) 81 are the same and exactly 9 differ. Eight are the `stacked` nights, which
+tie a wire to a post on its own spot on purpose. The ninth is the bridge of the bench, from tick 387:
+a march on the narrow bridge puts a post on the spot of the wire there. No other bench night has such
+a wire, and all six journeys are the same.
 
 ## Performance bench
 
@@ -287,6 +317,28 @@ one step of the rules with its bot:
 Every scene is under 5 ms now and p95 fell by 18 to 46 percent. One frame of the bridge still
 takes about 30 to 40 ms, in both builds. A mean says little here: a frame without a step is half the work of
 one with a step, so look at p95.
+
+For 0.13.0 (the wire rule, the grid when many fall, Hulks sorted by row) 0.12.1 and the new build ran
+three times in turn on 2026-12-22, 1920x1080, vsync off. Other work kept the processor 34 to 88 percent
+busy (median about 55) and the GPU mostly above 70 percent. Medians in ms, mean / p95 of a frame, the
+worst frame and GPU time:
+
+| Place | 0.12.1 | Worst | GPU | 0.13.0 | Worst | GPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| stones | 3.05 / 6.7 | 18.5 | 0.77 | 3.26 / 6.7 | 14.2 | 0.63 |
+| fen | 2.73 / 5.8 | 16.3 | 0.83 | 2.83 / 5.9 | 10.1 | 1.09 |
+| bridge | 3.75 / 7.5 | 43.8 | 1.08 | 3.52 / 6.7 | 11.0 | 0.79 |
+| mill | 3.06 / 6.0 | 17.5 | 0.82 | 2.95 / 5.8 | 11.6 | 0.84 |
+| ice | 3.04 / 6.1 | 9.3 | 0.84 | 2.72 / 5.3 | 13.5 | 0.98 |
+| lighthouse | 3.64 / 7.3 | 18.2 | 0.63 | 3.91 / 8.1 | 14.5 | 0.63 |
+| wood | 2.59 / 5.1 | 20.5 | 0.65 | 2.24 / 4.5 | 8.2 | 0.81 |
+| last hill | 3.46 / 6.3 | 17.0 | 0.58 | 3.25 / 5.8 | 19.2 | 0.59 |
+| last hill, the Night bare | 3.31 / 6.1 | 13.4 | 0.93 | 3.65 / 6.5 | 21.2 | 0.91 |
+
+Every scene is under 5 ms, in every single run. The means are the same within the noise. The frame
+of 30 to 40 ms on the bridge is gone: a wire on the spot of another post burned 922 nightmares in one tick.
+In one of eight runs the bare Night had one frame of 46 ms, the five runs after it 12 to 13 ms, and the old
+build had one of 55 ms in the wood: that looks like the shared machine, it is not proven.
 
 The cheap light, one run each at 3840x2160 with the GPU full: ice 1.68 against 3.05 ms of the full
 light (0.10.0: 2.51 and 6.43), stones 1.74 against 3.01 ms (0.10.0: 2.78 and 8.20). At 1920x1080

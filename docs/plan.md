@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.12.0, milestone 7: the content of 1.0)
+## State (0.13.0, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -36,7 +36,8 @@ Playable from the main menu over eight places to the end of the story:
   0.10.0: the visual round (the keeper, the posts, the horde, the air, the dawns, the forged interface),
   0.11.0: the second visual round (half the GPU time, readable crowds, the burning dawn, the painted
   map and signs), 0.12.0: faster rules with the same results, sleeping posts that can be found, cards
-  worth reading, a lost night that says why.
+  worth reading, a lost night that says why, 0.13.0: a quick first hour, a picture that stands still, Hulks
+  that read one by one.
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -58,8 +59,9 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
    regression: three builds gave the same numbers side by side, 59 to 60 with 2000 nightmares
    on a quieter one (`docs/mobile.md`). Phones also get packs now. No real phone was measured.
 4. Sound was measured, not heard, and there is no music yet.
-5. **The first dawn of a slow player.** The scripted novice now needs 16 to 18 nights instead of
-   more than 60. Only people can say whether the help is felt as help.
+5. **The first dawn of a slow player.** The scripted novice needs 9 or 10 nights and about 7 minutes
+   (16 to 19 nights in 0.12, more than 60 without help). Only people can say whether the help is felt
+   as help.
 6. **The stones and the fen.** Moving the posts pays least there (2.5 and 3.7 to 1 over the
    oaths, the flame alone 2.4 to 1 in the stones, the rule is 2).
 7. **The last two nightmares and the six late twists** are bot-proven only. The Wisp and the
@@ -234,10 +236,32 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
    8. announcements cover the horizon in the bar, so the picture of the place is often gone (open);
    9. Hulks that overlap are one brown heap (open);
    10. no music, and nobody has heard the sounds (open, waits for the owner).
-   A decision for later: a wire tied to a post on exactly the same spot (it can happen when a march finds
-   no free spot) has no direction and burns the whole horde. It has been so since the wire exists and was kept
-   on purpose, because this version must not change a rule.
-   Weakest now: points 6, 7 and 9.
+   The wire tied to a post on its own spot, which burned the whole horde, was kept on purpose and fixed in 0.13.0.
+   Weakest then: points 6, 7 and 9.
+   In 0.13.0 the start is quick (`docs/gdd.md`, "Pacing targets"): nightmares stand at the light within two seconds of every
+   night, the first dawn comes after 7.5 minutes of bot time instead of 16.3, the whole journey is 3
+   percent shorter. A wire tied to a post on its own spot no longer burns the whole horde (decided by
+   the owner), which was also the one frame of 30 to 40 ms on the bridge. Places 3 to 7 were played
+   through night by night (`tools\autoplay.cmd through`), a heavy night and a boss were filmed
+   (`still`). The ten worst things a buyer who knows Vampire Survivors, Dome Keeper and Halls of Torment meets:
+   1. every night began with ten empty seconds and the first dawn took 16 nights; Vampire Survivors has bodies
+      on the screen after two seconds (fixed);
+   2. the picture stuttered: time stopped at every phase of a boss, a backdraft lit the whole crowd in
+      one frame, half of the ground lit up when the horde turned (fixed, filmed);
+   3. Hulks that overlap were one brown heap; in Halls of Torment every body keeps its rim (fixed);
+   4. from the mill on half of the nights pay for nothing in the tree (25 of 47 in the walk), and still led
+      through it: two empty presses before the next night (fixed: the card of such a night leads
+      right into the next one; the prices are as they were);
+   5. the game told untrue or useless things: "So close" at 14 percent of a last night, "1 fell into
+      the gorge" over the horizon all night long (fixed: from 70 percent, from ten at once);
+   6. half of the later nights bring no new node at all; Dome Keeper gives something after every
+      wave (open: prices are balance);
+   7. eight places, but from the ice on the crowd is the same mix of the same bodies everywhere (open: content);
+   8. the last third of the road is the hardest in clarity: posts, fires, beams and 900 bodies share one
+      warm colour (open);
+   9. four of the eight places have no boss, their last night is only a longer one (open: content);
+   10. no music, and nobody has heard the sounds (open, waits for the owner).
+   Weakest now: points 6, 8 and 10.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create, and the wishlist button opens the
    store page), Steam page and demo, the unlock on mobile, 1.0.0 after the playtest fixes.

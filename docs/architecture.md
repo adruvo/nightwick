@@ -9,7 +9,7 @@ game rules testable and keeping store and platform code out of the game.
 ```
 src/sim/        Pure rules. RefCounted only. No Node, no singletons, no engine time.
 src/data/       Plain data and file formats: GameConfig, save store + migrations, settings data.
-src/core/       Engine helpers without game rules: object pool, juice, screen shake, hit-stop,
+src/core/       Engine helpers without game rules: object pool, juice, screen shake,
                 input glyphs, procedural sounds, dev tool hook.
 src/platform/   PlatformBackend interface, NullBackend (local), SteamBackend (GodotSteam adapter),
                 PlatformLobby with LocalLobby and SteamLobby (from the template, not used here).
@@ -105,8 +105,10 @@ tests run thousands of ticks in milliseconds.
   jumps on the sheet. Tables of a shader are read in `vertex()`: in `fragment()` they cost more
   than the whole drawing.
 - A great horde keeps an order of values (view only): what stands at the edge of the light has
-  a hot outline, behind it bodies sink into the dark in two steps, most of the overlapping Hulks
-  of the back rows become one mass, and bodies step back where the keeper or a post stands.
+  a hot outline, behind it bodies sink into the dark in two steps, the Hulks are drawn from
+  the back row to the front one (`HordeLayer._sort_great`, the order is the seventh channel of the
+  texture), each with a pale back, dark legs and a dark rim, so that every one reads as a body of its
+  own, and bodies step back where the keeper or a post stands.
   `HordeLayer.crowd` says how full it is; the keeper then gets a line of light and a clearing.
 - The morning is one number, `NightView.dawn`. `HordeLayer.burn_at` turns it into the radius of the
   fire that runs out from the lantern: the horde chars, breaks into ash and is gone behind it, the
@@ -135,7 +137,10 @@ tests run thousands of ticks in milliseconds.
   `sun_light` and the dawn part of `ground_light.gdshaderinc` make the morning of a place.
 - `NightEffects` turns the `ev_*` fields of a step into sparks, bolts and marks. A death is a
   flash, a puff and hot shards, a large body adds a shock ring; a boss that changes its phase
-  or falls gets two rings, and only the fall of a boss moves the picture (`ScreenShake.nudge`) and freezes it for a moment. `NightControls`
+  or falls gets two rings, and only the fall of a boss moves the picture (`ScreenShake.nudge`),
+  besides a lost night. Nothing slows the time or lights the whole field at once: a backdraft lights
+  each body as its ring passes (`NightEffects.ring_at`), the glow of the horde fades from side to side
+  when the front turns (`GroundLayer.turn_sides`). `tools\autoplay.cmd still` films it. `NightControls`
   holds what the hands do, `Game` turns it into orders. `HudPainter` and `UiText` are the shared
   small pictures and labels of the screens.
 - Phones get packs: above `NightParams.pack_from` nightmares the stream sends one body for two or
@@ -294,5 +299,5 @@ are stored as `InputEvent` objects in the config file, only for actions the play
 ## Dev tools
 
 `DevTools` reads arguments after `--` and attaches a tool node from `tools/`:
-`--autoplay=smoke`, `places` or `flash` (scripted playtests) and `--bench=N` (a night with N nightmares).
+`--autoplay=smoke`, `places`, `through`, `still` or `flash` (scripted playtests) and `--bench=N` (a night with N nightmares).
 The `tools/`, `test/`, `docs/`, `ci/` folders and gdUnit4 are excluded from exports.
