@@ -53,6 +53,27 @@ const SUN_HIGH: Array[Color] = [
 	Color("f7ffd8"),
 	Color("fff3d0")
 ]
+## What the first light does to the colours of the ground, and the colour of its long shadows.
+const SUN_TINT: Array[Color] = [
+	Color(1.08, 0.98, 0.74),
+	Color(1.1, 1.05, 0.95),
+	Color(1.2, 0.95, 0.75),
+	Color(1.05, 1.1, 0.62),
+	Color(0.95, 0.74, 0.72),
+	Color(1.0, 1.0, 0.95),
+	Color(1.3, 1.05, 0.55),
+	Color(1.0, 1.1, 0.62)
+]
+const SUN_SHADE: Array[Color] = [
+	Color("4a5a9c"),
+	Color("3f6d94"),
+	Color("6a5596"),
+	Color("5a4a86"),
+	Color("5478c0"),
+	Color("3d6fa6"),
+	Color("7a5a94"),
+	Color("4d62ac")
+]
 ## Screen direction the sun comes from.
 const SUN_FROM: Array[Vector2] = [
 	Vector2(0.0, -1.0),
@@ -74,6 +95,15 @@ static func look(place: int) -> int:
 	return clampi(place, 0, Places.COUNT - 1)
 
 
+## Direction the morning sun of a place comes from, length 1, and the colour of its light.
+static func sun_at(place: int) -> Vector2:
+	return SUN_FROM[look(place)].normalized()
+
+
+static func sun_light(place: int) -> Color:
+	return SUN_LOW[look(place)].lerp(SUN_HIGH[look(place)], 0.45)
+
+
 ## Colours and ground of a place for one of the ground shaders.
 static func dress(target: ShaderMaterial, place: int) -> void:
 	var at: int = look(place)
@@ -89,12 +119,18 @@ static func dress(target: ShaderMaterial, place: int) -> void:
 	target.set_shader_parameter("sun_low", SUN_LOW[at])
 	target.set_shader_parameter("sun_high", SUN_HIGH[at])
 	target.set_shader_parameter("sun_from", SUN_FROM[at])
+	target.set_shader_parameter("sun_tint", SUN_TINT[at])
+	target.set_shader_parameter("sun_shade", SUN_SHADE[at])
 
 
 ## Everything that stands in the place. day is the sunrise, 0 to 1.
 static func draw(
 	ci: Pen, terrain: Terrain, light: float, time: float, day: float, still: bool
 ) -> void:
+	for stone: Vector3 in terrain.stones:
+		_cast(
+			ci, Vector2(stone.x, stone.y + stone.z * 0.4), stone.z * 0.9, light, day, terrain.place
+		)
 	for index: int in terrain.stones.size():
 		var stone: Vector3 = terrain.stones[index]
 		var glow: float = minf(terrain.shine[index] / 2.0, 1.0)
@@ -113,6 +149,24 @@ static func draw(
 static func _shade(at: Vector2, light: float, day: float) -> float:
 	var near: float = clampf(1.25 - at.length() / maxf(light, 1.0), 0.0, 1.0)
 	return clampf(maxf(near, day), 0.0, 1.0)
+
+
+## The long shadow of something tall: away from the lantern at night, from the sun by day.
+static func _cast(
+	ci: Pen, foot: Vector2, wide: float, light: float, day: float, place: int
+) -> void:
+	var lit: float = clampf(1.3 - foot.length() / maxf(light, 1.0), 0.0, 1.0)
+	var turned: float = smoothstep(0.05, 0.5, day)
+	var away: Vector2 = foot.normalized().slerp(-sun_at(place), turned)
+	var long: float = lerpf(wide * 5.5, wide * 9.0, turned)
+	var side: Vector2 = away.orthogonal() * wide
+	var end: Vector2 = foot + Vector2(away.x, away.y * 0.75) * long
+	var dark: Color = Color(0.02, 0.01, 0.04, maxf(0.62 * lit * (1.0 - turned), 0.5 * turned))
+	var gone: Color = Color(dark, 0.0)
+	ci.draw_polygon(
+		PackedVector2Array([foot - side, foot + side, end + side * 1.25, end - side * 1.25]),
+		PackedColorArray([dark, dark, gone, gone])
+	)
 
 
 static func _stone(

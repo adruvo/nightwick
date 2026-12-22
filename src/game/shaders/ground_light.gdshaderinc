@@ -51,6 +51,8 @@ uniform vec3 mist_color : source_color = vec3(0.16, 0.14, 0.36);
 uniform vec3 horde_color : source_color = vec3(0.2, 0.2, 0.62);
 uniform vec3 sun_low : source_color = vec3(1.0, 0.5, 0.3);
 uniform vec3 sun_high : source_color = vec3(1.0, 0.86, 0.66);
+uniform vec3 sun_tint = vec3(1.0);
+uniform vec3 sun_shade : source_color = vec3(0.3, 0.36, 0.62);
 // Screen direction the sun rises from.
 uniform vec2 sun_from = vec2(0.0, -1.0);
 
@@ -140,7 +142,9 @@ void fragment() {
 	float crawl = 0.65 + 0.7 * noise(way * 16.0 + vec2(time * 1.3, -time * 0.9));
 	float rim = exp(-pow((dist - edge + 3.0) / 6.0, 2.0)) * (0.24 * crawl + 0.4 * cone);
 	float spill = exp(-max(dist - edge, 0.0) / 70.0) * 0.075 * (1.0 - inside);
-	vec3 warm = flame_color * (1.0 + 0.75 * cone);
+	// Gold around the flame, deep red where its light ends.
+	vec3 warm = mix(vec3(1.0, 0.43, 0.2), flame_color * 1.08, smoothstep(0.0, 0.5, falloff));
+	warm *= 1.0 + 0.6 * cone;
 	vec3 color = albedo * warm * (lit * 1.25 + spill) * alive;
 	color += warm * core * 0.3 * firm * alive;
 	color += vec3(1.0, 0.62, 0.25) * rim * alive * (0.04 + 0.96 * firm);
@@ -208,6 +212,10 @@ void fragment() {
 	// Right behind the edge the night is deepest, a thin shadow that sets the light off.
 	dark *= 1.0 - 0.45 * exp(-pow((dist - edge - 10.0) / 11.0, 2.0)) * firm;
 	dark += mist_color * 0.25 * exp(-pow((dist - edge - 26.0) / 30.0, 2.0)) * wisps;
+	// The moon comes through in places only, the rest of the night is deep.
+	float moon = smoothstep(0.34, 0.66, fbm(foot / 430.0 + vec2(time * 0.006, 3.0)));
+	dark *= mix(0.42, 0.98, moon) * mix(1.0, 0.72, smoothstep(120.0, 620.0, dist - edge));
+	dark *= vec3(0.86, 0.92, 1.12);
 	float behind = dist - edge;
 	float now = massing(way, front, behind) * front_amount;
 	float soon = massing(way, next_front, behind) * next_amount * (0.55 + 0.45 * sin(time * 9.0));
@@ -242,15 +250,39 @@ void fragment() {
 	float vignette = smoothstep(0.35, 1.0, length(UV - 0.5) * 1.5);
 	color += vec3(0.5, 0.05, 0.06) * danger * vignette * (0.5 + 0.5 * sin(time * 6.0)) * 0.5;
 
-	// Dawn: the sun comes from one side of the screen and the ground shows everywhere.
+	// Dawn: low light rakes over the ground from one side. What stands far outside the picture
+	// throws its shadows across it, the night runs from them to the other side.
 	if (dawn > 0.0) {
+		vec2 from_sun = -normalize(sun_from);
 		float towards = 0.5 + dot(UV - 0.5, sun_from);
-		float sweep = smoothstep(0.0, 1.0, dawn * 1.6 - (1.0 - towards) * 0.6);
-		vec3 sun = mix(sun_low, sun_high, dawn);
-		vec3 day = albedo * sun * (0.75 + 0.5 * towards) + sun * 0.12 * towards;
-		day += water * sun * (0.25 + 0.35 * smoothstep(0.5, 0.8, noise(world / vec2(26.0, 5.0) + time * 0.4)));
-		day = mix(day, sun * mix(0.3, 0.75, towards) * (0.75 + 0.5 * mist), depth);
-		color = mix(color, day, sweep * dawn);
+		float torn = (fbm(world / 210.0 + time * 0.03) - 0.5) * 0.55;
+		float front_at = dawn * 3.4 - (1.0 - towards) * 1.15 + torn;
+		float sweep = smoothstep(0.0, 0.5, front_at);
+		vec3 sun = mix(sun_low, sun_high, clamp(dawn * 0.9, 0.0, 1.0));
+		float across = dot(foot, vec2(-from_sun.y, from_sun.x));
+		float down = dot(foot, from_sun);
+		float bars = noise(vec2(across / 74.0 + 20.0, down / 900.0)) * 0.65;
+		bars += noise(vec2(across / 23.0 + 7.0, down / 420.0)) * 0.35;
+		float open = smoothstep(0.36, 0.6, bars + 0.24 * (towards - 0.4) + 0.12 * dawn);
+		// The drawing of the ground gets its contrast back, and its own colour.
+		float grey = dot(albedo, vec3(0.3, 0.55, 0.15));
+		vec3 rich = max(mix(vec3(grey), albedo, 1.22), 0.0) * sun_tint;
+		vec3 day = rich * mix(sun_shade * 1.15, sun * 1.8, open);
+		day += sun_low * open * smoothstep(0.35, 0.95, towards) * 0.16;
+		// Wet ground, frost and water throw the sun back.
+		float glint = smoothstep(0.7, 0.92, noise(foot / vec2(9.0, 3.5) + time * 0.25));
+		day += sun_high * glint * open * (0.05 + 0.5 * water) * firm;
+		day += water * mix(sun_shade * 0.5, sun_low * 0.75, smoothstep(0.1, 0.9, towards)) * 0.55;
+		// Bright ground keeps its drawing instead of turning white.
+		day = 1.0 - exp(-day * 1.25);
+		vec3 sea = mix(sun_shade * 0.8, sun_low, smoothstep(0.1, 1.0, towards)) * (0.55 + 0.75 * mist);
+		day = mix(day, sea, depth);
+		// Morning mist lies in the hollows.
+		float low = smoothstep(0.42, 0.7, mist * 0.6 + wisps * 0.5) * (1.0 - 0.5 * dawn);
+		day = mix(day, mix(sun_shade, sun_low, 0.35 + 0.65 * towards) * 0.9, low * 0.42);
+		color = mix(color, day, sweep);
+		// Where the night still holds on, its edge glows.
+		color += sun_low * exp(-pow((front_at - 0.2) / 0.13, 2.0)) * 0.22;
 	}
 	COLOR = vec4(color, 1.0);
 }

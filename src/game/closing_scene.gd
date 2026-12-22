@@ -271,10 +271,10 @@ func _draw_sun() -> void:
 		var dim: Color = Color(SUN, 0.0)
 		pen.draw_polygon(
 			PackedVector2Array([at, far - wide, far + wide]),
-			PackedColorArray([Color(SUN, 0.2 * risen), dim, dim])
+			PackedColorArray([Color(SUN, 0.1 * risen), dim, dim])
 		)
-	NightPainter.glow(pen, at, area.x * 0.75, Color(SUN, 0.5 * risen))
-	NightPainter.glow(pen, at, area.x * 0.22, Color(1.0, 0.93, 0.75, 0.9 * risen))
+	NightPainter.glow(pen, at, area.x * 0.75, Color(SUN, 0.16 * risen))
+	NightPainter.glow(pen, at, area.x * 0.22, Color(1.0, 0.93, 0.75, 0.5 * risen))
 	for seed_index: int in SEEDS:
 		var roll: float = fposmod(float(seed_index) * 0.618, 1.0)
 		var pace: float = 14.0 + 22.0 * fposmod(float(seed_index) * 0.382, 1.0)
