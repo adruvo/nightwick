@@ -207,6 +207,10 @@ For 0.9.4 (a warmer lamp in the Stag, runnels of the fen, the word under the emb
 machine was busy and the same build swung by 25 percent between runs, so both builds were run
 three times in turn: frame avg median 4.40 against 4.03 ms, GPU 0.72 against 0.73 ms.
 
+For 0.9.7 (the face of the Night, the ice, the rims of the posts) 0.9.6 and 0.9.7 ran three times in
+turn on a shared machine: frame avg 3.42 against 3.49 ms on the stones and 3.91 against 4.06 ms on the
+last hill, GPU 1.11 against 1.12 ms and 0.83 against 0.83 ms.
+
 The day before, with the processor 100 percent busy, the same bench gave p95 12.4 to 17.3 ms:
 that was the load, not the game. The HUD frame makes the window smaller, not the work.
 

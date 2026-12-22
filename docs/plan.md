@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.9.6, milestone 7: the content of 1.0)
+## State (0.9.7, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -31,7 +31,8 @@ Playable from the main menu over eight places to the end of the story:
   places, the phone menu and the ash of the way back, 0.9.4: the march beside the ash, the fen and
   the Stag at night, and a first look with fresh eyes (see milestone 7), 0.9.5: the card of the
   tree, the summary on phones and the end of the road, 0.9.6: the body and the fall of the Night
-  Itself, the credits in the menu, the store button and the menus on phones (see milestone 7).
+  Itself, the credits in the menu, the store button and the menus on phones (see milestone 7),
+  0.9.7: a quiet climax, the face of the choked Night, the boards and the middle of the road.
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -42,9 +43,9 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 
 1. **Everything was proven by bots, not by people.** Build parity, the length of a place and
    the worth of a march are bot numbers. Nobody outside has played it.
-2. **Length.** Measured, not guessed (2026-12-15, bot night time, `docs/gdd.md`): the first road
-   is 113 to 132 minutes for the bot, 81 to 95 nights. The way back adds 51 to 73 minutes, the
-   eight deep lamps about 20. That is 3 to 3.8 hours of bot night time. A person plays slower,
+2. **Length.** Measured, not guessed (2026-12-22, bot night time, `docs/gdd.md`): the first road
+   is 109 to 122 minutes for the bot, 78 to 90 nights. The way back adds 51 to 73 minutes, the
+   eight deep lamps about 20. That is 3 to 3.6 hours of bot night time. A person plays slower,
    loses more nights and spends time in the tree and on the map: 6 to 9 hours is the honest
    estimate, plus the completionist part (all 30 achievements need the whole tree, 24 candles and
    all twists survived). It carries $7.99; $9.99 only if playtests show people need longer than
@@ -63,7 +64,8 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
    1.9 times slower than another in the fen and on the last places); whether they ask a real
    decision is a question for playtests. The way back was measured again in 0.9.4: 1.12 to 2.25
    tries per candle and lap, the most 5 (0.9.3: 1.00 to 2.38, the most 8).
-   The fen is now the closest place of the journey: the slowest oath 1.41 times the fastest, the
+   The ice is now the closest place of the journey: the slowest oath 1.49 times the fastest on the
+   test seeds (1.22 on six others), the
    limit is 1.5.
 8. The tree of 90 nodes fills the whole screen late in the game. What burns is dim now and what
    can be paid glows, but it stays a large picture on a small phone.
@@ -167,9 +169,27 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
       (fixed: `StorePage` opens the Steam page only with the own app id, in the overlay or the
       browser; on 480 a toast says it comes with the Steam release);
    3. the music slider moves a sound that does not exist yet (open, waits for the music);
-   4. the boards repeat "On this device" in every row (open, small).
+   4. the boards repeat "On this device" in every row (fixed in 0.9.7).
    `tools\bench.cmd 3000`, three rounds each, 0.9.5 and 0.9.6 in turn: 3.48 and 3.53 ms a frame
    on the stones, 4.01 and 3.99 ms on the last hill.
+   In 0.9.7 the climax is quiet: while a boss falls and a night ends in its dawn no hint, note or toast
+   speaks, toasts wait for the next calm screen (`NightHush`). The mask of the Night Itself looks at
+   the player upright, with slit eyes, a stitched grin and dark cracks (checked frame by frame,
+   `tools\autoplay.cmd end`). The boards say "On this device" once. An audit of the places 3 to 6 as a
+   demanding player at 1920x1080, 1280x800 and phone size found:
+   1. ice: the Hollow Stag was a blue shape on blue ice, and white cracks ran over the whole ground
+      (fixed: pale bones with inked edges, fainter cracks);
+   2. mill: the dark field was as orange as the lit one (fixed: violet mist);
+   3. everywhere: a sleeping post was a black ball in a dark crowd (fixed: a bright cold rim);
+   4. bridge: every group that fell into the gorge was a note of its own (fixed: one running count);
+   5. the hint card over a crowd faded with its words (fixed: only the card, and less);
+   6. from the mill on two nights in five lit a node, on the bridge nearly all (better: 40 to 44 percent at
+      the mill, 43 to 50 on the ice, 41 to 47 at the lighthouse; cheaper middle of the tree, see
+      `docs/gdd.md`; still the slowest stretch of the road);
+   7. a last night of the late middle is a wall of bodies of one size, the kinds are hard to tell
+      apart in it (open).
+   `tools\bench.cmd 3000`, three rounds each, 0.9.6 and 0.9.7 in turn: 3.42 and 3.49 ms a frame on the
+   stones, 3.91 and 4.06 ms on the last hill.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create, and the wishlist button opens the
    store page), Steam page and demo, the unlock on mobile, 1.0.0 after the playtest fixes.
