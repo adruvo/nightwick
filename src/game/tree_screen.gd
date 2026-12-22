@@ -49,6 +49,7 @@ var _goal: String = ""
 var _card: PanelContainer
 ## The main numbers of the lantern under the words of the node.
 var _numbers: TreeNumbers
+var _picture: NodePicture
 
 
 func _ready() -> void:
@@ -315,7 +316,7 @@ func _build_card() -> void:
 	card.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	add_child(card)
 	var column: VBoxContainer = VBoxContainer.new()
-	column.add_theme_constant_override("separation", 14)
+	column.add_theme_constant_override("separation", 12)
 	card.add_child(column)
 	var purse_row: HBoxContainer = HBoxContainer.new()
 	purse_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -338,9 +339,8 @@ func _build_card() -> void:
 	_changes = UiText.plain(column, &"CoachLabel", "", true)
 	_changes.modulate = Palette.ACCENT_BRIGHT
 	_state = UiText.plain(column, &"AccentLabel", "", true)
-	var space: Control = Control.new()
-	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(space)
+	_picture = NodePicture.new()
+	column.add_child(_picture)
 	_numbers = TreeNumbers.new()
 	column.add_child(_numbers)
 	var tools: HBoxContainer = HBoxContainer.new()
@@ -368,7 +368,12 @@ func _build_card() -> void:
 ## Shows as many numbers as the card has room for.
 func _fit_numbers() -> void:
 	if _card != null and _numbers != null:
-		_numbers.fit(_card, _card.get_parent_area_size().y - 80.0)
+		var room: float = _card.get_parent_area_size().y - 80.0
+		# The faces of the next night come before the last rows of numbers, not before all.
+		_picture.custom_minimum_size.y = NodePicture.STRIP
+		if _numbers.fit(_card, room) < TreeNumbers.LEAST:
+			_picture.custom_minimum_size.y = 0.0
+			_numbers.fit(_card, room)
 
 
 ## What the player saves for. Pressing it shows the node.
@@ -497,6 +502,7 @@ func _refresh_card() -> void:
 	_changes.text = _change_lines(_chosen)
 	_changes.visible = not _changes.text.is_empty()
 	_numbers.show_node(progress, _chosen)
+	_picture.show_node(progress, _chosen)
 	_fit_numbers.call_deferred()
 	var cost: Dictionary = {"cost": SkillTree.cost(_chosen)}
 	var color: Color = Palette.ACCENT
@@ -504,6 +510,7 @@ func _refresh_card() -> void:
 		Progress.BuyCheck.OWNED:
 			var root: bool = _chosen == SkillTree.ROOT
 			_state.text = tr("TREE_STATE_LIT" if root else "TREE_STATE_LIT_BACK").format(cost)
+			color = Palette.TEXT_DIM
 		Progress.BuyCheck.OK:
 			_state.text = tr("TREE_STATE_OPEN").format(cost)
 			color = Palette.ACCENT_BRIGHT
@@ -527,6 +534,8 @@ func _refresh_card() -> void:
 			_state.text = tr("TREE_STATE_LOCKED").format(cost)
 			color = Palette.TEXT_DIM
 	_state.modulate = color
+	var owned: bool = progress.has_node(_chosen)
+	_state.theme_type_variation = &"DimLabel" if owned else &"AccentLabel"
 
 
 ## The numbers of a node before and after it.

@@ -1,11 +1,13 @@
 extends SceneTree
-## Paints the signs of the ember tree, the powers and the twists (tools/pictures.gdshader) and
-## the landmarks of the road (tools/landmarks.gdshader) into assets/pictures. Needs a real window
+## Paints the signs of the ember tree, the powers and the twists (tools/pictures.gdshader), the
+## landmarks of the road (tools/landmarks.gdshader) and the portraits of the nightmares
+## (tools/nightmares.gdshader) into assets/pictures. Needs a real window
 ## (it renders): tools\build_pictures.cmd
 ## The output is a source file: change the shader, build again and commit both.
 
 const SIGNS: Shader = preload("res://tools/pictures.gdshader")
 const LANDS: Shader = preload("res://tools/landmarks.gdshader")
+const NIGHTMARES: Shader = preload("res://tools/nightmares.gdshader")
 const OUT: String = "res://assets/pictures/"
 ## Every cell is painted larger and made smaller, so its lines are smooth.
 const FINER: int = 2
@@ -13,11 +15,13 @@ const FINER: int = 2
 var _frame: int = 0
 var _signs: SubViewport
 var _lands: SubViewport
+var _nightmares: SubViewport
 
 
 func _init() -> void:
 	_signs = _paper(SIGNS, Vector2i(8, 5), 192, 66.0)
 	_lands = _paper(LANDS, Vector2i(4, 2), 384, 140.0)
+	_nightmares = _paper(NIGHTMARES, Vector2i(4, 4), 192, 2.12)
 
 
 func _process(_delta: float) -> bool:
@@ -27,6 +31,7 @@ func _process(_delta: float) -> bool:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
 	_save(_signs, "signs")
 	_save(_lands, "landmarks")
+	_save(_nightmares, "nightmares")
 	return true
 
 

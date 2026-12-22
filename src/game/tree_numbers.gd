@@ -3,6 +3,9 @@ extends VBoxContainer
 ## The main numbers of the whole lantern on the card of the tree, two in a row. What the chosen
 ## node changes is lit and shows the number it would have. Rows that do not fit are left out.
 
+## With fewer rows than this the numbers go before the picture does.
+const LEAST: int = 1
+
 var _cells: Array[PanelContainer] = []
 var _values: Array[Label] = []
 var _touched: Array[bool] = []
@@ -55,8 +58,8 @@ func show_node(progress: Progress, id: String) -> void:
 
 ## Shows as many rows as the card has room for, so the words of a long node and the buttons
 ## always fit. Rows with a number the node changes are kept first. `card` grows past `room` when
-## its content is too tall.
-func fit(card: Control, room: float) -> void:
+## its content is too tall. Returns how many rows are left.
+func fit(card: Control, room: float) -> int:
 	var rows: int = ceili(float(_cells.size()) / 2.0)
 	var order: Array[int] = []
 	for row: int in rows:
@@ -70,6 +73,7 @@ func fit(card: Control, room: float) -> void:
 	while kept > 0 and card.get_combined_minimum_size().y > room:
 		kept -= 1
 		_keep(order, kept)
+	return kept
 
 
 func _keep(order: Array[int], kept: int) -> void:

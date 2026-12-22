@@ -311,7 +311,7 @@ TREE_CLEAR_TEXT,You get all {cost} embers back and can light another tree. It co
 TREE_UNLIGHT_TITLE,Put this light out?,Zhasnúť toto svetlo?
 TREE_UNLIGHT_TEXT,Lights that go out: {n}. You get {cost} embers back.,Zhasne svetiel: {n}. Vráti sa ti {cost} uhlíkov.
 TREE_UNLIGHT_CONFIRM,Put out,Zhasnúť
-TREE_STATE_LIT_BACK,Lit. Press again to put it out and get {cost} embers back.,"Svieti. Stlač znova a zhasne, vráti sa ti {cost} uhlíkov."
+TREE_STATE_LIT_BACK,Lit. Press again: {cost} embers back.,Svieti. Stlač znova: {cost} uhlíkov späť.
 TREE_STATE_OATH,The {name} burns now. Press to swear this one instead. It is free.,"Teraz platí {name}. Stlač a prisaháš túto, nič to nestojí."
 TREE_STATE_DAWN,Opens with your first dawn.,Otvorí sa po prvom úsvite.
 OATH_FLAME,Oath of the Flame,Prísaha plameňa
@@ -644,3 +644,25 @@ RECORDS_RUN,Night {night},Noc {night}
 RECORDS_CLOSE,Back,Späť
 TOAST_ACHIEVEMENT,Achievement: {name},Úspech: {name}
 RECORDS_LAMPS,{n} of {all} deep lamps burn,Horí {n} z {all} hlbokých lámp
+GUESTS_BOSS,Waits on the last night,Čaká v poslednú noc
+GUESTS_NEW,New in the dark here,Nové v tunajšej tme
+GUESTS_ALL,Nobody new. Everyone you have met comes at once.,"Nikto nový. Prídu všetci, ktorých už poznáš."
+GUESTS_UNKNOWN,Something unknown,Niečo neznáme
+GUESTS_UNKNOWN_NOTE,You have not met it yet.,Ešte si to nestretol.
+TREE_TONIGHT,Out there tonight,Dnes v tme
+NOTE_MITE,Weak but never alone. The flare burns a row of them.,"Slabý, no nikdy nie sám. Žiara ich spáli celý rad."
+NOTE_SKITTER,Twice as fast as the rest. Keep a post close to the flame.,Dvakrát rýchlejší než ostatné. Maj jeden stĺp blízko plameňa.
+NOTE_BROOD,Bursts into three mites when it falls.,"Keď padne, vylezú z neho tri roztoče."
+NOTE_HULK,"Slow, tough, and it bites five times as hard. Move a post to its side early.","Pomalý, tuhý a hryzie päťkrát silnejšie. Včas presuň stĺp na jeho stranu."
+NOTE_GLOOM,Settles at the edge and eats the light on its side. Burn it with the flare.,Usadí sa na okraji a žerie svetlo na svojej strane. Spáľ ho žiarou.
+NOTE_MOTH,No post can hit it until the flare has burned its shroud away.,"Stĺpy ju nezasiahnu, kým jej žiara nespáli rubáš."
+NOTE_SHADE,Posts see it only in the flare or close to the flame.,Stĺpy ho vidia len v žiare alebo blízko plameňa.
+NOTE_SNUFFER,Puts out the post it touches. Move the post and it burns again.,"Zhasne stĺp, ktorého sa dotkne. Presuň ho a znova sa rozhorí."
+NOTE_GLEANER,Swallows embers. Bring it down and it gives back more.,"Hltá uhlíky. Keď padne, vráti ich viac."
+NOTE_STAG,"Hollow, nothing hurts it. Fill it with light when it lowers its head.","Je dutý a nič mu neublíži. Naplň ho svetlom, keď skloní hlavu."
+NOTE_SHELL,Its shield stops shots from ahead. Hit it from the side.,Štít zastaví strely spredu. Zasiahni ho zboku.
+NOTE_WHISPER,"Waits behind the light. When there are six, all run in at once.","Čaká za svetlom. Keď je ich šesť, vbehnú všetci naraz."
+NOTE_WEAVER,Ties your posts with threads. Move them and it falls.,Priväzuje stĺpy niťami. Pohni nimi a spadne.
+NOTE_NIGHT,It breathes in your light. A backdraft then makes it choke.,Nadychuje sa tvojho svetla. Vtedy ju zadusí tlaková vlna.
+NOTE_WISP,"The flare draws it in, and it drinks your oil.",Žiara ju láka a ona pije tvoj olej.
+NOTE_HOWLER,"When it falls, everything near it runs mad. Kill it far away.","Keď padne, všetko pri ňom zbesnie. Zraz ho ďaleko."

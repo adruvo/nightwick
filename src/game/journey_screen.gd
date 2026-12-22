@@ -28,6 +28,7 @@ var _rule: Label
 var _state: Label
 var _go: Button
 var _candles: Label
+var _guests: NightGuests
 
 
 func _ready() -> void:
@@ -93,6 +94,10 @@ func map() -> JourneyMap:
 	return _map
 
 
+func guests() -> NightGuests:
+	return _guests
+
+
 func go_button() -> Button:
 	return _go
 
@@ -117,6 +122,7 @@ func choose(place: int) -> void:
 	var open: bool = progress.is_open(place) and not _behind_gate(place)
 	_state.modulate = Palette.ACCENT if open else Palette.TEXT_DIM
 	_tell_candles(place)
+	_guests.show_place(progress, place)
 	# The keeper only goes where the road is open.
 	if open:
 		_map.walk_to(place)
@@ -243,9 +249,9 @@ func _build_card() -> void:
 	_state = UiText.key(column, &"AccentLabel", "", true)
 	_state.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_candles = UiText.plain(column, &"", "", true)
-	var space: Control = Control.new()
-	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	column.add_child(space)
+	column.add_child(HSeparator.new())
+	_guests = NightGuests.new()
+	column.add_child(_guests)
 	_go = Button.new()
 	_go.name = "Go"
 	_go.theme_type_variation = &"PrimaryButton"
