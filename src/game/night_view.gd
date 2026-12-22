@@ -70,6 +70,7 @@ var _front: Node2D
 var _posts: PostFigures
 var _keeper: KeeperFigure
 var _air: AirLayer
+var _birds: DawnBirds
 var _glow: Node2D
 ## Light behind the bosses, drawn under the nightmares so a boss stands dark against it.
 var _aura: Node2D
@@ -135,6 +136,8 @@ func _ready() -> void:
 	)
 	_air = AirLayer.new()
 	add_child(_air)
+	_birds = DawnBirds.new()
+	add_child(_birds)
 	_texts = Control.new()
 	_texts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -179,6 +182,7 @@ func _process(delta: float) -> void:
 	_air.breathe(not _ground.lite, dawn)
 	_air.follow(_keeper, {&"rect_size": size, &"center": lantern, &"zoom": zoom, &"light": light})
 	_air.set_look(&"time", _time)
+	_birds.fly(delta, dawn, size, zoom)
 	_horde.light_up(delta, sim, light * (1.0 - out_amount), _ground, dawn)
 	_horde.set_time(_time)
 	_horde.set_pixels(_pixels())
@@ -379,6 +383,7 @@ func _update_ground(lantern: Vector2, light: float) -> void:
 	_ground.set_look(&"flare", _flare)
 	_ground.set_look(&"danger", _danger)
 	_ground.set_look(&"dawn", dawn)
+	_ground.set_look(&"burn", HordeLayer.burn_at(dawn))
 	_ground.set_look(&"out_amount", out_amount)
 	_ground.set_look(&"pulse_age", _effects.pulse_age)
 	_ground.set_look(&"pulse_reach", _effects.pulse_reach)
@@ -394,6 +399,7 @@ func show_place(place: int) -> void:
 	_idle_terrain = Terrain.new(place, NightSim.SECTORS)
 	_ground.show_place(place)
 	_air.show_place(place)
+	_birds.show_place(place)
 	_keeper.sun = PlacePainter.sun_at(place)
 	_keeper.sun_color = PlacePainter.sun_light(place)
 	_posts.sun = _keeper.sun
@@ -445,7 +451,9 @@ func _show_posts() -> void:
 			var at: Vector2 = _post_at[index]
 			var aim: Vector2 = Vector2(towers.aim_x[index], towers.aim_y[index]) - at
 			var kick: float = clampf(1.0 - towers.since_shot[index] / 0.32, 0.0, 1.0)
-			var lit: bool = towers.active[index] == 1
+			# In the morning every one of them wakes.
+			var burnt: bool = HordeLayer.burn_at(dawn) > at.length()
+			var lit: bool = towers.active[index] == 1 or burnt
 			_posts.add(towers.type[index], at, lit, aim, kick, 1.0 - posts_rest)
 	_posts.finish(_time, _pixels())
 

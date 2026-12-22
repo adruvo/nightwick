@@ -31,6 +31,8 @@ uniform float glare_amount = 0.0;
 uniform float flare = 0.0;
 uniform float danger = 0.0;
 uniform float dawn = 0.0;
+// How far from the lantern the morning has burnt the night away, see HordeLayer.burn_at.
+uniform float burn = -1.0;
 uniform float pulse_age = 2.0;
 uniform float pulse_reach = 200.0;
 uniform float time = 0.0;
@@ -233,20 +235,21 @@ void fragment() {
 	float vignette = smoothstep(0.35, 1.0, length(UV - 0.5) * 1.5);
 	color += vec3(0.5, 0.05, 0.06) * danger * vignette * (0.5 + 0.5 * sin(time * 6.0)) * 0.5;
 
-	// Dawn: low light rakes over the ground from one side. What stands far outside the picture
-	// throws its shadows across it, the night runs from them to the other side.
-	if (dawn > 0.0) {
+	// Dawn: the flame of the keeper runs out over the field and burns the night away, and behind it
+	// low light rakes over the ground from one side. What stands far outside the picture throws its
+	// shadows across it.
+	if (burn >= 0.0) {
 		vec2 from_sun = -normalize(sun_from);
 		float towards = 0.5 + dot(UV - 0.5, sun_from);
-		float torn = (fbm(world / 210.0 + time * 0.03) - 0.5) * 0.55;
-		float front_at = dawn * 3.4 - (1.0 - towards) * 1.15 + torn;
-		float sweep = smoothstep(0.0, 0.5, front_at);
+		float torn = (fbm(world / 170.0 + time * 0.03) - 0.5) * (60.0 + 0.3 * burn);
+		float gone_by = burn + torn - dist;
+		float sweep = smoothstep(0.0, 150.0, gone_by);
 		vec3 sun = mix(sun_low, sun_high, clamp(dawn * 0.9, 0.0, 1.0));
 		float across = dot(foot, vec2(-from_sun.y, from_sun.x));
 		float down = dot(foot, from_sun);
 		float bars = noise(vec2(across / 74.0 + 20.0, down / 900.0)) * 0.65;
 		bars += noise(vec2(across / 23.0 + 7.0, down / 420.0)) * 0.35;
-		float open = smoothstep(0.36, 0.6, bars + 0.24 * (towards - 0.4) + 0.12 * dawn);
+		float open = smoothstep(0.36, 0.6, bars + 0.24 * (towards - 0.4) + 0.05 * dawn + 0.24 * smoothstep(0.55, 1.0, dawn));
 		// The drawing of the ground gets its contrast back, and its own colour.
 		float grey = dot(albedo, vec3(0.3, 0.55, 0.15));
 		vec3 rich = max(mix(vec3(grey), albedo, 1.22), 0.0) * sun_tint;
@@ -255,6 +258,11 @@ void fragment() {
 		// Wet ground, frost and water throw the sun back.
 		float glint = smoothstep(0.7, 0.92, noise(foot / vec2(9.0, 3.5) + time * 0.25));
 		day += sun_high * glint * open * (0.05 + 0.5 * water) * firm;
+		// The path of the sun over water and ice, broken into glitter.
+		float aside = dot(UV - 0.5, vec2(-sun_from.y, sun_from.x)) / max(length(sun_from), 0.01);
+		float path = exp(-aside * aside * 26.0) * smoothstep(0.0, 0.9, towards) * water;
+		float broken = smoothstep(0.5, 0.8, noise(foot / vec2(15.0, 5.0) + vec2(time * 0.2, time * 0.35)));
+		day += mix(sun_low, sun_high, 0.6) * path * (0.3 + 1.5 * broken) * open;
 		day += water * mix(sun_shade * 0.5, sun_low * 0.75, smoothstep(0.1, 0.9, towards)) * 0.55;
 		// Bright ground keeps its drawing instead of turning white.
 		day = 1.0 - exp(-day * 1.25);
@@ -263,9 +271,14 @@ void fragment() {
 		// Morning mist lies in the hollows.
 		float low = smoothstep(0.42, 0.7, mist * 0.6 + wisps * 0.5) * (1.0 - 0.5 * dawn);
 		day = mix(day, mix(sun_shade, sun_low, 0.35 + 0.65 * towards) * 0.9, low * 0.42);
+		// It is still early behind the flame: the sun comes up while the night burns.
+		day *= mix(0.66, 1.0, smoothstep(0.1, 0.8, dawn));
 		color = mix(color, day, sweep);
-		// Where the night still holds on, its edge glows.
-		color += sun_low * exp(-pow((front_at - 0.2) / 0.13, 2.0)) * 0.22;
+		// The night burns along a line of fire, and the ground before it glows.
+		float dying = 1.0 - smoothstep(700.0, 1300.0, burn);
+		float line = exp(-pow((gone_by - 14.0) / 11.0, 2.0)) * (0.5 + 0.7 * noise(world / 9.0 + time * 2.0));
+		color += vec3(1.0, 0.56, 0.2) * line * 0.8 * dying;
+		color += vec3(1.0, 0.36, 0.12) * exp(-pow((gone_by - 10.0) / 70.0, 2.0)) * 0.2 * dying;
 	}
 	COLOR = vec4(color, 1.0);
 }

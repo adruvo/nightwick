@@ -11,9 +11,9 @@ const ENDING_SECONDS: float = 1.7
 ## Where the first post is offered, a share of the light.
 const FIRST_POST: float = 0.78
 const DRAG_DISTANCE: float = 26.0
-const DAWN_SECONDS: float = 5.4
+const DAWN_SECONDS: float = 7.4
 ## The sun is up this long before the words come, so the place is seen in daylight.
-const DAY_SECONDS: float = 1.6
+const DAY_SECONDS: float = 2.6
 ## Enough for double speed on a slow frame.
 const MOST_TICKS: int = 8
 
