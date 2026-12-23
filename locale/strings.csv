@@ -258,8 +258,10 @@ TWIST_REWARD,{n}% more embers,O {n} % viac uhlíkov
 TWIST_PLAIN,As It Was,Ako predtým
 TWIST_PLAIN_DESC,"The same night without a twist, and the horde is a little thinner.","Tá istá noc bez zmeny, len horda je o niečo redšia."
 TWIST_PLAIN_REWARD,No extra embers,Bez uhlíkov navyše
-TWIST_LAST_DESC,Two long minutes. Hold them and the sun comes up.,Dve dlhé minúty. Vydrž ich a vyjde slnko.
+TWIST_LAST_DESC,The longest night of this place. Hold it and the sun comes up.,Najdlhšia noc tohto miesta. Vydrž ju a vyjde slnko.
 TWIST_LAST_AGAIN,What burned last time does not come back: the horde is thinner now.,"Čo minule zhorelo, sa nevráti: horda je teraz redšia."
+TWIST_LAST_SOMEBODY,Somebody comes for the flame tonight. The sun rises only when it has fallen.,"Po plameň si dnes niekto príde. Slnko vyjde, až keď padne."
+TWIST_LAST_BOSS,"{boss} comes back, still wounded, and the horde is thinner. The sun rises when it has fallen.","{boss} sa vracia aj so svojimi ranami a horda je redšia. Slnko vyjde, keď padne."
 TWIST_LAST_REWARD,The dawn,Úsvit
 MOD_TEMPEST,Tempest,Víchrica
 MOD_TEMPEST_DESC,A strong wind walks in a circle all night and drags the light with it. Flares burn half the oil.,Silný vietor celú noc krúži a ťahá svetlo za sebou. Žiara míňa polovicu oleja.

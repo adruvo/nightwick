@@ -58,10 +58,8 @@ func _ready() -> void:
 		var same: String = tr("TWIST_PLAIN_DESC")
 		_row.add_child(_card(Progress.PLAIN_NIGHT, "flame", plain, same, tr("TWIST_PLAIN_REWARD")))
 	if last_open:
-		var again: bool = progress.place_lost[progress.place] > 0
-		var words: String = tr("TWIST_LAST_AGAIN" if again else "TWIST_LAST_DESC")
 		var more: String = tr("TWIST_LAST_REWARD")
-		_row.add_child(_card(Progress.LAST_NIGHT, "dawn", tr("NIGHT_LAST"), words, more))
+		_row.add_child(_card(Progress.LAST_NIGHT, "dawn", tr("NIGHT_LAST"), _last_words(), more))
 	if progress.dawn_reached:
 		var best: int = int(progress.place_deep[progress.place])
 		var more: String = tr("TWIST_DEEP_REWARD")
@@ -97,6 +95,17 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func cards() -> Array[Button]:
 	return _cards
+
+
+## What the last night asks for: to hold on, or to bring somebody down.
+func _last_words() -> String:
+	var again: bool = progress.place_lost[progress.place] > 0
+	var boss: int = Places.BOSS[progress.place]
+	if boss == EnemyTypes.NONE:
+		return tr("TWIST_LAST_AGAIN" if again else "TWIST_LAST_DESC")
+	if again and NightGuests.is_met(progress, boss):
+		return tr("TWIST_LAST_BOSS").format({"boss": tr(EnemyTypes.NAME_KEYS[boss])})
+	return tr("TWIST_LAST_SOMEBODY")
 
 
 ## The way back: who waits here for this oath, and what the next candles bring.
@@ -136,7 +145,10 @@ func _card(id: String, icon: String, title: String, text: String, reward: String
 	var picture: Control = Control.new()
 	picture.custom_minimum_size = Vector2(0.0, 120.0)
 	picture.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	picture.draw.connect(_draw_icon.bind(picture, icon))
+	if id == Progress.LAST_NIGHT and Places.BOSS[progress.place] != EnemyTypes.NONE:
+		picture.draw.connect(_draw_boss.bind(picture, Places.BOSS[progress.place]))
+	else:
+		picture.draw.connect(_draw_icon.bind(picture, icon))
 	column.add_child(picture)
 	UiText.plain(column, &"SubHeaderLabel", title, true)
 	var words: Label = UiText.plain(column, &"", text, true)
@@ -152,6 +164,16 @@ func _draw_icon(picture: Control, icon: String) -> void:
 	var pen: Pen = Pen.new(picture)
 	NightPainter.glow(pen, middle, 96.0, Color(Palette.EMBER, 0.3))
 	PictureSheet.draw(pen, icon, middle, 118.0, Color.WHITE)
+	pen.flush()
+
+
+## The face of the boss, only its outline before it was met.
+func _draw_boss(picture: Control, boss: int) -> void:
+	var middle: Vector2 = picture.size * 0.5
+	var met: bool = NightGuests.is_met(progress, boss)
+	var pen: Pen = Pen.new(picture)
+	NightPainter.glow(pen, middle, 96.0, Color(Palette.EMBER, 0.3))
+	NightGuests.portrait(pen, middle, 132.0, boss, met)
 	pen.flush()
 
 
