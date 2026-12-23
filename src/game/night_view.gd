@@ -191,6 +191,7 @@ func _process(delta: float) -> void:
 	_air.breathe(not _ground.lite, dawn)
 	_air.follow(_keeper, {&"rect_size": size, &"center": lantern, &"zoom": zoom, &"light": light})
 	_air.set_look(&"time", _time)
+	_air.set_look(&"crowd", _horde.crowd)
 	_birds.fly(delta, dawn, size, zoom)
 	_horde.light_up(delta, sim, light * (1.0 - out_amount), _ground, dawn, _effects.ring_at())
 	_horde.set_time(_time)

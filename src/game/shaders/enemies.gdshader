@@ -51,6 +51,9 @@ void fragment() {
 	// against the legs of the one behind it, whatever the light.
 	float great = float(v_type == 3);
 	float grade = great * mix(0.55, 1.0, wall);
+	// A crowd in the light would be one grey mass: every danger in it gets the same pale back and
+	// dark legs, and the dark around it that parts it from the next.
+	grade = max(grade, (1.0 - float(layer == 0)) * v_lit * crowd * 0.85);
 	skin *= mix(1.0, mix(1.4, 0.34, smoothstep(-0.62, 0.42, low)), grade);
 	skin = mix(skin, dot(skin, vec3(0.36, 0.5, 0.14)) * vec3(0.82, 0.92, 1.2), calm);
 
@@ -59,7 +62,16 @@ void fragment() {
 	vec3 night_look = in_the_dark(skin, rim, up * v_front) + glow_color * rim * 0.16 * v_front;
 	night_look = mix(vec3(0.035, 0.03, 0.07), night_look, max(0.3 + 0.7 * v_front, 0.72 * great));
 	night_look += vec3(0.2, 0.25, 0.42) * great * rim * smoothstep(0.1, 0.8, up) * 0.55;
-	vec3 color = mix(night_look, against_the_light(skin, rim, bend, to_lamp), v_lit);
+	vec3 lit_look = against_the_light(skin, rim, bend, to_lamp);
+	// The light falls off over them: who is close to the flame is seen whole, who stands behind is a
+	// dark shape with a burning edge.
+	float many = crowd * v_lit;
+	float turned_to = clamp(to_lamp * bend * 0.5 + 0.5, 0.0, 1.0);
+	float form = mix(0.34, 1.7, smoothstep(0.25, 1.0, turned_to)) * (0.72 + 0.56 * fract(v_seed * 5.1));
+	lit_look *= mix(1.0, form, many) * mix(1.0, 0.44, v_deep);
+	lit_look += skin * vec3(2.1, 1.05, 0.5) * turned_to * turned_to * many * mix(1.0, 0.1, v_deep);
+	lit_look += rim_color * rim * smoothstep(0.35, 1.0, to_lamp) * many * mix(0.7, 0.62, v_deep);
+	vec3 color = mix(night_look, lit_look, v_lit);
 	color = mix(color, vec3(0.42, 0.62, 0.95), v_slow * 0.16);
 	// A hit lights the inside up and leaves the edge, so a struck crowd is not one white blot.
 	float small = float(layer == 0);
@@ -69,6 +81,8 @@ void fragment() {
 	color = mix(color, heat, struck);
 	float blink = v_type == 2 || v_type == 8 ? 1.0 : step(0.06, fract(time * 0.23 + v_seed * 7.0));
 	float glow = clamp(bent.b * blink * 1.5, 0.0, 1.0) * mix(0.42, 1.0, v_front);
+	// The pale spots of sacks and toads are the loudest thing in a crowd, and tell nothing.
+	glow *= 1.0 - float(v_type == 2 || v_type == 8) * crowd * v_lit * 0.72;
 	color = mix(color, glow_color * mix(1.0, 1.45 - 0.35 * crowd, glow), glow);
 
 	// An ink line around everything. The dangers at the front have a thin line of their own colour
@@ -78,6 +92,8 @@ void fragment() {
 	float under = inked * mix(0.6, 1.0, v_front);
 	float seam = (1.0 - smoothstep(-edge, edge, body - line - 1.5 * unit)) * (1.0 - inked);
 	seam *= max((1.0 - small) * mix(0.62, 0.8, v_lit) * v_front * v_front * (1.0 - 0.6 * wall * (1.0 - v_lit)), v_near);
+	// Behind the first of them the line of danger would only be a net over the dark.
+	seam *= 1.0 - 0.75 * v_deep;
 	vec3 under_color = mix(INK, mix(glow_color, vec3(1.0, 0.42, 0.2), v_near), step(inked, 0.5) * step(0.01, seam));
 	under = max(under, seam);
 	color = mix(under_color, color, solid);

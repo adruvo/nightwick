@@ -17,6 +17,8 @@ uniform float out_amount = 0.0;
 uniform float time = 0.0;
 // 0 on weak machines: only the morning is left.
 uniform float rich = 1.0;
+// How thick the horde is: the light in the smoke would lie over it like a grey cloth.
+uniform float crowd = 0.0;
 uniform vec3 mist_color : source_color = vec3(0.16, 0.14, 0.36);
 uniform vec3 sun_low : source_color = vec3(1.0, 0.5, 0.3);
 uniform vec3 sun_high : source_color = vec3(1.0, 0.86, 0.66);
@@ -54,15 +56,15 @@ void fragment() {
 		float smoke = cloud(world / 520.0 - vec2(time * 0.012, time * 0.007) + wind * time * 0.05);
 		float reach = exp(-away / (light * 0.62));
 		vec3 warm = vec3(1.0, 0.56, 0.24);
-		added += warm * reach * (0.1 + 0.3 * smoke * smoke + 0.17 * shafts) * alive * night;
+		added += warm * reach * (0.1 + 0.3 * smoke * smoke + 0.17 * shafts) * alive * night * (1.0 - 0.7 * crowd);
 		float cone = flare * pow(max(dot(way, aim), 0.0), 5.0);
-		added += warm * cone * (0.35 + 0.65 * shafts) * exp(-away / (light * 1.5)) * 0.42 * alive;
+		added += warm * cone * (0.35 + 0.65 * shafts) * exp(-away / (light * 1.5)) * 0.42 * alive * (1.0 - 0.7 * crowd);
 		// Dust that catches the light.
 		vec2 rise = vec2(sin(time * 0.3) * 4.0, time * 9.0) - wind * time * 60.0;
 		float dust = motes((world + rise) / 34.0, 0.075, 0.9);
 		added += vec3(1.0, 0.7, 0.36) * dust * smoothstep(light * 1.1, light * 0.2, away) * 0.8 * alive * night;
 		// Fog outside. It hides the far horde a little, so the front stands before it.
-		float far = smoothstep(light * 1.12, light * 2.3, length(world));
+		float far = smoothstep(light * mix(1.12, 1.7, crowd), light * 2.3, length(world));
 		float bank = cloud(world / vec2(900.0, 520.0) + vec2(time * 0.011, 0.0) - wind * time * 0.09);
 		bank = smoothstep(0.36, 0.72, bank * 0.7 + 0.3 * cloud(world / 310.0 - vec2(time * 0.017, 0.2)));
 		float fog = bank * far * 0.5 * night;

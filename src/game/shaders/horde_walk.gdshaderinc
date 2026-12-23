@@ -57,6 +57,8 @@ varying flat float v_veil;
 varying flat float v_front;
 // 1 for one that is close to the flame: the nearest danger.
 varying flat float v_near;
+// In a crowd in the light: 0 beside the flame, 1 at the edge of the light.
+varying flat float v_deep;
 // 1 where a body stands before the keeper or a post, and has to let them be seen.
 varying flat float v_yields;
 // How far the morning has burnt it: 0 whole, 1 ash.
@@ -244,6 +246,7 @@ void vertex() {
 		v_far = 1.0 - smoothstep(far_fade - 140.0, far_fade, dist);
 		v_front = max(v_front, v_lit);
 		v_near = v_lit * (1.0 - smoothstep(0.3, 0.8, dist / max(reach, 1.0)));
+		v_deep = v_lit * crowd * smoothstep(0.22, 0.8, dist / max(reach, 1.0));
 		v_yields = 0.0;
 		if (layer < 2) {
 			v_yields = 1.0 - smoothstep(38.0, 92.0, length((world - vec2(-6.0, -22.0)) * vec2(1.0, 0.74)));

@@ -31,11 +31,20 @@ func play() -> void:
 	if game == null:
 		return
 	for place: int in Places.COUNT:
-		await _place(game, place)
+		if _is_wanted(place):
+			await _place(game, place)
 		game.progress.place_dawn[place] = 1
 	if not _hands.has_failed():
 		print("AUTOPLAY OK: %d screenshots in %s" % [_hands.shots(), Hands.OUT_DIR])
 		_hands.get_tree().quit(0)
+
+
+## --place=wood takes that picture alone.
+func _is_wanted(place: int) -> bool:
+	for word: String in OS.get_cmdline_user_args():
+		if word.begins_with("--place="):
+			return word == "--place=" + Places.IDS[place]
+	return true
 
 
 func _place(game: Game, place: int) -> void:
