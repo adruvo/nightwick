@@ -47,7 +47,13 @@ const NAMES: PackedStringArray = [
 	"lens",
 	"horn",
 	"torch",
-	"wire"
+	"wire",
+	"mirror",
+	"rim",
+	"soot",
+	"glove",
+	"whistle",
+	"fuse"
 ]
 
 

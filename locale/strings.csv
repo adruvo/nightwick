@@ -685,6 +685,23 @@ SUMMARY_CULPRIT,Took most of the flame,Kto zjedol najviac plameňa
 KEEP_TITLE,The night left something behind,Noc tu niečo nechala
 KEEP_TEXT,Take one. It stays with you until the dawn of this place.,Vezmi si jedno. Ostane s tebou do úsvitu na tomto mieste.
 KEEP_TAKEN,It is yours until the dawn,Je tvoje až do úsvitu
+KEEP_AGAIN,The second one makes it stronger.,Druhé to ešte zosilní.
+KEEP_MIRROR,Hand mirror,Ručné zrkadlo
+KEEP_MIRROR_DESC,The flare shines behind you too.,Žiara svieti aj za tebou.
+KEEP_RIM,Lookout's lamp,Lampa z hliadky
+KEEP_RIM_DESC,Posts at the rim of the light work much faster.,Stĺpy na okraji svetla pracujú oveľa rýchlejšie.
+KEEP_SOOT,Smoked glass,Začadené sklo
+KEEP_SOOT_DESC,Posts may stand right at your feet and work much faster there.,Stĺpy môžu stáť tesne pri tebe a pracujú tam oveľa rýchlejšie.
+KEEP_GLOVE,Keeper's glove,Strážcova rukavica
+KEEP_GLOVE_DESC,The post you moved last works twice as fast.,Naposledy presunutý stĺp pracuje dvakrát rýchlejšie.
+KEEP_WHISTLE,Bone whistle,Kostená píšťala
+KEEP_WHISTLE_DESC,A post you move by hand throws them back where it lands.,"Ručne presunutý stĺp ich odhodí tam, kde dopadne."
+KEEP_FUSE,Slow match,Zápalná šnúra
+KEEP_FUSE_DESC,Rest the flare for 5 seconds and the next one begins with a burst.,Nechaj žiaru 5 sekúnd odpočívať a ďalšia začne výbuchom.
+KEEP_VALVE,Lung valve,Dychový ventil
+KEEP_VALVE_DESC,After a backdraft every post works faster for 6 seconds.,Po tlakovej vlne pracujú všetky stĺpy 6 sekúnd rýchlejšie.
+KEEP_EYE,Ember eye,Uhlíkové oko
+KEEP_EYE_DESC,What comes close to the flame takes much more damage. Let them come.,"Čo sa priblíži k plameňu, utrpí oveľa viac. Nechaj ich prísť."
 KEEP_GAIN_MATCH,The flame returns once,Plameň sa raz vráti
 KEEP_PANE,A whole pane,Celá tabuľka skla
 KEEP_PANE_DESC,Someone carried it here wrapped in wool.,Niekto ju sem niesol zabalenú vo vlne.

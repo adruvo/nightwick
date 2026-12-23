@@ -8,6 +8,8 @@ const RETRY_SECONDS: float = 0.08
 const RESTORE_EDGE: float = 0.92
 ## Seconds between two marches, and how long fresh posts stay quick after a move.
 const MARCH_WAIT: float = 1.5
+## Where the posts of a march stand, as a share of the way to the edge.
+const MARCH_STAND: float = 0.62
 const FRESH_SECONDS: float = 5.0
 const RUSH_SECONDS: float = 8.0
 ## Extra speed of a post that arrived with a march, for FRESH_SECONDS.
@@ -81,6 +83,8 @@ func side_is_empty(sim: NightSim) -> bool:
 
 ## Inside this distance the glare of the lantern blinds a post.
 func nearest(sim: NightSim) -> float:
+	if sim.params.feet_haste > 0.0:
+		return NightFinds.FEET_FROM
 	return sim.params.light_radius * TowerTypes.GLARE
 
 
@@ -132,6 +136,7 @@ func place(sim: NightSim, tower_type: int, at: Vector2) -> int:
 	stood[index] = 0.0
 	tied[index] = 0
 	count += 1
+	sim.finds.hand = index
 	return index
 
 
@@ -186,6 +191,7 @@ func move(sim: NightSim, index: int, at: Vector2) -> bool:
 	if sim.params.march_haste > 0.0:
 		cooldown[index] = 0.0
 		fresh[index] = FRESH_SECONDS
+	sim.finds.set_down(sim, index)
 	return true
 
 
@@ -244,7 +250,8 @@ func plan_march(sim: NightSim, angle: float) -> PackedVector2Array:
 			)
 	)
 	var taken: PackedVector2Array = PackedVector2Array()
-	var edge: float = maxf(sim.light * sim.base_at(facing) * 0.62, nearest(sim) + 4.0)
+	var stand: float = NightFinds.stand(sim.params, MARCH_STAND)
+	var edge: float = maxf(sim.light * sim.base_at(facing) * stand, nearest(sim) + 4.0)
 	var gap: float = maxf(TowerTypes.MIN_SPACING * 1.12 / edge, MARCH_GAP)
 	# From the third post on the one that stands farthest away keeps the rear, so a single
 	# straggler from behind does not cost the night.
@@ -385,6 +392,7 @@ func step(sim: NightSim) -> void:
 				rush[index] += dt * 0.5
 				haste += SAIL_HASTE
 		haste += float(warm[index]) * WARM_HASTE
+		haste += sim.finds.haste(sim, index)
 		if sim.terrain.draught > 0.0 and sim.base_at(atan2(y[index], x[index])) > 1.0:
 			haste += DRAUGHT_HASTE
 		if sim.flaring:

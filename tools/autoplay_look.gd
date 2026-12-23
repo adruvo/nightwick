@@ -3,7 +3,7 @@ extends RefCounted
 ## its boss and its dawn, all posts lit and unlit, the figures in motion, the tree and the map. The
 ## rules run ahead without a picture and with --fixed-fps every frame is the same length, so the
 ## same picture of two builds shows the same moment.
-## Only some of it: --only=stones,ice,posts,menu,motion,screens,finds
+## Only some of it: --only=stones,ice,posts,menu,motion,screens,finds,kept
 
 const Hands: GDScript = preload("res://tools/autoplay_hands.gd")
 
@@ -49,6 +49,8 @@ func play() -> void:
 		await _screens(game)
 	if _wants("finds"):
 		await _finds(game)
+	if _wants("kept"):
+		await _kept(game)
 	if not _hands.has_failed():
 		print("AUTOPLAY OK: %d screenshots in %s" % [_hands.shots(), Hands.OUT_DIR])
 		_hands.get_tree().quit(0)
@@ -127,12 +129,12 @@ func _boss(game: Game, bot: BotPlayer, id: String) -> void:
 	var boss: NightBoss = game.sim.boss
 	# The horde of the fen bites a whole flame away while one picture is taken.
 	game.sim.params.flame_max = 1000.0
-	await _held(game, 20)
-	await _hands.shot(id + "_boss_waits")
 	if not boss.is_awake():
 		# The stone comes later than the others.
 		_run(game, bot, func() -> bool: return boss.is_awake())
 		await _held(game, 150)
+	await _held(game, 20)
+	await _hands.shot(id + "_boss_waits")
 	_run(game, bot, func() -> bool: return boss.is_diving_soon())
 	await _held(game, 45)
 	await _hands.shot(id + "_boss_warns")
@@ -231,7 +233,7 @@ func _finds(game: Game) -> void:
 	var progress: Progress = game.progress
 	for place: int in Places.COUNT:
 		progress.place_dawn[place] = 1 if place < Places.MILL else 0
-	progress.keepsakes = {"flint": 2, "pane": 1, "salt": 3}
+	progress.keepsakes = {"rim": 2, "whistle": 1, "flint": 3}
 	for won: bool in [true, false]:
 		await _night(game, Places.MILL, Progress.PLAIN_NIGHT, 500.0 if won else 30.0)
 		if not won:
@@ -256,6 +258,32 @@ func _finds(game: Game) -> void:
 	await _hands.wait(0.4)
 	if progress.find_owed:
 		_hands.fail("the choice that waited was not taken")
+
+
+## A night with each of the things that change how it is played.
+func _kept(game: Game) -> void:
+	for place: int in Places.COUNT:
+		game.progress.place_dawn[place] = 1 if place < Places.MILL else 0
+	for id: String in ["rim", "soot", "glove", "eye", "fuse", "whistle", "mirror", "valve"]:
+		game.progress.place = Places.MILL
+		game.progress.keepsakes = {id: 1}
+		var bot: BotPlayer = await _night(game, Places.MILL, Progress.PLAIN_NIGHT, NIGHT_AT)
+		var sim: NightSim = game.sim
+		var input: NightInput = bot.decide(sim)
+		if id == "valve":
+			sim.finds.feel_pulse(sim)
+		elif id == "whistle" and sim.towers.count > 0:
+			sim.finds.land_wait = 0.0
+			sim.finds.set_down(sim, 0)
+			game.view().consume_events(sim)
+		elif id == "mirror":
+			input.flare = true
+			for tick: int in 30:
+				sim.step(input)
+		game.set_process(false)
+		await _frames(6)
+		await _hands.shot("kept_" + id)
+		game.set_process(true)
 
 
 func _screens(game: Game) -> void:

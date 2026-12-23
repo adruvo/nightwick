@@ -278,8 +278,8 @@ func howl(sim: NightSim, x: float, y: float) -> int:
 	return maddened
 
 
-## Letting go of a long flare throws a burst down the cone.
-func burst(sim: NightSim, aim: float) -> void:
+## A burst down the cone, when a long flare is let go or a rested one begins.
+func burst(sim: NightSim, aim: float, hit: float, stun: float) -> void:
 	var way: Vector2 = Vector2.RIGHT.rotated(aim)
 	var reach: float = sim.light * (1.0 + sim.params.flare_power * NightSim.FLARE_REACH)
 	for index: int in sim.e_count:
@@ -289,8 +289,8 @@ func burst(sim: NightSim, aim: float) -> void:
 		var along: float = (sim.e_x[index] * way.x + sim.e_y[index] * way.y) / distance
 		if along < NightSim.FLASHOVER_CONE:
 			continue
-		sim.e_stun[index] = NightSim.PULSE_STUN
-		sim.damage(index, sim.params.flashover * sim.params.damage_mult)
+		sim.e_stun[index] = maxf(sim.e_stun[index], stun)
+		sim.damage(index, hit * sim.params.damage_mult)
 
 
 ## Posts that stand in the cone feed it, the more the shorter ago they walked. Alone the beam

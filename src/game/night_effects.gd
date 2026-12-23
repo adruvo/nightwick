@@ -155,7 +155,10 @@ func _show_tricks(night: NightSim, posts: PackedVector2Array) -> void:
 	if night.embers.ev_burst:
 		pulse_age = 0.0
 		pulse_reach = night.light * NightEmbers.BURST_REACH
-	if night.ev_flashover:
+	for landed: Vector3 in night.finds.ev_landed:
+		bolts.ring(Vector2(landed.x, landed.y), landed.z)
+		spawn(PUFF, Vector2(landed.x, landed.y), 70.0)
+	if night.ev_flashover or night.finds.ev_burst:
 		var way: Vector2 = Vector2.RIGHT.rotated(night.aim_angle)
 		for step: int in range(1, 6):
 			spawn(BLAST, way * night.light * 0.32 * float(step), 60.0 + 26.0 * float(step))

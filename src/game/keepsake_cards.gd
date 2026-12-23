@@ -70,15 +70,22 @@ func _add_card(id: String) -> void:
 	words.add_theme_constant_override("separation", 2)
 	row.add_child(words)
 	UiText.key(words, &"CoachLabel", Keepsakes.name_key(id))
-	UiText.plain(words, &"AccentLabel", gain(id))
-	if not Mobile.is_phone():
-		UiText.key(words, &"DimLabel", Keepsakes.desc_key(id))
+	# What it does is the choice, so it is told on every screen. How a thing looks is not.
+	var rule: Label = UiText.plain(words, &"AccentLabel", gain(id))
+	rule.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if Keepsakes.is_small(id):
+		if not Mobile.is_phone():
+			UiText.key(words, &"DimLabel", Keepsakes.desc_key(id))
+	elif Keepsakes.count(progress, id) > 0:
+		UiText.key(words, &"DimLabel", "KEEP_AGAIN")
 	add_child(card)
 	_cards[id] = card
 
 
-## What the thing does, in the words of the tree.
+## What the thing does: its rule, or the number it makes larger in the words of the tree.
 func gain(id: String) -> String:
+	if not Keepsakes.is_small(id):
+		return tr(Keepsakes.desc_key(id))
 	var fx: Dictionary = Keepsakes.effects(id)
 	for key: String in fx:
 		var value: float = fx[key]

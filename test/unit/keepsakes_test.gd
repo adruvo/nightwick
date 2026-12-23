@@ -77,6 +77,40 @@ func test_one_is_taken_and_works_until_the_dawn() -> void:
 	assert_bool(progress.find_owed).is_false()
 
 
+func test_what_changes_play_is_offered_first() -> void:
+	var ruled: int = 0
+	for id: String in Keepsakes.ids():
+		ruled += 0 if Keepsakes.is_small(id) else 1
+	assert_int(ruled).is_equal(8)
+	for nights: int in 30:
+		var progress: Progress = _at(Places.ICE, nights)
+		progress.owned["pulse"] = true
+		progress.find_owed = true
+		for id: String in Keepsakes.offer(progress):
+			assert_bool(Keepsakes.is_small(id)).override_failure_message(id).is_false()
+
+
+func test_the_valve_waits_for_the_backdraft() -> void:
+	for nights: int in 40:
+		var progress: Progress = _at(Places.ICE, nights)
+		progress.find_owed = true
+		assert_bool(Keepsakes.offer(progress).has("valve")).is_false()
+
+
+func test_an_old_save_keeps_its_small_things_and_they_work() -> void:
+	var old: Dictionary = _at(Places.WOOD).to_dict()
+	old["keepsakes"] = {"flint": 3, "pane": 1, "match": 1, "salt": 2}
+	var progress: Progress = Progress.from_dict(old)
+	assert_int(progress.keepsakes.size()).is_equal(4)
+	assert_int(Keepsakes.count(progress, "flint")).is_equal(3)
+	var params: NightParams = progress.build_params(Progress.PLAIN_NIGHT)
+	assert_float(params.damage_mult).is_equal_approx(1.06 * 1.06 * 1.06, 0.001)
+	assert_int(params.relights).is_equal(1)
+	assert_str(Keepsakes.tonight(progress)).is_empty()
+	progress.keepsakes["rim"] = 1
+	assert_str(Keepsakes.tonight(progress)).is_equal("rim")
+
+
 func test_nothing_is_offered_more_often_than_it_can_be_taken() -> void:
 	var progress: Progress = _at(Places.WOOD)
 	for id: String in Keepsakes.ids():

@@ -3,6 +3,8 @@ extends RefCounted
 ## Picks the one hint that matters most right now and what in the night it talks about.
 ## Remembers what the player already did, so nothing is explained twice in a session.
 
+## So long the rule of a keepsake is told at the start of a night, one of them each night.
+const KEPT_SECONDS: float = 8.0
 const BOSS_HINTS: Array[StringName] = [
 	&"TUTORIAL_MOTH",
 	&"TUTORIAL_MOTH_BARE",
@@ -378,6 +380,10 @@ func _calm_hint(sim: NightSim, progress: Progress) -> String:
 		return "TUTORIAL_EMBERS"
 	if sim.params.final_night and sim.time < 8.0 and sim.boss == null:
 		return "TUTORIAL_LAST_NIGHT"
+	if sim.time < KEPT_SECONDS and progress.place == sim.terrain.place:
+		var kept: String = Keepsakes.tonight(progress)
+		if not kept.is_empty():
+			return Keepsakes.desc_key(kept)
 	if progress.depth == NightParams.WIND_DEPTH and sim.time < 7.0:
 		if progress.place == Places.STONES:
 			return "TUTORIAL_WIND"

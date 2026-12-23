@@ -462,6 +462,8 @@ func _draw_actors() -> void:
 		NightTraces.lens(pen, ground, dawn)
 	if sim != null and posts_rest < 1.0:
 		NightTraces.ice(pen, sim, _post_at)
+		if _posts_sleep():
+			FindMarks.ground(pen, sim, _post_at)
 		if hover_tower >= 0 and hover_tower < sim.towers.count and hover_tower != held_tower:
 			NightPosts.foot_ring(pen, _post_at[hover_tower], Palette.ACCENT_BRIGHT, 1.0)
 		if show_gauges and dawn <= 0.0:

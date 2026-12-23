@@ -139,6 +139,18 @@ var still_air: bool = false
 var kill_oil: float = 0.0
 ## Seconds between two turns of the front.
 var front_seconds: float = 22.0
+## What the keepsakes change, see NightFinds: how strong the flare shines behind the keeper too, how
+## much faster posts work at the rim of the light, at the feet of the keeper, when they were set
+## down last and after a backdraft, how hard a post that is set down and a rested flare throw back,
+## and how much more hurts what comes close to the flame.
+var back_flare: float = 0.0
+var rim_haste: float = 0.0
+var feet_haste: float = 0.0
+var hand_haste: float = 0.0
+var pulse_haste: float = 0.0
+var land_stomp: float = 0.0
+var rested_flare: float = 0.0
+var close_damage: float = 0.0
 ## Share of the light an eclipse takes while the moon covers the flame, 0 for none.
 var eclipse: float = 0.0
 ## Bites a second the flame loses by itself, and what every arriving ember gives back.
@@ -289,6 +301,30 @@ func _apply_late(key: String, value: float) -> bool:
 			last_stand = value
 		"warm_wide":
 			warm_wide *= value
+		_:
+			return _apply_kept(key, value)
+	return true
+
+
+## Keepsakes. The second one adds to the first.
+func _apply_kept(key: String, value: float) -> bool:
+	match key:
+		"back_flare":
+			back_flare += value
+		"rim_haste":
+			rim_haste += value
+		"feet_haste":
+			feet_haste += value
+		"hand_haste":
+			hand_haste += value
+		"pulse_haste":
+			pulse_haste += value
+		"land_stomp":
+			land_stomp += value
+		"rested_flare":
+			rested_flare += value
+		"close_damage":
+			close_damage += value
 		_:
 			return false
 	return true

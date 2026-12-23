@@ -52,6 +52,8 @@ var horde: NightHorde = NightHorde.new()
 var fires: NightFires = NightFires.new()
 ## The moon and the hunger of the late twists, and the deep night that gets deeper.
 var twists: NightTwists = NightTwists.new()
+## What was kept from the nights before.
+var finds: NightFinds = NightFinds.new()
 var terrain: Terrain
 var grid: EnemyGrid = EnemyGrid.new()
 ## Only on the last night of the fen, null otherwise.
@@ -300,6 +302,8 @@ func damage(index: int, amount: float, brittle_most: float = INF) -> void:
 		return
 	if params.brittle > 0.0 and e_slow[index] > 0.0:
 		amount *= 1.0 + minf(params.brittle, brittle_most)
+	if params.close_damage > 0.0 and e_dist[index] < NightFinds.CLOSE:
+		amount *= 1.0 + params.close_damage
 	var left: float = e_hp[index] - amount
 	e_hp[index] = left
 	e_hit[index] = 1.0
@@ -387,7 +391,9 @@ func _update_lantern(input: NightInput) -> void:
 	if input.cursor_active and input.cursor.length_squared() > 1.0:
 		aim_angle = input.cursor.angle()
 	twists.step(self)
+	finds.step(self)
 	_work_flare(input)
+	finds.feel_flare(self)
 	_turn_wind()
 	var ease: float = minf(LIGHT_EASE * dt, 1.0)
 	light += (_wanted_light() - light) * ease
@@ -463,7 +469,7 @@ func _work_flare(input: NightInput) -> void:
 	var was_flaring: bool = flaring
 	var needed: float = 0.0 if flaring else FLARE_MIN_OIL
 	flaring = input.flare and oil > needed
-	mirror = terrain.mirror_for(aim_angle) if flaring else 0.0
+	mirror = maxf(terrain.mirror_for(aim_angle), params.back_flare) if flaring else 0.0
 	if flaring:
 		oil = maxf(oil - params.flare_drain * dt, 0.0)
 		_held_flare += dt
@@ -472,7 +478,7 @@ func _work_flare(input: NightInput) -> void:
 	oil = minf(oil + params.oil_regen * dt, params.oil_max)
 	if was_flaring and params.flashover > 0.0 and _held_flare >= FLASHOVER_HOLD:
 		ev_flashover = true
-		horde.burst(self, _burst_angle)
+		horde.burst(self, _burst_angle, params.flashover, PULSE_STUN)
 	_held_flare = 0.0
 
 
@@ -499,6 +505,7 @@ func _pulse() -> void:
 	ev_pulse = true
 	pulse_wait = params.pulse_cooldown
 	throw_back(light * 1.15, params.pulse_damage)
+	finds.feel_pulse(self)
 	terrain.push_sails()
 	terrain.blow_smoke()
 	flame = minf(flame + params.pulse_heal, params.flame_max)

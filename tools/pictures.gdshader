@@ -374,6 +374,58 @@ vec4 picture(int id, vec2 u) {
 				solid_part(acc, d, u, mix(vec3(0.4, 0.4, 0.86), vec3(0.66, 0.6, 1.0), float(i == 1)), 3.4);
 			}
 			break;
+		case 34: { // mirror: a round glass on a handle that throws a ray back
+			solid_part(acc, bar(u, vec2(-3.0, 8.0), vec2(-13.0, 27.0), 3.6, 4.6), u, WOOD, 3.4);
+			solid_part(acc, length(u - vec2(3.0, -6.0)) - 20.0, u, BRASS, 4.0);
+			lay(acc, length(u - vec2(3.0, -6.0)) - 15.5, mix(vec3(0.16, 0.14, 0.3), vec3(0.42, 0.4, 0.66), smoothstep(12.0, -22.0, u.x + u.y)), 1.0);
+			burn(acc, u, vec2(3.0, 5.0), 19.0, 5.6);
+			lay(acc, bow(u, vec2(3.0, -6.0), 12.0, 1.0, 3.5, 4.5), vec3(1.0), 0.8);
+			break;
+		}
+		case 35: { // rim: a lamp on the edge of the light
+			lay(acc, max(length(u - vec2(-32.0, 10.0)) - 44.0, length(u) - 29.0), vec3(0.62, 0.32, 0.12), 1.0);
+			shining(acc, max(abs(length(u - vec2(-32.0, 10.0)) - 44.0) - 1.6, length(u) - 29.0), HOT, GOLD, 2.0);
+			solid_part(acc, bar(u, vec2(9.0, 21.0), vec2(9.0, -6.0), 3.6, 2.8), u, WOOD, 3.0);
+			shining(acc, length(u - vec2(9.0, -11.0)) - 9.0, HOT, PALE, 7.0);
+			break;
+		}
+		case 36: { // soot: a glass with a dark breath over it, a flame behind
+			solid_part(acc, box(u, vec2(0.0, 0.0), vec2(20.0, 23.0), 4.0), u, IRON * 1.15, 4.0);
+			shining(acc, box(u, vec2(0.0, 0.0), vec2(15.0, 18.0), 2.0), vec3(0.4, 0.17, 0.07), vec3(0.72, 0.38, 0.14), 12.0);
+			lay(acc, flame_at(u, vec2(0.0, 15.0), 25.0, 8.0), GOLD, 1.0);
+			lay(acc, max(box(u, vec2(0.0), vec2(15.0, 18.0), 2.0), u.y + 1.0 + 3.0 * sin(u.x * 0.4) + 2.0 * sin(u.x * 0.9 + 1.0)), vec3(0.09, 0.07, 0.11), 0.88);
+			break;
+		}
+		case 37: { // glove: an open hand of leather
+			float palm = box(u, vec2(1.0, 8.0), vec2(12.0, 11.0), 6.0);
+			for (int i = 0; i < 4; i++) {
+				float x = -7.6 + 5.8 * float(i);
+				palm = smin(palm, bar(u, vec2(x + 0.6, 2.0), vec2(x * 1.35, -19.0 + abs(float(i) - 1.6) * 3.4), 3.5, 3.0), 0.8);
+			}
+			palm = smin(palm, bar(u, vec2(-7.0, 12.0), vec2(-21.0, -1.0), 4.4, 3.4), 1.6);
+			solid_part(acc, palm, u, vec3(0.66, 0.4, 0.22), 5.0);
+			solid_part(acc, box(u, vec2(1.0, 23.0), vec2(14.0, 4.6), 2.0), u, BRASS, 3.0);
+			shining(acc, length(u - vec2(1.0, 8.0)) - 5.0, HOT, PALE, 4.0);
+			break;
+		}
+		case 38: { // whistle: carved from bone, and its call
+			float body = min(bar(u, vec2(-24.0, 13.0), vec2(2.0, 1.0), 4.4, 6.0), length(u - vec2(5.0, 4.0)) - 11.0);
+			solid_part(acc, body, u, BONE, 5.0);
+			lay(acc, length(u - vec2(5.0, 4.0)) - 4.6, INK, 1.0);
+			for (int i = 0; i < 3; i++) {
+				float r = 17.0 + 7.0 * float(i);
+				shining(acc, bow(u, vec2(3.0, 3.0), r, 1.7, -1.25, -0.25), HOT, GOLD, 1.8);
+			}
+			break;
+		}
+		case 39: { // fuse: a coil of cord with a burning end
+			float cord = ring(u, vec2(-3.0, 9.0), 15.0, 3.0);
+			cord = min(cord, ring(u, vec2(-3.0, 9.0), 7.6, 3.0));
+			solid_part(acc, cord, u, vec3(0.62, 0.5, 0.34), 3.0);
+			solid_part(acc, bow(u, vec2(-6.0, -4.0), 19.0, 2.8, -0.75, 0.75), u, vec3(0.62, 0.5, 0.34), 3.0);
+			burn(acc, u, vec2(9.0, -11.0), 19.0, 6.4);
+			break;
+		}
 		default:
 			acc = post_sign(acc, u, id - 26);
 			break;
@@ -385,5 +437,5 @@ void fragment() {
 	vec2 at = UV * cells;
 	int id = int(at.x) + int(at.y) * int(cells.x);
 	vec2 u = (fract(at) - 0.5) * 66.0;
-	COLOR = id < 34 ? picture(id, u) : vec4(0.0);
+	COLOR = id < 40 ? picture(id, u) : vec4(0.0);
 }

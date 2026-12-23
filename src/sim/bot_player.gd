@@ -75,6 +75,14 @@ const TWISTS: PackedStringArray = [
 ]
 ## What the bot takes of the things a night leaves, best first.
 const FINDS: PackedStringArray = [
+	"rim",
+	"valve",
+	"glove",
+	"fuse",
+	"mirror",
+	"eye",
+	"soot",
+	"whistle",
 	"flint",
 	"bellows",
 	"match",
@@ -126,7 +134,8 @@ func place_towers(sim: NightSim) -> int:
 	while sim.towers.slots_free(sim) > 0 and attempt < 48:
 		var index: int = sim.towers.count
 		var angle: float = TAU * (float(index) / float(maxi(slots, 1)) + float(attempt) * 0.07)
-		var radius: float = maxf(sim.light * ring, sim.towers.nearest(sim) + 4.0)
+		var share: float = NightFinds.stand(sim.params, ring)
+		var radius: float = maxf(sim.light * share, sim.towers.nearest(sim) + 4.0)
 		var at: Vector2 = Vector2.RIGHT.rotated(angle - PI * 0.5) * radius
 		if sim.terrain.place != Places.NONE:
 			at = sim.towers.free_spot(sim, at, _standing(sim))
@@ -330,7 +339,8 @@ func _plan(sim: NightSim, posts: int) -> void:
 				best = slice
 		var way: Vector2 = Vector2.RIGHT.rotated(float(best) * TAU / float(SLICES))
 		var edge: float = sim.light_towards(way.x, way.y)
-		var wish: Vector2 = way * maxf(edge * STAND, sim.towers.nearest(sim) + 3.0)
+		var share: float = NightFinds.stand(sim.params, STAND)
+		var wish: Vector2 = way * maxf(edge * share, sim.towers.nearest(sim) + 3.0)
 		if sim.terrain.place != Places.NONE:
 			wish = sim.towers.free_spot(sim, wish, _spots)
 		_spots.append(wish)
@@ -448,10 +458,16 @@ func choose_night(progress: Progress) -> String:
 ## Which of the two things the night left helps the posts most, "" when it left nothing.
 func choose_find(progress: Progress) -> String:
 	var offered: PackedStringArray = Keepsakes.offer(progress)
+	var last: String = ""
 	for id: String in FINDS:
-		if offered.has(id):
-			return id
-	return ""
+		if not offered.has(id):
+			continue
+		# In the smoke of the wood the light shrinks where a side is held: a post at its rim sleeps.
+		if id == "rim" and progress.place == Places.WOOD:
+			last = id
+			continue
+		return id
+	return last
 
 
 ## Takes it.

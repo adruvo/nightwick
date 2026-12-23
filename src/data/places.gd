@@ -50,7 +50,7 @@ const LAST_DEPTH: PackedInt32Array = [3, 8, 12, 15, 18, 20, 22, 24]
 ## How long the last night is. The first one is short: the first dawn should come soon.
 const LAST_SECONDS: PackedFloat32Array = [66.0, 107.0, 107.0, 107.0, 107.0, 107.0, 107.0, 107.0]
 ## Size of the horde and share of it from a second side, against the open ground.
-const HORDE: PackedFloat32Array = [1.0, 0.7, 1.6, 0.86, 0.79, 0.84, 0.79, 0.58]
+const HORDE: PackedFloat32Array = [1.0, 0.66, 1.6, 0.86, 0.64, 0.82, 0.68, 0.55]
 const FLANK: PackedFloat32Array = [-1.0, -1.0, 0.05, 0.05, -1.0, 0.08, -1.0, -1.0]
 ## Who is at home where: how many times more or less often a kind comes there than anywhere else, so
 ## every late place has a crowd of its own. Runners in the shadow of the mill, the heavy ones on

@@ -140,8 +140,10 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		progress.set_towers(sim.towers.layout())
 	if not sim.terrain.ev_kindled.is_empty():
 		Audio.play_sfx(&"kindle")
-	if sim.ev_flashover or sim.embers.ev_burst:
+	if sim.ev_flashover or sim.embers.ev_burst or sim.finds.ev_burst:
 		Audio.play_sfx_limited(&"blast", 0.2)
+	if not sim.finds.ev_landed.is_empty():
+		Audio.play_sfx_limited(&"turn", 0.2)
 	if sim.ev_rush:
 		Audio.play_sfx(&"rush")
 		_hud.note(_view.tr("NIGHT_RUSH"))
