@@ -44,6 +44,9 @@ var has_kindled: bool = false
 var has_mirrored: bool = false
 ## The player has walked a post to another place, with a drag or a march.
 var has_moved: bool = false
+## The part of the night the player sees, in its units. Without an area all of it is seen. Who is
+## outside of it is not spoken of, see HintCard for what has to be spoken of all the same.
+var view: Rect2 = Rect2()
 ## Key of the hint that pick chose last.
 var shown: StringName = &""
 
@@ -111,8 +114,7 @@ func target(sim: NightSim) -> Vector3:
 		&"TUTORIAL_PULSE":
 			at = _on(way * edge * 0.45)
 		&"TUTORIAL_EMBERS":
-			if sim.embers.count > 0:
-				at = Vector3(sim.embers.x[0], sim.embers.y[0], 16.0)
+			at = _ember(sim)
 		&"TUTORIAL_WIND":
 			var lee: Vector2 = -Vector2.RIGHT.rotated(sim.wind_angle)
 			at = _on(lee * sim.light_towards(lee.x, lee.y))
@@ -159,23 +161,68 @@ static func _closest(things: PackedVector3Array, to: Vector2) -> Vector3:
 	return best
 
 
-static func _nearest(sim: NightSim, type: int, otherwise: Vector2) -> Vector3:
-	var best: int = -1
-	for index: int in sim.e_count:
-		if sim.e_type[index] == type and (best < 0 or sim.e_dist[index] < sim.e_dist[best]):
-			best = index
+func _nearest(sim: NightSim, type: int, otherwise: Vector2) -> Vector3:
+	var best: int = _closest_of(sim, type)
 	if best < 0:
 		return _on(otherwise)
 	return Vector3(sim.e_x[best], sim.e_y[best], EnemyTypes.RADIUS[type] + 8.0)
 
 
-## The post that is out, in the dark or sinks, else the first one.
-static func _post_in_trouble(sim: NightSim) -> Vector2:
+## The nightmare of a kind that is closest to the lantern and seen, -1 for none.
+func _closest_of(sim: NightSim, type: int) -> int:
+	var best: int = -1
+	for index: int in sim.e_count:
+		if sim.e_type[index] != type or (best >= 0 and sim.e_dist[index] >= sim.e_dist[best]):
+			continue
+		if _is_seen(Vector2(sim.e_x[index], sim.e_y[index])):
+			best = index
+	return best
+
+
+func _is_seen(at: Vector2) -> bool:
+	return not view.has_area() or view.has_point(at)
+
+
+func _is_there(sim: NightSim, type: int) -> bool:
+	return sim.alive[type] > 0 and _closest_of(sim, type) >= 0
+
+
+## The ember that lies closest to the lantern.
+static func _ember(sim: NightSim) -> Vector3:
+	var best: Vector2 = Vector2.ZERO
+	for index: int in sim.embers.count:
+		var at: Vector2 = Vector2(sim.embers.x[index], sim.embers.y[index])
+		if index == 0 or at.length_squared() < best.length_squared():
+			best = at
+	return _on(best, 16.0)
+
+
+## The post the hint means: the one that was put out, sinks or was left behind, else one that is
+## silent, else the first one. Of several the one that is seen.
+func _post_in_trouble(sim: NightSim) -> Vector2:
+	var meant: Vector2 = Vector2.ZERO
+	for index: int in sim.towers.count:
+		var at: Vector2 = sim.towers.position(index)
+		if _means(sim, index) and (meant == Vector2.ZERO or not _is_seen(meant)):
+			meant = at
+	if meant != Vector2.ZERO:
+		return meant
 	for index: int in sim.towers.count:
 		var silent: bool = not sim.towers.is_awake(sim, index) or sim.towers.active[index] == 0
 		if silent or sim.towers.sunk(sim, index) > 0.5:
 			return sim.towers.position(index)
 	return sim.towers.position(0)
+
+
+func _means(sim: NightSim, index: int) -> bool:
+	match shown:
+		&"TUTORIAL_SNUFFED":
+			return sim.towers.snuffed[index] > 0.0
+		&"TUTORIAL_SINKS":
+			return sim.towers.stood[index] > Places.ICE_CRACKS
+		&"TUTORIAL_LEFT":
+			return sim.towers.active[index] == 0 and sim.towers.x[index] < 0.0
+	return false
 
 
 func _moth_hint(sim: NightSim) -> Array[StringName]:
@@ -266,13 +313,17 @@ static func _is_snuffed(sim: NightSim) -> bool:
 
 ## Hints that name a lantern control: the text key and the action, or nothing.
 func _lantern_hint(sim: NightSim, progress: Progress) -> Array[StringName]:
-	if sim.glooms_at_edge > 0 and sim.kills_by_type[EnemyTypes.GLOOM] == 0:
+	if (
+		sim.glooms_at_edge > 0
+		and sim.kills_by_type[EnemyTypes.GLOOM] == 0
+		and _is_there(sim, EnemyTypes.GLOOM)
+	):
 		return [&"TUTORIAL_GLOOM", &"flare"]
 	if sim.kills_by_type[EnemyTypes.WHISPER] == 0 and _waiting(sim) >= WHISPERS_FROM:
 		return [&"TUTORIAL_WHISPER"]
-	if sim.alive[EnemyTypes.WISP] > 0 and sim.kills_by_type[EnemyTypes.WISP] == 0:
+	if sim.kills_by_type[EnemyTypes.WISP] == 0 and _is_there(sim, EnemyTypes.WISP):
 		return [&"TUTORIAL_WISP", &"flare"]
-	if sim.alive[EnemyTypes.HOWLER] > 0 and sim.kills_by_type[EnemyTypes.HOWLER] == 0:
+	if sim.kills_by_type[EnemyTypes.HOWLER] == 0 and _is_there(sim, EnemyTypes.HOWLER):
 		return [&"TUTORIAL_HOWLER"]
 	if progress.nights <= 1 and not has_flared and sim.lit_count() >= 3:
 		return [&"TUTORIAL_FLARE", &"flare"]
@@ -285,10 +336,11 @@ func _lantern_hint(sim: NightSim, progress: Progress) -> Array[StringName]:
 	return []
 
 
-static func _waiting(sim: NightSim) -> int:
+func _waiting(sim: NightSim) -> int:
 	var waiting: int = 0
 	for index: int in sim.e_count:
-		waiting += 1 if sim.e_type[index] == EnemyTypes.WHISPER else 0
+		if sim.e_type[index] == EnemyTypes.WHISPER:
+			waiting += 1 if _is_seen(Vector2(sim.e_x[index], sim.e_y[index])) else 0
 	return waiting
 
 

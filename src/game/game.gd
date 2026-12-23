@@ -416,6 +416,7 @@ func _run_night(delta: float) -> void:
 	_hud.show_marching(_controls.is_aiming())
 	_hud.set_hint(_hint())
 	var thing: Vector3 = _hints.target(sim)
+	_hints.view = _view.seen()
 	_hud.hint_card().follow(delta, sim, _view, Vector2(thing.x, thing.y), thing.z, _hud.areas())
 	_controls.show_ghost(_view, sim, selected_type if bot == null else -1)
 

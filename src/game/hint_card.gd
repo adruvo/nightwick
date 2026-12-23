@@ -24,6 +24,9 @@ const FADED: float = 0.86
 ## Up to this radius the target gets a whole ring, a larger one only an arc this wide to each side.
 const WHOLE_RING: float = 60.0
 const NEAR_SIDE: float = 0.5
+## The thread never leaves the picture: what lies further out gets an arrow so far inside its edge.
+const EDGE: float = 34.0
+const ARROW: float = 20.0
 
 ## Where the card may stand, the whole control while this is empty.
 var field: Rect2 = Rect2()
@@ -33,6 +36,8 @@ var _label: Label
 var _text: String = ""
 var _target: Vector2 = Vector2.ZERO
 var _room: float = 0.0
+## The way to a thing that lies outside the picture, zero for one that is seen.
+var _beyond: Vector2 = Vector2.ZERO
 var _offset: Vector2 = Vector2.ZERO
 var _look_wait: float = 0.0
 var _shown: float = 0.0
@@ -110,9 +115,13 @@ func follow(
 	if _shown <= 0.0:
 		return
 	_card.reset_size()
-	var goal: Vector2 = view.to_screen(at)
+	var thing: Vector2 = view.to_screen(at)
+	var goal: Vector2 = in_picture(thing)
+	_beyond = (
+		(thing - goal).normalized() if thing.distance_to(goal) > room * view.zoom else Vector2.ZERO
+	)
 	_target = goal if _fresh else _target.lerp(goal, minf(delta * 8.0, 1.0))
-	_room = room * view.zoom
+	_room = ARROW if _beyond != Vector2.ZERO else room * view.zoom
 	_lantern = view.to_screen(Vector2.ZERO)
 	_look_wait -= delta
 	if _look_wait <= 0.0:
@@ -166,8 +175,18 @@ func _beside(way: Vector2, away: float) -> Vector2:
 	return way * away + Vector2(way.x * half.x, way.y * half.y) - half
 
 
+## The place itself, or the point of the picture that is closest to it.
+func in_picture(place: Vector2) -> Vector2:
+	var window: Rect2 = _window().grow(-EDGE)
+	return place.clamp(window.position, window.end.max(window.position))
+
+
+func _window() -> Rect2:
+	return field if field.has_area() else Rect2(Vector2.ZERO, size)
+
+
 func _inside(spot: Vector2) -> Vector2:
-	var window: Rect2 = field if field.has_area() else Rect2(Vector2.ZERO, size)
+	var window: Rect2 = _window()
 	var least: Vector2 = window.position + Vector2(BORDER, BORDER)
 	var most: Vector2 = window.end - _card.size - Vector2(BORDER, BORDER)
 	return spot.clamp(least, most.max(least))
@@ -208,9 +227,24 @@ func _draw() -> void:
 	var to: Vector2 = _target - way.normalized() * minf(ring, way.length())
 	draw_line(from, to, Color(Palette.BACKGROUND_DEEP, 0.8), 8.0, true)
 	draw_line(from, to, Palette.ACCENT, 3.0, true)
+	if _beyond != Vector2.ZERO:
+		_draw_arrow()
+		return
 	# A whole ring would lie across a boss and its own rings: there only the near side is drawn.
 	var half: float = PI if ring < WHOLE_RING else NEAR_SIDE
 	var middle: float = (-way).angle()
 	var shade: Color = Color(Palette.BACKGROUND_DEEP, 0.7)
 	draw_arc(_target, ring, middle - half, middle + half, 40, shade, 7.0, true)
 	draw_arc(_target, ring, middle - half, middle + half, 40, Palette.ACCENT, 2.5, true)
+
+
+## It is over there, outside of what is seen.
+func _draw_arrow() -> void:
+	var side: Vector2 = _beyond.orthogonal() * ARROW * 0.62
+	var head: PackedVector2Array = [
+		_target + _beyond * ARROW, _target + side - _beyond * 4.0, _target - side - _beyond * 4.0
+	]
+	var rim: PackedVector2Array = head.duplicate()
+	rim.append(head[0])
+	draw_colored_polygon(head, Palette.ACCENT)
+	draw_polyline(rim, Color(Palette.BACKGROUND_DEEP, 0.8), 4.0, true)

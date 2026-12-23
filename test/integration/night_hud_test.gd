@@ -149,6 +149,23 @@ func test_a_hint_stands_beside_its_thing_and_covers_nothing_that_matters() -> vo
 			assert_bool(area.intersects(walls[0])).override_failure_message(told).is_false()
 			var gap: float = thing.clamp(area.position, area.end).distance_to(thing)
 			assert_float(gap).override_failure_message(told).is_less(260.0)
+		# A boss far out in the dark, a post the lantern walked away from: the thread ends inside
+		# the window in an arrow, it never leaves the picture.
+		card.field = Rect2(132.0, 96.0, canvas.x - 264.0, canvas.y - 96.0)
+		for way: int in 8:
+			card.say("%s %d" % [_longest("TUTORIAL_"), way + 10])
+			await get_tree().process_frame
+			var far: Vector2 = Vector2.RIGHT.rotated(float(way) * TAU / 8.0) * 4000.0
+			card.follow(1.0, sim, view, far, 90.0, walls)
+			var told: String = "%s, far %d: %s" % [id, way, card.target()]
+			(
+				assert_bool(card.field.has_point(card.target()))
+				. override_failure_message(told)
+				. is_true()
+			)
+			assert_bool(card.field.encloses(card.area())).override_failure_message(told).is_true()
+			var over: bool = card.area().has_point(card.target())
+			assert_bool(over).override_failure_message(told).is_false()
 		remove_child(frame)
 
 
@@ -189,3 +206,28 @@ func test_a_deep_night_counts_the_time_it_was_held() -> void:
 	for label: Label in hud.find_children("*", "Label", true, false):
 		told = told or label.text.contains("1:15")
 	assert_bool(told).is_true()
+
+
+func test_nobody_outside_of_the_picture_is_spoken_of() -> void:
+	var hints: NightHints = NightHints.new()
+	hints.has_moved = true
+	hints.view = Rect2(-400.0, -200.0, 800.0, 400.0)
+	var progress: Progress = Progress.new()
+	progress.nights = 30
+	var sim: NightSim = NightSim.new(progress.build_params())
+	sim.towers.place(sim, TowerTypes.SPARK, Vector2(110.0, 0.0))
+	sim.time = 30.0
+	var howler: String = TranslationServer.translate(&"TUTORIAL_HOWLER")
+	sim.spawn_enemy(EnemyTypes.HOWLER, 60.0, 230.0)
+	assert_str(hints.pick(sim, progress, false, false)).is_not_equal(howler)
+	# A post in trouble is the one that was put out, not the first one that is silent.
+	sim.params.tower_slots = 2
+	assert_int(sim.towers.place(sim, TowerTypes.SPARK, Vector2(-110.0, 0.0))).is_equal(1)
+	sim.towers.snuffed[1] = 5.0
+	hints.shown = &"TUTORIAL_SNUFFED"
+	assert_float(hints.target(sim).x).is_equal_approx(sim.towers.position(1).x, 0.1)
+	sim.towers.snuffed[1] = 0.0
+	# Farther from the lantern, but there it is seen.
+	sim.spawn_enemy(EnemyTypes.HOWLER, 380.0, 0.0)
+	assert_str(hints.pick(sim, progress, false, false)).is_equal(howler)
+	assert_float(hints.target(sim).x).is_equal_approx(380.0, 0.1)

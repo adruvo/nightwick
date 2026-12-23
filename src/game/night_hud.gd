@@ -386,6 +386,7 @@ func _build_purse(dock: Control) -> void:
 	embers_name.text = "HUD_EMBERS"
 	embers_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dock.add_child(embers_name)
+	_fit_into_dock(embers_name)
 	_speed = _small_button("SpeedButton", "1x")
 	_speed.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_speed.tooltip_text = "ACTION_SPEED"
@@ -473,6 +474,16 @@ func _label(variation: StringName) -> Label:
 	if variation == &"DimLabel" or variation == &"KeycapLabel":
 		UiText.grow_on_phone(label, variation)
 	return label
+
+
+## The larger words of a phone still leave a gap to the frame and to the edge of the glass.
+func _fit_into_dock(label: Label) -> void:
+	var font: Font = label.get_theme_font(&"font")
+	var letters: int = label.get_theme_font_size(&"font_size")
+	var wide: float = font.get_string_size(tr(label.text), 0, -1, letters).x
+	var fits: float = (DOCK - 24.0) / maxf(wide, 1.0)
+	if fits < 1.0:
+		label.add_theme_font_size_override(&"font_size", floori(float(letters) * fits))
 
 
 func _draw_clock() -> void:
