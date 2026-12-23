@@ -1,17 +1,15 @@
 // The world under the lantern: lit ground inside the light, cold mist outside, dawn on top.
 // LITE is defined by the simple version: it leaves out what a weak chip should not pay for.
 
+#include "res://src/game/shaders/edge_of_light.gdshaderinc"
+
 // The bare ground of the place and two kinds of noise, painted once by GroundLayer.
 uniform sampler2D baked : filter_linear, repeat_disable;
-uniform sampler2D noise_map : filter_linear, repeat_enable;
 uniform vec2 cover = vec2(3600.0, 1400.0);
 
 uniform vec2 rect_size = vec2(1920.0, 1080.0);
 uniform vec2 center = vec2(960.0, 540.0);
 uniform float zoom = 1.4;
-uniform float light = 165.0;
-// Reach of the light per direction as a share of light, 64 directions from east.
-uniform float shape[64];
 // Where the flare points, how much of it water throws back, and the wind as a direction
 // times its strength.
 uniform vec2 aim = vec2(0.0, -1.0);
@@ -35,7 +33,6 @@ uniform float dawn = 0.0;
 uniform float burn = -1.0;
 uniform float pulse_age = 2.0;
 uniform float pulse_reach = 200.0;
-uniform float time = 0.0;
 uniform float out_amount = 0.0;
 // How far the lantern has walked over the ground, for the place where it does.
 uniform float walked = 0.0;
@@ -55,10 +52,6 @@ uniform vec3 sun_shade : source_color = vec3(0.3, 0.36, 0.62);
 // Screen direction the sun rises from.
 uniform vec2 sun_from = vec2(0.0, -1.0);
 
-float noise(vec2 p) {
-	return texture(noise_map, p / 32.0).r;
-}
-
 float fbm(vec2 p) {
 	return texture(noise_map, p / 12.0).g;
 }
@@ -67,12 +60,6 @@ vec4 ground_at(vec2 world) {
 	// The hill repeats along the road, every other place is wide enough.
 	float along = walked > 0.0 ? fract(world.x / cover.x + 0.5) : world.x / cover.x + 0.5;
 	return textureLod(baked, vec2(along, world.y / cover.y + 0.5), 0.0);
-}
-
-float light_towards(float angle) {
-	float at = fract(angle / 6.2831853 + 1.0) * 64.0;
-	int first = int(at) % 64;
-	return light * mix(shape[first], shape[(first + 1) % 64], smoothstep(0.0, 1.0, fract(at)));
 }
 
 float smoke_towards(float angle) {
@@ -93,16 +80,11 @@ void fragment() {
 	float dist = length(world);
 	float angle = atan(world.y, world.x);
 
-	// The flame breathes, it does not flicker: this moves the border of the whole light, and a border
-	// that trembles makes the whole picture tremble.
-	float flick = 1.0 + 0.005 * sin(time * 2.3) + 0.004 * sin(time * 3.7 + 1.7);
-	float radius = light_towards(angle) * flick;
+	float radius = light_towards(angle) * flame_breath();
 	vec2 way = world / max(dist, 0.001);
 	float along = dot(way, aim);
 	float cone = flare * max(along * along * along, -along * along * along * mirror);
-	float ragged = (noise(way * 2.5 + vec2(10.0, time * 0.7)) - 0.5) * 0.07 * radius;
-	ragged += (noise(way * 9.0 + vec2(3.0, time * 1.6 + 4.0)) - 0.5) * 0.03 * radius;
-	float edge = radius + ragged;
+	float edge = ragged_edge(way, radius);
 
 	vec2 foot = world + vec2(walked, 0.0);
 	vec4 ground = ground_at(foot);

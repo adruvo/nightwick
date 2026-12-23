@@ -21,6 +21,7 @@ for %%W in (places late first crowd end look still flash through) do if /i "%~1"
 if "%WALK%"=="flash" set "PACE=--fixed-fps 60"
 if "%WALK%"=="through" set "PACE=--fixed-fps 60"
 if "%WALK%"=="still" set "PACE=--fixed-fps 60"
+if "%WALK%"=="crowd" set "PACE=--fixed-fps 60"
 if "%WALK%"=="look" set "PACE=--fixed-fps 60"
 if not "%WALK%"=="smoke" shift
 set "SIZE=%~1"

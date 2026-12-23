@@ -17,6 +17,9 @@ const FULL_HEIGHT: float = 1080.0
 ## Share of the dawn from which on nothing burns on the field any more.
 const BURNS_UNTIL: float = 0.6
 
+## The state of a post is told the same way in every night, in a crowd more clearly.
+const POSTS_STAND_OUT: float = 0.45
+
 var sim: NightSim
 var zoom: float = ZOOM_NEAR
 var shake_offset: Vector2 = Vector2.ZERO
@@ -59,6 +62,7 @@ var _place: int = Places.NONE
 var _place_set: bool = false
 var _idle_terrain: Terrain
 var _horde: HordeLayer
+var _edge: LightEdge
 var _ember_mesh: MultiMesh
 var _ember_material: ShaderMaterial
 var _fx_material: ShaderMaterial
@@ -115,6 +119,9 @@ func _ready() -> void:
 	_horde = HordeLayer.new()
 	_horde.set_simple(_ground.lite)
 	_world.add_child(_horde)
+	_edge = LightEdge.new()
+	_horde.lay_under_bosses(_edge)
+	_edge.set_noise(_ground.noise())
 	_fall = NightFall.new()
 	_fall.burst.connect(_on_night_burst)
 	_world.add_child(_fall)
@@ -185,6 +192,8 @@ func _process(delta: float) -> void:
 	_birds.fly(delta, dawn, size, zoom)
 	_horde.light_up(delta, sim, light * (1.0 - out_amount), _ground, dawn, _effects.ring_at())
 	_horde.set_time(_time)
+	_edge.watch(delta, sim, _horde.crowd, (1.0 - out_amount) * (1.0 if dawn <= 0.0 else 0.0))
+	_edge.set_time(_time)
 	_horde.set_pixels(_pixels())
 	_fx_material.set_shader_parameter("crowd", _horde.crowd)
 	_ember_material.set_shader_parameter("time", _time)
@@ -227,6 +236,12 @@ func to_screen(world: Vector2) -> Vector2:
 	return size * anchor + world * zoom
 
 
+## What of the night is in the picture, in its units.
+func seen() -> Rect2:
+	var window: Rect2 = field if field.has_area() else Rect2(Vector2.ZERO, size)
+	return Rect2(to_world(window.position), window.size / zoom)
+
+
 ## Moves the whole picture. A bright ground that slides by flickers, so with the no flash
 ## setting it is simply there and FlashGuard blends it in.
 func slide_to(place: Vector2, seconds: float) -> void:
@@ -258,6 +273,7 @@ func frame_light(radius: float, with_boss: bool = false) -> void:
 func clear_effects() -> void:
 	_effects.clear()
 	_fall.stop()
+	_edge.clear()
 	march_spots.clear()
 	_posts_shown = 0
 
@@ -455,6 +471,7 @@ func _show_posts() -> void:
 			var burnt: bool = HordeLayer.burn_at(dawn) > at.length()
 			var lit: bool = towers.active[index] == 1 or burnt
 			_posts.add(towers.type[index], at, lit, aim, kick, 1.0 - posts_rest)
+	_posts.outline = maxf(_horde.crowd, POSTS_STAND_OUT) * (1.0 - smoothstep(0.0, 0.1, dawn))
 	_posts.finish(_time, _pixels())
 
 
@@ -473,7 +490,7 @@ func _draw_actors() -> void:
 			NightPosts.clearing(pen, _horde.crowd)
 			NightPosts.gauges(pen, sim)
 		if _posts_sleep():
-			NightPosts.beds(pen, sim, _post_at, held_tower, _horde.crowd)
+			NightPosts.beds(pen, sim, _post_at, held_tower, maxf(_horde.crowd, POSTS_STAND_OUT))
 	pen.flush()
 
 
@@ -537,8 +554,8 @@ func _paint_glow(pen: Pen) -> void:
 	if sim == null or dawn > BURNS_UNTIL:
 		# Daylight: the fires are out and the posts rest.
 		return
-	NightTraces.fires(pen, sim.fires, _time)
-	NightPosts.glow(pen, sim, _post_at, held_tower)
+	NightTraces.fires(pen, sim.fires, _time, _horde.crowd)
+	NightPosts.glow(pen, sim, _post_at, held_tower, _horde.crowd)
 	_effects.bolts.draw(pen)
 	if sim.boss != null:
 		NightPosts.boss(pen, sim.boss, _time)

@@ -109,20 +109,22 @@ static func waymarks(ci: Pen, terrain: Terrain, walked: float, light: float, day
 		)
 
 
-## Fire in the tracks of posts and where a shell fell, on the additive layer.
-static func fires(ci: Pen, fires_now: NightFires, time: float) -> void:
+## Fire in the tracks of posts and where a shell fell, on the additive layer: embers in the ground
+## with low red tongues. In a great horde they burn lower still, a post is never taken for a fire.
+static func fires(ci: Pen, fires_now: NightFires, time: float, crowd: float) -> void:
+	var low: float = 1.0 - 0.45 * crowd
 	for index: int in fires_now.count:
 		var at: Vector2 = Vector2(fires_now.x[index], fires_now.y[index])
 		var left: float = clampf(fires_now.left[index] / 1.5, 0.0, 1.0)
 		var beat: float = 0.85 + 0.15 * sin(time * 9.0 + float(index) * 2.0)
-		NightPainter.glow(ci, at, NightFires.REACH, Color(1.0, 0.36, 0.1, 0.5 * left * beat))
+		NightPainter.glow(ci, at, NightFires.REACH, Color(1.0, 0.22, 0.06, 0.5 * left * beat * low))
 		for tongue: int in 6:
 			var angle: float = TAU * float(tongue) / 6.0 + float(index)
 			var foot: Vector2 = at + Vector2(cos(angle) * 23.0, sin(angle) * 15.0)
-			var high: float = (12.0 + 5.0 * sin(time * 11.0 + float(tongue) * 1.9)) * left
+			var high: float = (12.0 + 3.0 * sin(time * 5.0 + float(tongue) * 1.9)) * left * low
 			var lean: float = 3.0 * sin(time * 6.0 + float(tongue))
-			_tongue(ci, foot, Vector2(lean, -high), Color(1.0, 0.42, 0.12, 0.7 * left))
-			_tongue(ci, foot, Vector2(lean, -high) * 0.55, Color(1.0, 0.8, 0.4, 0.8 * left))
+			_tongue(ci, foot, Vector2(lean, -high), Color(1.0, 0.26, 0.06, 0.6 * left))
+			_tongue(ci, foot, Vector2(lean, -high) * 0.55, Color(1.0, 0.5, 0.18, 0.6 * left * low))
 
 
 ## One flame: round at the foot, a thin bent tip.

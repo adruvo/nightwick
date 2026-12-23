@@ -5,10 +5,12 @@ const vec3 INK = vec3(0.028, 0.02, 0.045);
 
 // How soft an edge is: about 0.7 of a pixel of the screen, in units of the figure.
 uniform float soft = 0.6;
+// Everything is so much wider: the shape alone, laid under the figure, is a line around it.
+uniform float grow = 0.0;
 
 // Lays a flat colour over the picture. acc is not multiplied by its alpha.
 void lay(inout vec4 acc, float d, vec3 color, float strength) {
-	float a = (1.0 - smoothstep(-soft, soft, d)) * strength;
+	float a = (1.0 - smoothstep(-soft, soft, d - grow)) * strength;
 	float all = a + acc.a * (1.0 - a);
 	acc.rgb = mix(acc.rgb, color, a / max(all, 0.0001));
 	acc.a = all;

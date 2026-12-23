@@ -109,6 +109,11 @@ func shape() -> PackedFloat32Array:
 	return _shape
 
 
+## The noise the edge of the light is torn with.
+func noise() -> Texture2D:
+	return _noise.get_texture()
+
+
 func lamps() -> PackedVector4Array:
 	return _lamps
 

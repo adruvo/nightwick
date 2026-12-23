@@ -266,6 +266,15 @@ vec3 in_the_light(vec3 skin, vec2 p, float rim, float bend, float to_lamp) {
 	return color + rim_color * rim * smoothstep(0.1, 0.9, to_lamp) * (0.7 + 0.5 * smoulder);
 }
 
+// A common nightmare in the light is a dark shape before the bright ground, only the edge that looks at
+// the flame shines. The bosses keep their colours, see in_the_light.
+vec3 against_the_light(vec3 skin, float rim, float bend, float to_lamp) {
+	float faces = clamp(to_lamp * bend * 0.5 + 0.5, 0.0, 1.0);
+	vec3 color = skin * mix(vec3(0.22, 0.24, 0.38), vec3(0.95, 0.74, 0.62), faces * faces * faces);
+	color *= 1.0 - 0.3 * crowd;
+	return color + rim_color * rim * smoothstep(0.35, 1.0, to_lamp) * 0.85;
+}
+
 // How dark the ground is under it: a pool at its feet, in the light a long one away from the flame.
 float shadow_at(vec2 p, float foot) {
 	vec2 ground = p - v_down * foot;

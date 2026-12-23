@@ -10,6 +10,8 @@ render_mode unshaded;
 uniform float time = 0.0;
 // 1 draws only the shadow: the shape of the post in black, thinner towards its head.
 uniform float shade = 0.0;
+// 1 draws only the line around it, see grow: gold for one that burns, cold for one that sleeps.
+uniform float line = 0.0;
 
 varying flat vec4 v_state;
 varying flat vec4 v_ways;
@@ -27,6 +29,9 @@ void fragment() {
 	if (shade > 0.5) {
 		float high = clamp((6.0 - u.y) / 64.0, 0.0, 1.0);
 		COLOR = vec4(0.02, 0.008, 0.035, seen.a * v_state.a * (1.0 - 0.75 * high) * smoothstep(12.0, 6.0, u.y));
+	} else if (line > 0.5) {
+		vec3 gold = mix(vec3(0.66, 0.84, 1.0), vec3(1.0, 0.84, 0.5), v_state.g);
+		COLOR = vec4(gold, smoothstep(0.6, 0.9, seen.a) * v_state.a);
 	} else {
 		COLOR = vec4(seen.rgb, seen.a * v_state.a);
 	}

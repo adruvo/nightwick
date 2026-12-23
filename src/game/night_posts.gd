@@ -16,6 +16,7 @@ const COLD: Color = Color(0.62, 0.8, 1.0)
 const BED_STEPS: float = 16.0
 
 static var _beds: Dictionary[int, ArrayMesh] = {}
+static var _hearths: Dictionary[int, ArrayMesh] = {}
 static var _moon: ArrayMesh
 
 
@@ -47,21 +48,47 @@ static func clearing(ci: Pen, amount: float) -> void:
 	ci.draw_set_transform(Vector2.ZERO)
 
 
-## The ground under a post that sleeps: a cold round over the bodies, the darker the thicker the
-## crowd, so its foot is seen in any horde.
+## The ground under every post: a dark round over the bodies with a bright rim, the clearer the
+## thicker the crowd, so its foot and its state are seen in any horde. Gold burns, cold sleeps.
 static func beds(
 	ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int, amount: float
 ) -> void:
 	var step: int = roundi(amount * BED_STEPS)
 	for index: int in sim.towers.count:
-		if index == held or sim.towers.active[index] == 1:
+		if index == held:
+			continue
+		if sim.towers.active[index] == 1:
+			if step > 0:
+				if not _hearths.has(step):
+					_hearths[step] = Pen.stamp(_paint_hearth.bind(float(step) / BED_STEPS))
+				ci.draw_stamp(_hearths[step], shown[index] + Vector2(0.0, 8.0))
 			continue
 		if not _beds.has(step):
 			_beds[step] = Pen.stamp(_paint_bed.bind(float(step) / BED_STEPS))
 		ci.draw_stamp(_beds[step], shown[index] + Vector2(0.0, 8.0))
 
 
+static func _paint_hearth(pen: Pen, amount: float) -> void:
+	_paint_back(pen, amount)
+	pen.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
+	pen.draw_circle(Vector2.ZERO, 34.0, Color(0.1, 0.045, 0.015, 0.8 * amount))
+	pen.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(0.05, 0.02, 0.01, 0.8 * amount), 8.0)
+	pen.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(1.0, 0.76, 0.32, amount), 4.4)
+
+
+## The dark behind a figure in a crowd: bodies sink into it, the figure stands before it.
+static func _paint_back(pen: Pen, amount: float) -> void:
+	for step: int in 5:
+		var part: float = float(step) / 4.0
+		pen.draw_set_transform(Vector2(0.0, -26.0), 0.0, Vector2(1.0, 1.35))
+		pen.draw_circle(
+			Vector2.ZERO, lerpf(36.0, 20.0, part), Color(0.02, 0.012, 0.03, 0.2 * amount)
+		)
+	pen.draw_set_transform(Vector2.ZERO)
+
+
 static func _paint_bed(pen: Pen, amount: float) -> void:
+	_paint_back(pen, amount)
 	pen.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, 0.55))
 	pen.draw_circle(Vector2.ZERO, 34.0, Color(0.03, 0.045, 0.12, 0.72 * amount))
 	pen.draw_arc(Vector2.ZERO, 34.0, 0.0, TAU, 40, Color(COLD, 0.35 + 0.6 * amount), 4.0)
@@ -123,7 +150,11 @@ static func foot_ring(
 
 
 ## Light on the posts, beams and mortar shells, on the additive layer.
-static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -> void:
+## crowd is how full the night is: a figure in a thick one is seen by its line, not by its light.
+static func glow(
+	ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int, crowd: float
+) -> void:
+	var calm: float = 1.0 - 0.55 * crowd
 	var towers: NightTowers = sim.towers
 	_warmth(ci, sim, shown, held)
 	for index: int in towers.count:
@@ -135,8 +166,10 @@ static func glow(ci: Pen, sim: NightSim, shown: PackedVector2Array, held: int) -
 		var top: Vector2 = at + PostFigures.head(type)
 		var own: Color = PostFigures.LIGHTS[clampi(type, 0, PostFigures.LIGHTS.size() - 1)]
 		var beat: float = 0.9 + 0.1 * sin(sim.time * 5.0 + float(index) * 2.1)
-		NightPainter.glow(ci, top, (30.0 + 22.0 * kick) * beat, Color(own, 0.34 + 0.5 * kick))
-		NightPainter.glow(ci, at + Vector2(0.0, 7.0), 34.0, Color(own, 0.16 + 0.2 * kick))
+		NightPainter.glow(
+			ci, top, (30.0 + 22.0 * kick) * beat, Color(own, (0.34 + 0.5 * kick) * calm)
+		)
+		NightPainter.glow(ci, at + Vector2(0.0, 7.0), 34.0, Color(own, (0.16 + 0.2 * kick) * calm))
 		# Fresh from a march: the post burns brighter until the rush is over.
 		var rush: float = towers.rush[index] / NightTowers.RUSH_SECONDS
 		if rush > 0.0:

@@ -25,6 +25,9 @@ Godot 4.7.2 standard build (not .NET). GDScript only. Read `docs/architecture.md
   covers the whole picture (the light, its border, the red of a low flame) breathes slower than
   once a second. `tools\autoplay.cmd still` films it. The weight of a hit belongs to the thing
   that is hit.
+- In the night warm belongs to the keeper (ground, posts, fire), cold to whoever comes, red means
+  danger. Look at a new thing in a crowd (`tools\autoplay.cmd crowd`) with the picture shrunk to a
+  third: the keeper, the edge of the light and every post must still be found at a glance.
 - Never use the em dash or en dash characters anywhere. Plain hyphen only.
 - Commits: short imperative subject, no AI attribution, no Co-Authored-By lines.
 - Never chain tests and `git push` in one command. Run, read the result, then push.

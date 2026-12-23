@@ -10,6 +10,8 @@ const STANDS_AT: float = 0.24
 const FOOT_AT: float = 0.305
 const FOOT: Vector2 = Vector2(0.0, 6.0)
 const STRIDE: int = 16
+## The line around a figure is so wide, in units.
+const LINE: float = 2.0
 const MOST: int = 24
 ## Where each type burns, seen from its foot, and the colour of its light.
 const HEADS: Array[Vector2] = [
@@ -39,7 +41,12 @@ var figure: float = 1.0
 var sun: Vector2 = Vector2.UP
 var dawn: float = 0.0
 
+## How clearly the line around every figure is drawn, 0 without one.
+var outline: float = 0.0
+
 var _look: ShaderMaterial = ShaderMaterial.new()
+var _line: ShaderMaterial = ShaderMaterial.new()
+var _line_node: MultiMeshInstance2D
 var _dark: ShaderMaterial = ShaderMaterial.new()
 var _mesh: MultiMesh = MultiMesh.new()
 var _shadows: MultiMesh = MultiMesh.new()
@@ -60,7 +67,11 @@ func _init(with_shadows: bool = true) -> void:
 	if with_shadows:
 		_dark.set_shader_parameter("shade", 1.0)
 		_show(_shadows, _dark)
-	_show(_mesh, _look)
+	_line.set_shader_parameter("line", 1.0)
+	_line.set_shader_parameter("grow", LINE)
+	_mesh_of(_mesh)
+	_line_node = _add_node(_mesh, _line)
+	_add_node(_mesh, _look)
 
 
 static func head(type: int) -> Vector2:
@@ -100,7 +111,12 @@ func finish(time: float, pixels: float) -> void:
 			_buffer[index * STRIDE + at] = row[at]
 		if _shadows.instance_count > 0:
 			_cast(index, row)
-	_send(_mesh, _look, _buffer, time, 0.7 / maxf(pixels * figure, 0.1))
+	var soft: float = 0.7 / maxf(pixels * figure, 0.1)
+	_send(_mesh, _look, _buffer, time, soft)
+	_line_node.visible = outline > 0.01
+	_line_node.modulate.a = outline
+	_line.set_shader_parameter("time", time)
+	_line.set_shader_parameter("soft", soft)
 	if _shadows.instance_count > 0:
 		_send(_shadows, _dark, _shade_buffer, time, 2.4)
 
@@ -151,6 +167,11 @@ func _send(
 
 
 func _show(mesh: MultiMesh, look: ShaderMaterial) -> void:
+	_mesh_of(mesh)
+	_add_node(mesh, look)
+
+
+func _mesh_of(mesh: MultiMesh) -> void:
 	var quad: QuadMesh = QuadMesh.new()
 	quad.size = Vector2.ONE
 	mesh.transform_format = MultiMesh.TRANSFORM_2D
@@ -160,8 +181,12 @@ func _show(mesh: MultiMesh, look: ShaderMaterial) -> void:
 	mesh.instance_count = MOST
 	mesh.visible_instance_count = 0
 	mesh.custom_aabb = AABB(Vector3(-4000.0, -4000.0, -1.0), Vector3(8000.0, 8000.0, 2.0))
+
+
+func _add_node(mesh: MultiMesh, look: ShaderMaterial) -> MultiMeshInstance2D:
 	look.shader = SHADER
 	var node: MultiMeshInstance2D = MultiMeshInstance2D.new()
 	node.multimesh = mesh
 	node.material = look
 	add_child(node)
+	return node

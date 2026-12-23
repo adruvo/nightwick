@@ -63,6 +63,12 @@ func _ready() -> void:
 		add_child(node)
 
 
+## Puts something over the crowd and under the bosses.
+func lay_under_bosses(node: Node2D) -> void:
+	add_child(node)
+	move_child(node, get_child_count() - 2)
+
+
 ## Fewer looks and smaller pictures for weak machines.
 func set_simple(on: bool) -> void:
 	_simple = on

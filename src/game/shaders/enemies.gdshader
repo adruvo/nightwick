@@ -31,7 +31,11 @@ void fragment() {
 	float unit = 2.0 / max(v_size, 1.0);
 	float edge = 0.8 * unit / max(pixels, 0.1);
 	float solid = 1.0 - smoothstep(-edge, edge, body);
-	vec3 glow_color = v_glow;
+	// Warm is what the keeper owns: the ground, the posts, the fire. Whoever comes is cold, and the more
+	// of them there are the less each one keeps of its own colour, most of all behind the front.
+	float calm = mix(0.55, 0.92, crowd);
+	vec3 glow_color = mix(v_glow, vec3(0.42, 0.62, 0.92), calm * mix(0.95, 0.72, v_front));
+	glow_color *= 1.0 - 0.3 * crowd;
 
 	float bend = smoothstep(-0.3, 0.0, body);
 	float rim = smoothstep(-7.0 * unit, -0.5 * unit, body);
@@ -47,24 +51,25 @@ void fragment() {
 	// against the legs of the one behind it, whatever the light.
 	float great = float(v_type == 3);
 	float grade = great * mix(0.55, 1.0, wall);
-	skin *= mix(1.0, mix(1.55, 0.3, smoothstep(-0.62, 0.42, low)), grade);
+	skin *= mix(1.0, mix(1.4, 0.34, smoothstep(-0.62, 0.42, low)), grade);
+	skin = mix(skin, dot(skin, vec3(0.36, 0.5, 0.14)) * vec3(0.82, 0.92, 1.2), calm);
 
 	// Three steps of value: at the edge of the light a body is seen, behind it is a shape of ink with
 	// a moonlit edge, and far behind only a darker place in the mist with eyes in it.
 	vec3 night_look = in_the_dark(skin, rim, up * v_front) + glow_color * rim * 0.16 * v_front;
 	night_look = mix(vec3(0.035, 0.03, 0.07), night_look, max(0.3 + 0.7 * v_front, 0.72 * great));
 	night_look += vec3(0.2, 0.25, 0.42) * great * rim * smoothstep(0.1, 0.8, up) * 0.55;
-	vec3 color = mix(night_look, in_the_light(skin, p, rim, bend, to_lamp), v_lit);
+	vec3 color = mix(night_look, against_the_light(skin, rim, bend, to_lamp), v_lit);
 	color = mix(color, vec3(0.42, 0.62, 0.95), v_slow * 0.16);
 	// A hit lights the inside up and leaves the edge, so a struck crowd is not one white blot.
 	float small = float(layer == 0);
 	float struck = clamp(v_hit, 0.0, 1.0) * hit_light * (1.0 - 0.6 * rim * (1.0 - small));
-	struck *= 0.56 * (1.0 - 0.6 * crowd);
+	struck *= 0.56 * (1.0 - 0.75 * crowd);
 	vec3 heat = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.93, 0.8), clamp(v_hit * 1.3, 0.0, 1.0));
 	color = mix(color, heat, struck);
 	float blink = v_type == 2 || v_type == 8 ? 1.0 : step(0.06, fract(time * 0.23 + v_seed * 7.0));
 	float glow = clamp(bent.b * blink * 1.5, 0.0, 1.0) * mix(0.42, 1.0, v_front);
-	color = mix(color, glow_color * mix(1.0, 1.45, glow), glow);
+	color = mix(color, glow_color * mix(1.0, 1.45 - 0.35 * crowd, glow), glow);
 
 	// An ink line around everything. The dangers at the front have a thin line of their own colour
 	// outside it, and what is close to the flame a hot one.

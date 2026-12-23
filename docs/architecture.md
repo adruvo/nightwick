@@ -126,7 +126,19 @@ tests run thousands of ticks in milliseconds.
   (`NightPosts.boss`) and the ring of a hint that points at it stand outside its body
   (`NightPosts.boss_reach`), never across its face. Around something that large the hint draws only the
   near side of its ring.
-- A post that sleeps in the dark lies on a cold round (`NightPosts.beds`) and has a small moon over
+- One rule of colour for the whole field: warm belongs to the keeper (ground, posts, fire), cold to
+  whoever comes, and red means danger. `enemies.gdshader` takes the own colours of the bodies back,
+  most in a crowd and behind the front, `against_the_light` makes the ones in the light dark figures
+  with a warm rim. `LightEdge` (`light_edge.gdshader`, over the crowd, under the bosses) draws the edge
+  of the light as one line: gold where nobody presses, broad and red where they do. It counts a twelfth
+  of the horde after every step of the rules and eases, so it never blinks. The edge itself is worked out in
+  `edge_of_light.gdshaderinc`, shared with the ground, so the two can never part.
+- Every post stands on a round with a rim (`NightPosts.beds`) and has a line around it
+  (`PostFigures.outline`): gold burns, cold sleeps. Both are clearer the fuller the night is.
+- A hint never leaves the picture: `NightHints.view` is what is seen, nobody outside of it is spoken of,
+  and what has to be spoken of all the same (a boss in the dark, a post left behind) gets an arrow at
+  the edge (`HintCard.in_picture`).
+- A post that sleeps in the dark also has a small moon over
   its head (`NightPosts.moons`), drawn over the horde and larger the fuller the night is.
 - The keeper in the middle is `KeeperFigure` (`keeper.gdshader`), the posts are `PostFigures`
   (`posts.gdshader`), both over the nightmares. The posts share their drawing with the buttons of
