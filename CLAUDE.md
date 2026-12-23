@@ -107,7 +107,8 @@ tools\fetch_godotsteam.cmd           GodotSteam binaries, once per clone
   row in every `EnemyTypes` table, a size and a layer in `horde_walk.gdshaderinc`, a shape in
   `horde_shapes.gdshaderinc` and its gait in `horde_sheet.gdshaderinc`. A new boss extends
   `NightBoss`, gets a row in `Places.BOSS` and is drawn live by `bosses.gdshader`
-  (`boss_shapes.gdshaderinc`).
+  (`boss_shapes.gdshaderinc`, `old_boss_shapes.gdshaderinc`). A keepsake has a rule in `NightFinds`,
+  never only a larger number.
 - Hot loops in `NightSim`, `NightTowers`, `NightEmbers` and `NightView` use packed arrays
   and must not allocate per tick. Check with `tools\bench.cmd 3000`.
 - The edge of the light is `NightSim.shape_at`, 64 directions. Never compare a distance with

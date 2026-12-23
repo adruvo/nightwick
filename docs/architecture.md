@@ -50,7 +50,8 @@ tests run thousands of ticks in milliseconds.
   each kind aims at and what its shot does), `NightFires` (burning tracks and cinders),
   `NightEmbers`, `Terrain` (shadows, kindled stones, water, the bridge, the sails, the ice,
   the beam, the smoke, the walking hill, and every lamp besides the lantern in `lamp_at`),
-  `NightBoss` (the Shroudmoth, and the base of `StagBoss`, `WeaverBoss` and `VastBoss`) and `EnemyGrid` (neighbours without
+  `NightBoss` (the Shroudmoth, and the base of `StoneBoss`, `StagBoss`, `ShipBoss`, `WeaverBoss` and
+  `VastBoss`), `NightFinds` (what the kept things of `Keepsakes` do during a night) and `EnemyGrid` (neighbours without
   a full search: built when the first helper of a tick asks, kept up to date while nightmares come
   and fall, and always answering in the order of the horde). After every `step()` the
   `ev_*` fields say what happened in that tick; the view reads them and never decides.
@@ -99,8 +100,8 @@ tests run thousands of ticks in milliseconds.
   colours, warm on the side of the flame, with a long shadow on the other side. The drawings are
   far too dear to work out for every pixel of 3000 bodies: `HordeSheet` paints every step of every
   gait once into two pictures (`horde_bake.gdshader`: hide and distance, then facing and glow) and
-  `enemies.gdshader` only reads and lights them. The four bosses stay drawn live
-  (`bosses.gdshader`, `boss_shapes.gdshaderinc`). What both share, from the thinning of a crowd to
+  `enemies.gdshader` only reads and lights them. The six bosses stay drawn live
+  (`bosses.gdshader`, `boss_shapes.gdshaderinc`, the Stone and the Ship in `old_boss_shapes.gdshaderinc`). What both share, from the thinning of a crowd to
   the ash of the morning, is `horde_walk.gdshaderinc`. A gait must repeat after a whole beat, or it
   jumps on the sheet. Tables of a shader are read in `vertex()`: in `fragment()` they cost more
   than the whole drawing.
@@ -110,6 +111,14 @@ tests run thousands of ticks in milliseconds.
   texture), each with a pale back, dark legs and a dark rim, so that every one reads as a body of its
   own, and bodies step back where the keeper or a post stands.
   `HordeLayer.crowd` says how full it is; the keeper then gets a line of light and a clearing.
+- A crowd inside the light has depth (0.15.0, view only): the light falls off over the bodies, who stands
+  close to the flame is seen whole and lit on that side, who stands behind sinks to a dark shape with a
+  burning edge (`v_deep` in `horde_walk.gdshaderinc`); every danger gets the pale back, dark legs and dark
+  rim the Hulks had, and the smoke in the light (`air.gdshader`) is thinner over a crowd.
+- What a boss leaves on the ground (furrow, wake, course, its glow, the ring of fire of the stones) is
+  drawn by `BossTraces`. `ShipHome` sails the freed ship home after the rules are done with it, as
+  `NightFall` does for the Night Itself. What never changes within a frame (rings, gauges, the lens of the
+  lighthouse) is painted once and only placed (`NightPosts`, `NightTraces`).
 - The morning is one number, `NightView.dawn`. `HordeLayer.burn_at` turns it into the radius of the
   fire that runs out from the lantern: the horde chars, breaks into ash and is gone behind it, the
   ground (`ground_light.gdshaderinc`) turns from night to day along the same line. `DawnBirds`
@@ -190,8 +199,10 @@ tests run thousands of ticks in milliseconds.
   `Progress.keepsakes` until the dawn of the place. `apply_result` asks `settle`, `build_params` asks
   `lay_on`, `find_owed` says that a choice still waits (it is saved, so closing the game loses nothing).
   `KeepsakeCards` shows it on the summary, `KeepsakePanel` once more after the game was closed on it,
-  `KeepsakeRow` what is kept. A new kind needs a row in `Keepsakes.TABLE`, `KEEP_<ID>` texts and a
-  place in `BotPlayer.FINDS`.
+  `KeepsakeRow` what is kept. A new kind needs a row in `Keepsakes.TABLE`, `KEEP_<ID>` texts, a
+  place in `BotPlayer.FINDS`, and a rule in `NightFinds` that asks the hands for something: a larger number
+  alone is not a keepsake. The `small` ones stay in the table because saves hold them. `FindMarks` shows
+  the rules on the field, `Keepsakes.tonight` picks the one the bar tells.
 - `Places.AT_HOME` says which kinds come more often in a place, `SpawnDirector.weight_of` reads it.
 - The second road is `WayBack`: boss, twist and size of the horde per place, and which candle a
   night is about. `Progress.build_params` asks `WayBack.prepare`, `apply_result` asks `settle`.

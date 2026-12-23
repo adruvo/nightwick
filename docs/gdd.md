@@ -13,7 +13,7 @@ readability of Vampire Survivors. Own designs only: no levels, names or art of o
 | Nodes in the tree (nodes that change behaviour) | 90 (37) | 90 (at least 35) |
 | Posts | 8 | 8 |
 | Nightmares | 12 | 12 |
-| Bosses | 4 | 4 |
+| Bosses | 6 | 4 |
 | Twists for repeated nights | 12 | 12 |
 | Achievements, kept on the device | 30 | 30 |
 | Endless mode | yes, one per place | yes |
@@ -78,17 +78,34 @@ own way, so the tree grows over the whole road and the habits of the last place 
 
 | Place | Terrain and rule | Last night | Starts at depth |
 | --- | --- | --- | --- |
-| The Standing Stones | Four stones throw shadows: a post behind one sleeps and the horde walks around it. A flare held on a stone for 0.7 s kindles it: it shines for 14 s and lights its own shadow | the great wave | 0 |
+| The Standing Stones | Four stones throw shadows: a post behind one sleeps and the horde walks around it. A flare held on a stone for 0.7 s kindles it: it shines for 14 s and lights its own shadow | the Fifth Stone | 0 |
 | The Mirror Fen | Pools carry the light 32 percent further and slow whoever wades to 62 percent, but no post can stand in them. A flare at a pool is thrown back to the opposite side at 65 percent. Posts see 23 percent less far in the mist, so they have to be where the horde is | the Shroudmoth | 5 |
 | The Broken Bridge | A deck over a gorge with two ends. The horde may come from either, with a quarter of it on the other end. A backdraft throws whoever stands on the loose planks into the gorge. The horde drags the air along: the light leans 46 percent towards the end that is pressed harder and leaves the other end dark | the great wave | 9 |
 | The Turning Mill | Two sails throw two long shadows that turn around the lantern once in 84 s and take 48 percent of the light. Posts in them sleep and the horde walks in them, now in one, now in the other. A backdraft throws the sails around: they turn the other way | the great wave | 12 |
 | The Thin Ice | The ice carries a post for a while. After 16 s on one spot it cracks, after 28 s the post sinks and sleeps until it walks at least 26 away. No ring stands here for a whole night | the Hollow Stag | 15 |
-| The Drowned Light | The old glass gathers the light into one beam of about 115 degrees that reaches 30 percent further and turns after the pointer at 54 degrees a second. Beside it only 68 percent of the light is left. Sweeping embers on the other side turns the beam away from the posts | great wave | 18 |
+| The Drowned Light | The old glass gathers the light into one beam of about 115 degrees that reaches 30 percent further and turns after the pointer at 54 degrees a second. Beside it only 68 percent of the light is left. Sweeping embers on the other side turns the beam away from the posts | the Last Ship | 18 |
 | The Charcoal Wood | Whatever dies leaves smoke that takes up to 46 percent of the light in its direction. It clears in about 20 s, a backdraft blows half of it away. The better a side is held the darker it gets, so the posts step aside | the Weaver | 20 |
 | The Last Hill | The lantern walks up the road at 7.5 units a second and does not stop. Posts, embers and fires stay where they are on the ground: whatever stands ahead comes closer, whatever stands behind is lost in the dark | the Night Itself | 22 |
 
 The demo holds the first two places. The others wait behind a gate: wishlist in the demo, the
 single unlock on mobile.
+
+### The Fifth Stone
+
+The boss of the ring, the first one a player meets. There were four stones yesterday. For half
+a minute the night goes on with four. Then the fifth rises between two of them and comes for the flame in heavy steps, with a furrow behind it, and throws
+a shadow like the others: the posts behind it sleep.
+
+1. It walks only while no flare lies on it. A flare holds it on the spot, a held one warms it in
+   1.2 s like any stone of this place.
+2. Hot, it splits open and burns: for 6.5 s a lamp for the posts and the only time it can be
+   hurt. Then the earth takes it and gives it back between two other stones. Three falls at least.
+3. Let through, it stops before the flame, leans over it for 2.8 s and lets itself fall.
+4. When it breaks the four old stones take fire one after the other, the fire runs from stone to
+   stone until the ring is closed, and nothing that stands inside is left. Then it is morning.
+
+The rule is the one the player has just learned here (hold the flare on a stone), so nothing new
+has to be explained in the first quarter of an hour.
 
 ### The Shroudmoth
 
@@ -115,7 +132,7 @@ the question is when, not how long:
    around with it for 7.5 s. The thief can be hit as well, but it runs and the posts at the
    edge stand in the dark.
 
-With both bosses the dawn waits until they are dead. Wounds from a lost last night stay (12 percent each, 48 at
+With every boss the dawn waits until it is dead. Wounds from a lost last night stay (12 percent each, 48 at
 most), and in every place a lost last night makes the next horde 12 percent thinner, five times
 at most, so nobody is stuck at the end. Every other lost night makes it 5.5 percent thinner.
 
@@ -147,6 +164,21 @@ brings it down. The answer is the posts themselves:
    march tears them all at once but costs oil and the good place, moving them one by one is free
    and slow. Who does nothing is bitten.
 
+### The Last Ship
+
+The boss of the drowned light. It never came home, because nobody held the light for it. It circles
+far out with five dead lanterns.
+
+1. The beam of the tower lights them one by one, 5.5 s for all five, faster with the flare. But the
+   beam is the light of the posts too: while it rests on the ship the shore is dim. What went dark
+   goes out again slowly.
+2. With all five burning it steers for the light at last and runs aground. For 7.5 s the posts can
+   break it, and only there.
+3. Left alone it takes a run at the flame every 17 s, with its course drawn on the water 3 s
+   before. Its bow is close then, and the beam lights it more than twice as fast.
+4. When it is broken it does not burn: it rights itself, all its lanterns lit, and sails home along
+   the beam into the morning.
+
 ### The Night Itself
 
 The boss of the last hill. It has no body a post could hit. It breathes the light in, and the
@@ -155,14 +187,19 @@ closed a **backdraft** makes it choke, the light bursts out and it lies there wi
 early wastes the backdraft, too late costs bites and a quarter of the light for 5 s. So the
 button that saves the player in every other night has to wait here.
 
-### What all four share
+### What all six share
 
 A wounded boss bleeds the light it swallowed: an ember for every hundredth of its health, half
 of its reward again in all. So a lost last night still pays for the wounds, and the Oath of Ash
 has something to fight with although the horde is thin: with it every wound burns on for 30
 percent more. The cone of the Oath of the Flame burns a bare boss like everything else, and five
-times as hard, because so large a body catches all of it. Flare and oil are the key to the first two, posts and the backdraft to the others,
-there the flare is free for the horde.
+times as hard, because so large a body catches all of it. Flare and oil are the key to the Stone, the
+Moth and the Stag, the beam to the Ship, posts and the backdraft to the Weaver and the Night; there the
+flare is free for the horde.
+
+The bridge and the mill keep a last night without a boss, on purpose: their last nights are the two
+that already turn on the trick of the place (both ends at once, two shadows that turn), and two
+good climaxes were worth more than four.
 
 ### The end of the road
 
@@ -463,9 +500,28 @@ test checks it.
 
 From the Turning Mill on a light of the tree costs two or three nights. So the night pays itself: every
 one that was held for at least a fifth, won or lost, leaves two things in the ash, and the player takes
-one (`src/sim/keepsakes.gd`). It is a small thing somebody carried here before, with one line about
-them and one number. It stays until the dawn of the place and burns out in it, so every place grows a
-small build of its own and the next one starts clean.
+one (`src/sim/keepsakes.gd`). It is a small thing somebody carried here before, with one plain sentence
+that says what the hands should do differently now. It stays until the dawn of the place and burns out in
+it, so every place grows a small build of its own and the next one starts clean.
+
+Eight things change how a night is played (0.15.0, the rules are in `src/sim/night_finds.gd`). Each may be
+taken twice and is stronger then:
+
+| Thing | Rule | What the player does with it |
+| --- | --- | --- |
+| Hand mirror | the flare shines behind you too, at half strength | turns so that both sides are lit |
+| Lookout's lamp | posts at the rim of the light work 60 % faster | stands far out, and risks them |
+| Smoked glass | posts may stand right at the feet and work 60 % faster there | pulls the ring close |
+| Keeper's glove | the post moved last works more than twice as fast | moves one post again and again |
+| Bone whistle | a post moved by hand throws them back where it lands, every 3 s at most | uses posts as a weapon |
+| Slow match | after 5 s of rest the flare begins with a burst | taps the flare, does not hold it |
+| Lung valve | after a backdraft every post works 80 % faster for 6 s (needs the backdraft) | blows it for the posts, not to be saved |
+| Ember eye | what comes close to the flame takes 60 % more | lets them come |
+
+At the start of a night the bar tells the rule of one kept thing, another one every night.
+
+The eleven things of 0.14.0 only made a number larger. They are offered only when fewer than two of the
+others are left, and a save that holds them keeps them and their effect:
 
 | Thing | Does | At most |
 | --- | --- | --- |
@@ -499,23 +555,28 @@ and Shades before the last morning. The way back takes from all of them, as befo
 The bot plays whole journeys on fixed seeds with each oath. It is a plain player: posts
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
 first and then the cheapest node. Minutes of night time per place, 4 seeds (2026-12-23, the
-numbers of `journey_test.gd`, 0.14.0):
+numbers of `journey_test.gd`, 0.15.0):
 
 | Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Flame | 7.9 | 15.0 | 10.3 | 13.4 | 20.3 | 18.3 | 13.2 | 9.8 |
-| March | 6.8 | 10.3 | 13.7 | 14.2 | 16.3 | 17.1 | 10.7 | 11.8 |
-| Ash | 7.8 | 13.5 | 13.8 | 10.0 | 14.6 | 13.9 | 14.5 | 12.6 |
-| Slowest against fastest (limit 1.5) | 1.17 | 1.45 | 1.33 | 1.43 | 1.39 | 1.31 | 1.35 | 1.28 |
-| All three, minutes from the start to the dawn | 7.5 | 20.4 | 33.0 | 45.5 | 62.6 | 79.0 | 91.8 | 103.2 |
-| The same in 0.13 | 7.5 | 20.4 | 33.0 | 48.2 | 67.8 | 88.3 | 100.8 | 112.9 |
-| Nights from the start to the dawn | 9.5 | 20.9 | 30.5 | 39.8 | 53.5 | 66.7 | 77.2 | 85.7 |
-| The same in 0.13 | 9.5 | 20.9 | 30.5 | 41.9 | 58.4 | 74.8 | 84.7 | 93.7 |
-| Nights that brought nothing, 0.13 | - | - | - | 53 % | 57 % | 61 % | 63 % | 61 % |
-| Nights that brought nothing, 0.14 | - | - | - | 0 | 0 | 0 | 0 | 0 |
+| Flame | 7.8 | 11.7 | 12.6 | 13.0 | 18.8 | 17.8 | 9.0 | 13.2 |
+| March | 6.8 | 9.4 | 14.3 | 13.5 | 20.3 | 16.1 | 9.7 | 10.6 |
+| Ash | 6.1 | 12.6 | 11.4 | 10.1 | 16.0 | 16.5 | 12.1 | 12.4 |
+| All three | 6.9 | 11.2 | 12.8 | 12.2 | 18.4 | 16.8 | 10.3 | 12.0 |
+| The same in 0.14 | 7.5 | 12.9 | 12.6 | 12.5 | 17.1 | 16.4 | 12.8 | 11.4 |
+| Slowest against fastest (limit 1.5) | 1.28 | 1.34 | 1.26 | 1.34 | 1.27 | 1.11 | 1.34 | 1.24 |
+| All three, minutes from the start to the dawn | 6.9 | 18.1 | 30.9 | 43.1 | 61.5 | 78.3 | 88.6 | 100.6 |
+| The same in 0.14 | 7.5 | 20.4 | 33.0 | 45.5 | 62.6 | 79.0 | 91.8 | 103.2 |
+| Nights from the start to the dawn | 9.0 | 18.9 | 28.5 | 37.6 | 52.8 | 66.9 | 74.9 | 84.1 |
+| The same in 0.14 | 9.5 | 20.9 | 30.5 | 39.8 | 53.5 | 66.7 | 77.2 | 85.7 |
 
-A journey is 95 to 111 minutes of night time, without the time spent in the tree and on the map: 9
-percent shorter than in 0.13. All of it comes off the road behind the bridge, where the lantern now
+In 0.15.0 the first place and the lighthouse got a boss, and the keepsakes ask for something instead of
+giving a little by themselves. The horde of the first last night is thinner for its boss
+(`Places.BOSS_HORDE`), the late hordes are 2 to 19 percent smaller, and the whole road is 3 percent shorter
+than in 0.14. A boss at the bridge or the mill would have to be paid for the same way.
+
+In 0.15 a journey is 90 to 107 minutes of night time. In 0.14 it was 95 to 111 minutes of night time, without the time spent in the tree and on the map: 9
+percent shorter than in 0.13. All of it came off the road behind the bridge, where the lantern now
 grows with every night: about half of them light a node (45 to 54 percent at the mill, the ice
 and the lighthouse, 39 to 47 before) and all of them leave something to keep. The hordes there are 12 to 35
 percent larger to carry that. A crowd of its own in every late
@@ -592,11 +653,13 @@ post slot, the march, the warmth of neighbours and the rule of each place. While
   flame under a third is heard beating (0.12.0).
 - The journey map is one painted land from the stones to the last hill. A place is in the fog, at
   night or in its morning, and the keeper walks the road to the one that is chosen (0.11.0).
-- Each kind has its own silhouette, size and gait (0.10.0): the Mite is a small eared imp that hops,
-  the Skitter a low runner with a glowing sting over its back, the Brood a beast that carries a
-  cluster of glowing eggs, the Hulk a shaggy hill with horns and dragging fists, the Gloom a drifting
+- Each kind has its own silhouette, size and gait (0.10.0): the Mite is a starved thing on all fours with a skull held low that hops,
+  the Skitter a low runner with a glowing sting over its back, the Brood a beast bent under a
+  swollen sack with one heart beating in it, the Hulk a shaggy hill with horns and dragging fists, the Gloom a drifting
   bell with long arms, the Shade a thin figure with open hands, the Snuffer a stooped candle
-  thief, the Gleaner a fat toad with the embers in its belly. In the dark they are ink and eyes,
+  thief without a face, the Gleaner a bloated scavenger with a fire behind its ribs, the Whisperer a thin body with
+  its head split open, the Wisp a burning skull. Until 0.15.0 five of them had round eyes, spots and
+  ears and looked friendlier than the night they stand for. In the dark they are ink and eyes,
   in the light they show their own colours, burn on the side of the flame and throw a shadow.
 - Each boss has a silhouette of its own that changes with what it does, and every third of its
   health it loses opens another glowing crack in it. The Shroudmoth is a death's-head moth: its
@@ -677,7 +740,7 @@ its own app id. The main menu shows them under "Achievements and Boards", unlock
 
 | Group | Achievements |
 | --- | --- |
-| The road | survive a night, the dawn of each of the eight places (four of them name the boss) |
+| The road | survive a night, the dawn of each of the eight places (six of them name the boss) |
 | The way back | the first candle, eight candles (two oaths), all 24 |
 | Deep nights | play one, light a deep lamp (2:30), all eight lamps, five minutes |
 | The tree | all four nodes of each oath, half the tree at once, the whole tree at once |
