@@ -14,6 +14,11 @@ uniform int boss_mood = 1;
 uniform float boss_warn = 0.0;
 uniform float boss_hp = 1.0;
 uniform float boss_stolen = 0.0;
+// How much of its body is there, how far it leans, which way it looks on the screen.
+uniform float boss_form = 1.0;
+uniform float boss_lean = 0.0;
+uniform float boss_way = 1.0;
+uniform float boss_far = 1.0;
 uniform float light = 165.0;
 // Reach of the light per direction as a share of light, 64 directions from east.
 uniform float shape[64];
@@ -65,10 +70,10 @@ varying flat float v_beat;
 // Where the body is looked up: -1 to 1 over the quad, more while its ash flies.
 varying vec2 v_at;
 
-const int LAYERS[16] = int[16](0, 0, 0, 1, 1, 2, 0, 1, 1, 2, 1, 0, 2, 2, 1, 1);
-const float SIZES[16] = float[16](
+const int LAYERS[18] = int[18](0, 0, 0, 1, 1, 2, 0, 1, 1, 2, 1, 0, 2, 2, 1, 1, 2, 2);
+const float SIZES[18] = float[18](
 	48.0, 66.0, 92.0, 138.0, 112.0, 310.0, 96.0, 86.0, 112.0, 350.0, 108.0, 88.0, 310.0, 400.0,
-	66.0, 128.0
+	66.0, 128.0, 230.0, 380.0
 );
 // Seen from above and turned to the lantern. All others stand upright and walk to it.
 const int FROM_ABOVE = (1 << 5) | (1 << 12);
@@ -91,7 +96,7 @@ varying flat vec3 v_glow;
 #include "res://src/game/shaders/night_body.gdshaderinc"
 
 bool is_boss(int type) {
-	return type == 5 || type == 9 || type == 12 || type == 13;
+	return type == 5 || type == 9 || type == 12 || type == 13 || type >= 16;
 }
 
 float light_towards(vec2 world) {
@@ -137,6 +142,9 @@ void vertex() {
 		if (type == 13) {
 			// It looks at the player, upright on every side of the lantern.
 			forward = vec2(0.0, 1.0);
+		} else if (type == 17) {
+			// A ship that comes about is seen from its bow for a moment.
+			forward = vec2(boss_way < 0.0 ? -1.0 : 1.0, 0.0);
 		} else if ((FROM_ABOVE & (1 << type)) == 0) {
 			forward = vec2(forward.x < 0.0 ? -1.0 : 1.0, 0.0);
 		}
@@ -209,6 +217,10 @@ void vertex() {
 				// It swells like a held breath, and grows with what it drinks.
 				local *= 1.0 + mix(0.12 + 0.05 * sin(beat * 9.0), 0.035 * sin(beat * 1.2), v_slow);
 			}
+		} else if (type == 17) {
+			local.x *= mix(0.42, 1.0, abs(boss_way));
+			// Smaller far out, on the same keel, see BossTraces.far_size.
+			local = local * boss_far + vec2(0.0, 92.0 * (1.0 - boss_far));
 		} else if (type == 14) {
 			// Wisp: drifts in loose loops like a moth around a candle.
 			local += vec2(3.0 * sin(beat * 4.7), 6.0 * sin(beat * 3.1));
@@ -226,7 +238,8 @@ void vertex() {
 			v_lit = max(v_lit, (1.0 - smoothstep(lamps[i].z - 20.0, lamps[i].z, away)) * lamps[i].w);
 		}
 		if (is_boss(type)) {
-			v_lit = 1.0 - v_slow;
+			// The stone and the ship are solid things: the light that falls on them is seen.
+			v_lit = max(1.0 - v_slow, type >= 16 ? v_lit * 0.8 : 0.0);
 		}
 		v_far = 1.0 - smoothstep(far_fade - 140.0, far_fade, dist);
 		v_front = max(v_front, v_lit);

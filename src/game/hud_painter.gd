@@ -196,8 +196,8 @@ static func wind(item: Control, angle: float) -> void:
 	pen.flush()
 
 
-## Health of the boss. Each fall can only take so much: the marks show the rounds left.
-static func boss_bar(item: Control, share: float, bare: bool) -> void:
+## Health of the boss. Each fall can only take so much of it (fall): the marks show the rounds left.
+static func boss_bar(item: Control, share: float, bare: bool, fall: float) -> void:
 	var pen: Pen = Pen.new(item)
 	var area: Rect2 = Rect2(Vector2(0.0, 4.0), item.size - Vector2(0.0, 8.0))
 	pen.draw_rect(area, Color("0b070b"))
@@ -219,12 +219,12 @@ static func boss_bar(item: Control, share: float, bare: bool) -> void:
 				]
 			)
 		)
-	var mark: float = 1.0 - NightBoss.ROUND_SHARE
+	var mark: float = 1.0 - fall
 	while mark > 0.0:
 		var x: float = a.x + area.size.x * mark
 		pen.draw_line(Vector2(x, 2.0), Vector2(x, area.end.y + 3.0), Color("0b070b"), 6.0)
 		pen.draw_line(Vector2(x, 2.0), Vector2(x, area.end.y + 3.0), Color("c4924e"), 2.4)
-		mark -= NightBoss.ROUND_SHARE
+		mark -= fall
 	pen.flush()
 
 

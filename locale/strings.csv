@@ -226,7 +226,7 @@ SETTINGS_NO_FLASH,No flashes,Bez zábleskov
 ENEMY_MOTH,Shroudmoth,Rubášová mora
 PLACE_STONES,The Standing Stones,Kamenný kruh
 PLACE_STONES_RULE,Old stones throw shadows where posts sleep. Hold the flare on a stone and it shines by itself for a while.,"Staré kamene vrhajú tiene, v ktorých stĺpy spia. Podrž žiaru na kameni a chvíľu bude svietiť sám."
-PLACE_STONES_DAWN,The sun climbs over the ring and every stone throws its shadow the other way.,Slnko vystúpi nad kruh a každý kameň vrhne tieň na opačnú stranu.
+PLACE_STONES_DAWN,"The sun climbs over the ring. There are four stones again, and all of them are warm.","Slnko vystúpi nad kruh. Kamene sú zase štyri a všetky hrejú."
 PLACE_FEN,The Mirror Fen,Zrkadlová slatina
 PLACE_FEN_RULE,In the mist posts only see what is close: gather them where the horde is. A flare at a pool strikes on the opposite side too.,"V hmle stĺpy vidia len zblízka: zhromaždi ich tam, kde je horda. Žiara namierená na jazierko zasvieti aj na opačnej strane."
 PLACE_FEN_DAWN,The wings sink into the still water. One by one the pools fill with morning.,Krídla klesnú do tichej vody. Jazierka sa jedno po druhom naplnia ránom.
@@ -467,6 +467,8 @@ ENEMY_SHELL,Shieldback,Štítonoš
 ENEMY_WHISPER,Whisperer,Šepkár
 ENEMY_WISP,Wisp,Bludička
 ENEMY_HOWLER,Howler,Zavýjač
+ENEMY_STONE,The Fifth Stone,Piaty kameň
+ENEMY_SHIP,The Last Ship,Posledná loď
 ENEMY_WEAVER,The Weaver,Tkáčka
 ENEMY_NIGHT,The Night Itself,Sama Noc
 TOWER_TORCH,Torch Post,Fakľový stĺp
@@ -475,7 +477,7 @@ TOWER_WIRE,Ember Wire,Žeravý drôt
 TOWER_WIRE_DESC,A glowing wire to the closest other post burns whatever crosses it.,"Žeravý drôt k najbližšiemu stĺpu páli všetko, čo ho prekročí."
 PLACE_LIGHTHOUSE,The Drowned Light,Potopený maják
 PLACE_LIGHTHOUSE_RULE,The old glass gathers the light into one beam that slowly turns after your pointer. Posts need the beam: turn it to the horde and bring them along.,"Staré sklo zbiera svetlo do jedného lúča, ktorý sa pomaly otáča za tvojím ukazovateľom. Stĺpy ho potrebujú: otoč ho k horde a vezmi ich so sebou."
-PLACE_LIGHTHOUSE_DAWN,"The beam grows pale, because there is light everywhere. Far out, one after the other, ships lower their lamps.","Lúč bledne, lebo svetlo je všade. Ďaleko na mori lode jedna po druhej zhasínajú lampy."
+PLACE_LIGHTHOUSE_DAWN,"The beam grows pale, because there is light everywhere. Far out a ship lowers its lamps. It is home.","Lúč bledne, lebo svetlo je všade. Ďaleko na mori loď zhasína lampy. Je doma."
 PLACE_WOOD,The Charcoal Wood,Uhliarsky les
 PLACE_WOOD_RULE,"Whatever dies leaves smoke, and smoke eats the light on that side. Step out of your own smoke. A backdraft thins it.","Čo zomrie, nechá po sebe dym a dym na tej strane zožerie svetlo. Vystúp z vlastného dymu. Tlaková vlna ho preriedi."
 PLACE_WOOD_DAWN,The last thread tears and the smoke lifts over the trees. Between the black trunks something green is growing.,Posledná niť sa pretrhne a dym sa zdvihne nad stromy. Medzi čiernymi kmeňmi rastie čosi zelené.
@@ -494,6 +496,14 @@ TUTORIAL_WEAVER_TIED,"It climbs along its threads! Move every tied post and they
 TUTORIAL_WEAVER_TIED_TOUCH,It climbs along its threads! Move every tied post and they tear,Lezie po nitiach! Pohni každým priviazaným stĺpom a nite sa potrhajú
 TUTORIAL_BOSS_BARE,Now it can be hit! Bring the posts to it with {key},Teraz sa dá zasiahnuť! Presuň k nej stĺpy cez {key}
 TUTORIAL_BOSS_BARE_TOUCH,Now it can be hit! Bring the posts to it,Teraz sa dá zasiahnuť! Presuň k nej stĺpy
+TUTORIAL_STONE,Yesterday there were four stones. This one walks as long as no flare holds it,"Včera tu stáli štyri kamene. Tento kráča, kým ho nedrží žiara"
+TUTORIAL_STONE_TOUCH,Yesterday there were four stones. This one walks as long as no flare holds it,"Včera tu stáli štyri kamene. Tento kráča, kým ho nedrží žiara"
+TUTORIAL_STONE_NOW,Point at the stone and hold {key}: it stands still and grows hot until it splits,"Zamier na kameň a drž {key}: zastane a zohrieva sa, kým nepraskne"
+TUTORIAL_STONE_NOW_TOUCH,Tap the stone and hold the flame button: it stands still and grows hot until it splits,"Ťukni na kameň a drž tlačidlo plameňa: zastane a zohrieva sa, kým nepraskne"
+TUTORIAL_STONE_OPEN,It burns from inside and can be hit. Bring the posts to it with {key},Horí zvnútra a dá sa zasiahnuť. Presuň k nemu stĺpy cez {key}
+TUTORIAL_STONE_OPEN_TOUCH,It burns from inside and can be hit. Bring the posts to it,Horí zvnútra a dá sa zasiahnuť. Presuň k nemu stĺpy
+TUTORIAL_SHIP,Nobody held the light for this ship. Keep the beam on it until all five lanterns burn,"Tejto lodi nikto nesvietil. Drž na nej lúč, kým sa nerozhorí všetkých päť lámp"
+TUTORIAL_SHIP_RAMS,It runs at the flame! Keep the beam on it and its lanterns light faster,Rúti sa na plameň! Drž na nej lúč a jej lampy sa rozhoria rýchlejšie
 TUTORIAL_NIGHT,It will breathe your light in. Keep the backdraft for that,Nadýchne sa tvojho svetla. Tlakovú vlnu si nechaj na to
 TUTORIAL_NIGHT_WAIT,It breathes in. Not yet: wait until the ring is closed,"Nadychuje sa. Ešte nie: počkaj, kým sa kruh uzavrie"
 TUTORIAL_NIGHT_NOW,Now! Press {key}: the backdraft makes it choke on your light,Teraz! Stlač {key}: tlaková vlna ju zadusí tvojím svetlom
@@ -503,6 +513,8 @@ TUTORIAL_WISP,"Wisps follow the flare: in its cone they rush in and drink your o
 TUTORIAL_HOWLER,"When a howler falls, everything near it runs mad for a moment. Bring it down far from the flame","Keď zavýjač padne, všetko pri ňom na chvíľu zbesnie. Zraz ho ďaleko od plameňa"
 NIGHT_WEAVER_FELL,The threads are torn!,Nite sa potrhali!
 NIGHT_NIGHT_CHOKED,It chokes on your light!,Dusí sa tvojím svetlom!
+NIGHT_STONE_OPEN,The stone splits open!,Kameň sa rozpukol!
+NIGHT_SHIP_AGROUND,The ship runs aground!,Loď nabehla na skaly!
 NIGHT_RUSH,The whisperers run!,Šepkári vybehli!
 NIGHT_ECLIPSE,The moon covers the flame,Mesiac zakrýva plameň
 NIGHT_TIDE,The night floods in,Noc sa valí
@@ -571,7 +583,7 @@ MAP_CANDLES,"The way back, waiting here: {boss}. Candles here {here} of 3, in al
 ACH_FIRST_NIGHT,Until Morning,Do rána
 ACH_FIRST_NIGHT_DESC,Survive a whole night.,Prežiť celú noc.
 ACH_FIRST_DAWN,First Light,Prvé svetlo
-ACH_FIRST_DAWN_DESC,See the dawn over the Standing Stones.,Dočkať sa úsvitu nad Kamenným kruhom.
+ACH_FIRST_DAWN_DESC,Break the Fifth Stone and see the dawn over the Standing Stones.,Rozlomiť Piaty kameň a dočkať sa úsvitu nad Kamenným kruhom.
 ACH_MOTH,Dust and Wings,Prach a krídla
 ACH_MOTH_DESC,Bring down the Shroudmoth and see the dawn over the Mirror Fen.,Zraziť Rubášovú moru a dočkať sa úsvitu nad Zrkadlovou slatinou.
 ACH_BRIDGE,Both Ends Held,Oba konce udržané
@@ -581,7 +593,7 @@ ACH_MILL_DESC,See the dawn over the Turning Mill.,Dočkať sa úsvitu nad Otáč
 ACH_STAG,A Lamp in the Ribs,Lampa v rebrách
 ACH_STAG_DESC,Bring down the Hollow Stag and see the dawn over the Thin Ice.,Zraziť Dutého jeleňa a dočkať sa úsvitu nad Tenkým ľadom.
 ACH_LIGHTHOUSE,Old Glass,Staré sklo
-ACH_LIGHTHOUSE_DESC,See the dawn over the Drowned Light.,Dočkať sa úsvitu nad Potopeným majákom.
+ACH_LIGHTHOUSE_DESC,Light the Last Ship home and see the dawn over the Drowned Light.,Posvietiť Poslednej lodi domov a dočkať sa úsvitu nad Potopeným majákom.
 ACH_WEAVER,Torn Threads,Roztrhané nite
 ACH_WEAVER_DESC,Bring down the Weaver and see the dawn over the Charcoal Wood.,Zraziť Tkáčku a dočkať sa úsvitu nad Uhliarskym lesom.
 ACH_THE_NIGHT,The Last Hill,Posledný kopec
@@ -667,6 +679,8 @@ NOTE_WEAVER,Ties your posts with threads. Move them and it falls.,Priväzuje st�
 NOTE_NIGHT,It breathes in your light. A backdraft then makes it choke.,Nadychuje sa tvojho svetla. Vtedy ju zadusí tlaková vlna.
 NOTE_WISP,"The flare draws it in, and it drinks your oil.",Žiara ju láka a ona pije tvoj olej.
 NOTE_HOWLER,"When it falls, everything near it runs mad. Kill it far away.","Keď padne, všetko pri ňom zbesnie. Zraz ho ďaleko."
+NOTE_STONE,Walks while no flare holds it. Heat it until it splits.,"Kráča, kým ho nedrží žiara. Zohrievaj ho, kým nepraskne."
+NOTE_SHIP,"Hold the beam on it. When five lanterns burn, it runs aground.","Drž na nej lúč. Keď horí päť lámp, nabehne na skaly."
 SUMMARY_CULPRIT,Took most of the flame,Kto zjedol najviac plameňa
 KEEP_TITLE,The night left something behind,Noc tu niečo nechala
 KEEP_TEXT,Take one. It stays with you until the dawn of this place.,Vezmi si jedno. Ostane s tebou do úsvitu na tomto mieste.

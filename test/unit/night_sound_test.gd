@@ -40,7 +40,17 @@ func test_every_kind_of_nightmare_dies_with_its_own_sound() -> void:
 func test_the_far_places_have_sounds_of_their_own() -> void:
 	var seen: Array[PackedByteArray] = []
 	var far: Array[StringName] = [
-		&"torch", &"wire", &"rush", &"weave", &"tear", &"breath", &"choke"
+		&"torch",
+		&"wire",
+		&"rush",
+		&"weave",
+		&"tear",
+		&"breath",
+		&"choke",
+		&"heave",
+		&"slam",
+		&"hull",
+		&"lantern"
 	]
 	for sound: StringName in far:
 		assert_bool(NightSounds.NAMES.has(sound)).is_true()

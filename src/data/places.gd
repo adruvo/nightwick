@@ -68,16 +68,16 @@ const SIGHT: PackedFloat32Array = [1.0, 0.77, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 ## Boss of the last night, and how thin the horde is that comes with it, so there is light
 ## left for the fight.
 const BOSS: PackedInt32Array = [
-	EnemyTypes.NONE,
+	EnemyTypes.STONE,
 	EnemyTypes.MOTH,
 	EnemyTypes.NONE,
 	EnemyTypes.NONE,
 	EnemyTypes.STAG,
-	EnemyTypes.NONE,
+	EnemyTypes.SHIP,
 	EnemyTypes.WEAVER,
 	EnemyTypes.NIGHT,
 ]
-const BOSS_HORDE: float = 0.6
+const BOSS_HORDE: PackedFloat32Array = [0.76, 0.6, 1.0, 1.0, 0.6, 0.6, 0.6, 0.6]
 ## Where the place stands on the journey map, as a share of the map.
 const MAP_AT: PackedVector2Array = [
 	Vector2(0.112, 0.76),

@@ -48,6 +48,8 @@ var _boss_name: Label
 var _boss_bar: Control
 var _boss_share: float = 1.0
 var _boss_bare: bool = false
+## Share of its health the boss can lose in one fall.
+var _boss_fall: float = 1.0
 var _bar: Control
 var _docks: Array[Control] = []
 var _slots_label: Label
@@ -213,6 +215,7 @@ func refresh(sim: NightSim, selected_type: int) -> void:
 		if share != _boss_share or bare != _boss_bare:
 			_boss_share = share
 			_boss_bare = bare
+			_boss_fall = sim.boss.round_share()
 			_boss_bar.queue_redraw()
 
 
@@ -501,7 +504,7 @@ func _draw_wind() -> void:
 
 
 func _draw_boss_bar() -> void:
-	HudPainter.boss_bar(_boss_bar, _boss_share, _boss_bare)
+	HudPainter.boss_bar(_boss_bar, _boss_share, _boss_bare, _boss_fall)
 
 
 func _on_tower_pressed(type: int) -> void:

@@ -23,6 +23,8 @@ const NOTE_KEYS: PackedStringArray = [
 	"NOTE_NIGHT",
 	"NOTE_WISP",
 	"NOTE_HOWLER",
+	"NOTE_STONE",
+	"NOTE_SHIP",
 ]
 
 var _rows: VBoxContainer

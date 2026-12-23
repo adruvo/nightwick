@@ -404,7 +404,8 @@ func test_a_deep_night_counts_only_against_deep_nights() -> void:
 	assert_float(again.place_deep[Places.STONES]).is_equal(130.0)
 
 
-func test_bosses_wait_at_the_end_of_the_fen_and_the_ice() -> void:
+func test_six_places_end_with_a_boss() -> void:
+	assert_int(Places.BOSS.count(EnemyTypes.NONE)).is_equal(2)
 	for place: int in Places.COUNT:
 		var progress: Progress = Progress.new()
 		progress.place = place

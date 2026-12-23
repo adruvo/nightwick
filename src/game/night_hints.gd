@@ -14,6 +14,11 @@ const BOSS_HINTS: Array[StringName] = [
 	&"TUTORIAL_BOSS_BARE",
 	&"TUTORIAL_NIGHT",
 	&"TUTORIAL_NIGHT_WAIT",
+	&"TUTORIAL_STONE",
+	&"TUTORIAL_STONE_NOW",
+	&"TUTORIAL_STONE_OPEN",
+	&"TUTORIAL_SHIP",
+	&"TUTORIAL_SHIP_RAMS",
 ]
 const POST_HINTS: Array[StringName] = [
 	&"TUTORIAL_LIGHT",
@@ -94,7 +99,8 @@ func target(sim: NightSim) -> Vector3:
 		edge = sim.light_towards(way.x, way.y)
 	if sim.boss != null and shown in BOSS_HINTS:
 		# Around the whole body and its rings, never across its face.
-		return _on(sim.boss.position(), NightPosts.boss_reach(sim.boss) + NightPosts.HINT_OUTSIDE)
+		var reach: float = NightPosts.boss_reach(sim.boss) * BossTraces.far_size(sim.boss)
+		return _on(BossTraces.seat(sim.boss), reach + NightPosts.HINT_OUTSIDE)
 	if sim.towers.count > 0 and shown in POST_HINTS:
 		return _on(_post_in_trouble(sim), 24.0)
 	var at: Vector3 = _on(way * edge)
@@ -234,9 +240,27 @@ func _moth_hint(sim: NightSim) -> Array[StringName]:
 		return _weaver_hint(sim.boss)
 	if sim.boss is VastBoss:
 		return _night_hint(sim.boss)
+	if sim.boss is StoneBoss:
+		return _stone_hint(sim.boss as StoneBoss)
+	if sim.boss is ShipBoss:
+		return _ship_hint(sim.boss)
 	if sim.boss.mood == NightBoss.Mood.BARE:
 		return [&"TUTORIAL_MOTH_BARE", &"march"]
 	return [&"TUTORIAL_MOTH", &"flare"]
+
+
+func _stone_hint(stone: StoneBoss) -> Array[StringName]:
+	if stone.is_closing():
+		return []
+	if stone.mood == NightBoss.Mood.BARE:
+		return [&"TUTORIAL_STONE_OPEN", &"march"]
+	return [&"TUTORIAL_STONE_NOW" if stone.wants_flare() else &"TUTORIAL_STONE", &"flare"]
+
+
+func _ship_hint(ship: NightBoss) -> Array[StringName]:
+	if ship.mood == NightBoss.Mood.BARE:
+		return [&"TUTORIAL_BOSS_BARE", &"march"]
+	return [&"TUTORIAL_SHIP_RAMS" if ship.mood == NightBoss.Mood.DIVE else &"TUTORIAL_SHIP"]
 
 
 func _weaver_hint(weaver: NightBoss) -> Array[StringName]:

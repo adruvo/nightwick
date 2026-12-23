@@ -18,49 +18,136 @@ enum {
 	WEAVER,
 	NIGHT,
 	WISP,
-	HOWLER
+	HOWLER,
+	STONE,
+	SHIP
 }
 
 const NONE: int = -1
 
-const COUNT: int = 16
+const COUNT: int = 18
 ## Kinds that come in the stream. The others are bosses, see NightBoss. New kinds go to the end
 ## of the tables: the save keeps a bit per kind.
 const COMMON: PackedInt32Array = [
 	MITE, SKITTER, BROOD, HULK, GLOOM, SHADE, SNUFFER, GLEANER, SHELL, WHISPER, WISP, HOWLER
 ]
-const IS_BOSS: PackedByteArray = [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0]
+const IS_BOSS: PackedByteArray = [0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 1]
 ## Hit points at depth 0.
 const HP: PackedFloat32Array = [
-	3.0, 2.0, 9.0, 40.0, 20.0, 300.0, 8.0, 14.0, 34.0, 380.0, 30.0, 9.0, 420.0, 520.0, 6.0, 26.0
+	3.0,
+	2.0,
+	9.0,
+	40.0,
+	20.0,
+	300.0,
+	8.0,
+	14.0,
+	34.0,
+	380.0,
+	30.0,
+	9.0,
+	420.0,
+	520.0,
+	6.0,
+	26.0,
+	66.0,
+	400.0
 ]
 ## World units per second.
 const SPEED: PackedFloat32Array = [
-	50.0, 104.0, 40.0, 25.0, 36.0, 0.0, 58.0, 62.0, 30.0, 0.0, 34.0, 52.0, 0.0, 0.0, 32.0, 44.0
+	50.0,
+	104.0,
+	40.0,
+	25.0,
+	36.0,
+	0.0,
+	58.0,
+	62.0,
+	30.0,
+	0.0,
+	34.0,
+	52.0,
+	0.0,
+	0.0,
+	32.0,
+	44.0,
+	0.0,
+	0.0
 ]
 ## Flame damage when the nightmare reaches the lantern.
 const BITE: PackedFloat32Array = [
-	1.0, 1.0, 2.0, 5.0, 2.0, 4.0, 2.0, 1.0, 3.0, 3.0, 3.0, 2.0, 4.0, 4.0, 2.0, 3.0
+	1.0, 1.0, 2.0, 5.0, 2.0, 4.0, 2.0, 1.0, 3.0, 3.0, 3.0, 2.0, 4.0, 4.0, 2.0, 3.0, 3.0, 4.0
 ]
 ## Embers dropped on death, before multipliers.
 const EMBERS: PackedFloat32Array = [
-	1.0, 1.0, 3.0, 7.0, 4.0, 300.0, 3.0, 4.0, 5.0, 500.0, 7.0, 4.0, 700.0, 1200.0, 3.0, 6.0
+	1.0,
+	1.0,
+	3.0,
+	7.0,
+	4.0,
+	300.0,
+	3.0,
+	4.0,
+	5.0,
+	500.0,
+	7.0,
+	4.0,
+	700.0,
+	1200.0,
+	3.0,
+	6.0,
+	300.0,
+	600.0
 ]
 ## Body radius in world units, for hits and drawing.
 const RADIUS: PackedFloat32Array = [
-	10.0, 9.0, 15.0, 25.0, 17.0, 46.0, 12.0, 11.0, 19.0, 44.0, 18.0, 11.0, 42.0, 60.0, 11.0, 19.0
+	10.0,
+	9.0,
+	15.0,
+	25.0,
+	17.0,
+	46.0,
+	12.0,
+	11.0,
+	19.0,
+	44.0,
+	18.0,
+	11.0,
+	42.0,
+	60.0,
+	11.0,
+	19.0,
+	40.0,
+	60.0
 ]
 ## First night depth that can spawn the type.
 const MIN_DEPTH: PackedInt32Array = [
-	0, 0, 1, 3, 2, 9999, 6, 12, 15, 9999, 19, 21, 9999, 9999, 9, 17
+	0, 0, 1, 3, 2, 9999, 6, 12, 15, 9999, 19, 21, 9999, 9999, 9, 17, 9999, 9999
 ]
 ## Seconds into the night before the type appears at its first depth.
 const MIN_TIME: PackedFloat32Array = [
-	0.0, 10.0, 8.0, 14.0, 12.0, 0.0, 6.0, 6.0, 8.0, 0.0, 6.0, 6.0, 0.0, 0.0, 6.0, 8.0
+	0.0, 10.0, 8.0, 14.0, 12.0, 0.0, 6.0, 6.0, 8.0, 0.0, 6.0, 6.0, 0.0, 0.0, 6.0, 8.0, 0.0, 0.0
 ]
 ## Relative spawn weight once available.
 const WEIGHT: PackedFloat32Array = [
-	1.0, 0.3, 0.14, 0.05, 0.035, 0.0, 0.1, 0.035, 0.03, 0.0, 0.05, 0.05, 0.0, 0.0, 0.02, 0.028
+	1.0,
+	0.3,
+	0.14,
+	0.05,
+	0.035,
+	0.0,
+	0.1,
+	0.035,
+	0.03,
+	0.0,
+	0.05,
+	0.05,
+	0.0,
+	0.0,
+	0.02,
+	0.028,
+	0.0,
+	0.0
 ]
 const NAME_KEYS: PackedStringArray = [
 	"ENEMY_MITE",
@@ -79,6 +166,8 @@ const NAME_KEYS: PackedStringArray = [
 	"ENEMY_NIGHT",
 	"ENEMY_WISP",
 	"ENEMY_HOWLER",
+	"ENEMY_STONE",
+	"ENEMY_SHIP",
 ]
 ## Mites released when a brood dies.
 const BROOD_SPLIT: int = 3

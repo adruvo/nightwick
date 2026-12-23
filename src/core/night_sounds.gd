@@ -21,6 +21,12 @@ const NAMES: Array[StringName] = [
 	&"kill_night",
 	&"kill_wisp",
 	&"kill_howler",
+	&"kill_stone",
+	&"kill_ship",
+	&"heave",
+	&"slam",
+	&"hull",
+	&"lantern",
 	&"howl",
 	&"torch",
 	&"wire",
@@ -69,6 +75,8 @@ const KILLS: Array[StringName] = [
 	&"kill_night",
 	&"kill_wisp",
 	&"kill_howler",
+	&"kill_stone",
+	&"kill_ship",
 ]
 const LOOP_SECONDS: float = 8.0
 

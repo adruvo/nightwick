@@ -61,6 +61,9 @@ var lamp_at: PackedVector3Array = PackedVector3Array()
 ## Stones kindled in the last step.
 var ev_kindled: PackedInt32Array = PackedInt32Array()
 
+## What the stones of the place alone do, see cast_shadow.
+var _own_block: PackedFloat32Array = PackedFloat32Array()
+var _walker: Vector2 = Vector2.ZERO
 var _draught_side: float = EAST
 var _sail_way: float = 1.0
 var _sail_speed: float = Places.SAIL_SPEED
@@ -82,7 +85,8 @@ func _init(place_id: int = Places.NONE, sectors: int = 64) -> void:
 	walks = place == Places.HILL
 	if place == Places.WOOD:
 		smoke.resize(sectors)
-	lamp_at.resize(stones.size() + NightShots.MAX_TOWERS)
+	# One more for a boss that burns.
+	lamp_at.resize(stones.size() + NightShots.MAX_TOWERS + 1)
 	shade.resize(sectors)
 	shade.fill(1.0)
 	sight = Places.SIGHT[place] if Places.is_valid(place) else 1.0
@@ -104,6 +108,7 @@ func _init(place_id: int = Places.NONE, sectors: int = 64) -> void:
 			var off: float = absf(_off(angle, pool)) / width
 			if off < 1.0:
 				stretch[sector] = maxf(stretch[sector], WATER_STRETCH * sqrt(1.0 - off * off))
+	_own_block = block.duplicate()
 	for stone: Vector3 in stones:
 		var away: float = Vector2(stone.x, stone.y).length()
 		_near = minf(_near, away - stone.z - 14.0)
@@ -132,8 +137,35 @@ func step(sim: NightSim) -> void:
 			lamp_at[lamps] = Vector3(stone.x, stone.y, KINDLED_RADIUS)
 			lamps += 1
 	_light_torches(sim)
+	if sim.boss != null and sim.boss.lamp() > 0.0:
+		var at: Vector2 = sim.boss.position()
+		lamp_at[lamps] = Vector3(at.x, at.y, sim.boss.lamp())
+		lamps += 1
 	if walks:
 		_leave_behind(sim)
+
+
+## A stone takes fire by itself.
+func kindle(index: int) -> void:
+	heat[index] = 1.0
+	shine[index] = KINDLED_SECONDS
+	ev_kindled.append(index)
+
+
+## A stone that walks throws a shadow too. ZERO for none.
+func cast_shadow(at: Vector2, thick: float) -> void:
+	if at == _walker:
+		return
+	_walker = at
+	block = _own_block.duplicate()
+	if at == Vector2.ZERO:
+		return
+	var away: float = at.length()
+	var wide: float = asin(minf(thick / away, 1.0))
+	var turn: float = TAU / float(block.size())
+	for sector: int in block.size():
+		if absf(angle_difference(at.angle(), float(sector) * turn)) <= wide:
+			block[sector] = minf(block[sector], away)
 
 
 ## A torch that burns is a small lantern of its own.

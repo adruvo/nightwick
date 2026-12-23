@@ -5,6 +5,7 @@ render_mode unshaded;
 #include "res://src/game/shaders/horde_walk.gdshaderinc"
 #include "res://src/game/shaders/horde_shapes.gdshaderinc"
 #include "res://src/game/shaders/boss_shapes.gdshaderinc"
+#include "res://src/game/shaders/old_boss_shapes.gdshaderinc"
 
 // 1 measures the bend of the body twice more: no steps of pixels on it.
 uniform float fine = 1.0;
@@ -30,6 +31,10 @@ Creature creature(int type, vec2 p, float beat, float edge) {
 		}
 		case 12:
 			return weaver(p, p.y < 0.0 ? -1.0 : 1.0, beat, v_slow, boss_mood, boss_warn, lost, edge);
+		case 16:
+			return fifth_stone(p, beat, 1.0 - v_slow, boss_mood == 3 ? 1.0 : 0.0, boss_form, boss_lean, lost, edge);
+		case 17:
+			return last_ship(p, beat, (1.0 - v_slow) * 5.0, boss_mood == 3 ? 1.0 : 0.0, 0.0, lost, edge);
 	}
 	vec2 q = p * NIGHT_FIT;
 	if (boss_mood != 3) {
@@ -99,8 +104,9 @@ void fragment() {
 		seen = charred(seen, p, solid);
 	}
 
-	float shadow = shadow_at(p, (FROM_ABOVE & (1 << type)) != 0 || type == 13 ? 0.2 : 0.76) * (1.0 - v_burnt);
-	if (type == 13) {
+	float foot = type == 17 ? 0.5 : 0.76;
+	float shadow = shadow_at(p, (FROM_ABOVE & (1 << type)) != 0 || type == 13 ? 0.2 : foot) * (1.0 - v_burnt);
+	if (type == 13 || type == 17) {
 		shadow *= 0.4;
 	}
 	seen = vec4(mix(vec3(0.012, 0.006, 0.02), seen.rgb, seen.a / max(seen.a + shadow * (1.0 - seen.a), 0.0001)), seen.a + shadow * (1.0 - seen.a));

@@ -81,6 +81,10 @@ func _place(game: Game, place: int) -> void:
 		await _weaver(game)
 	elif Places.BOSS[place] == EnemyTypes.NIGHT:
 		await _night(game)
+	elif Places.BOSS[place] == EnemyTypes.STONE:
+		await _stone(game)
+	elif Places.BOSS[place] == EnemyTypes.SHIP:
+		await _ship(game)
 	else:
 		await _until_time(game, 0.835 * game.sim.params.duration)
 		await _hands.shot(id + "_last_night")
@@ -311,6 +315,50 @@ func _night(game: Game) -> void:
 	if sim.boss.mood != NightBoss.Mood.BARE:
 		_hands.fail("the backdraft did not make the night choke")
 	await _hands.shot("hill_night_chokes")
+
+
+## The fifth stone walks until the flare lies on it. Then it stands, grows hot and splits.
+func _stone(game: Game) -> void:
+	await _until_time(game, 10.5)
+	game.bot = null
+	var sim: NightSim = game.sim
+	await _hands.wait(2.6)
+	await _hands.shot("stones_fifth_walks")
+	await _kept(game, func() -> bool: return sim.boss.wants_flare())
+	Input.action_press(&"flare")
+	for step: int in 160:
+		sim.oil = sim.params.oil_max
+		sim.flame = sim.params.flame_max
+		await _hands.mouse_move(game.view().to_screen(sim.boss.position()))
+		if step == 24:
+			await _hands.shot("stones_fifth_held")
+		if sim.boss.mood == NightBoss.Mood.BARE:
+			break
+	Input.action_release(&"flare")
+	if sim.boss.mood != NightBoss.Mood.BARE:
+		_hands.fail("the flare did not split the stone")
+	await _hands.wait(0.7)
+	await _hands.shot("stones_fifth_open")
+
+
+## The beam rests on the last ship until its five lanterns burn.
+func _ship(game: Game) -> void:
+	await _until_time(game, 10.5)
+	game.bot = null
+	var sim: NightSim = game.sim
+	await _hands.wait(2.0)
+	await _hands.shot("lighthouse_ship_dark")
+	for step: int in 900:
+		sim.flame = sim.params.flame_max
+		await _hands.mouse_move(game.view().to_screen(sim.boss.position()))
+		if step == 170:
+			await _hands.shot("lighthouse_ship_lit")
+		if sim.boss.mood == NightBoss.Mood.BARE:
+			break
+	if sim.boss.mood != NightBoss.Mood.BARE:
+		_hands.fail("the beam did not lead the ship in")
+	await _hands.wait(1.0)
+	await _hands.shot("lighthouse_ship_aground")
 
 
 ## Waits for a moment of the night while the flame is kept alive.

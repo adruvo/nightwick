@@ -434,7 +434,7 @@ func build_params(choice: String = "") -> NightParams:
 		params.duration = Places.LAST_SECONDS[place]
 		params.boss = Places.BOSS[place]
 		if params.boss != EnemyTypes.NONE:
-			params.horde_mult *= Places.BOSS_HORDE
+			params.horde_mult *= Places.BOSS_HORDE[place]
 			params.boss_wounds = minf(float(place_lost[place]) * WOUNDS, WOUNDS_MAX)
 		var thin: float = FIRST_THINNED if dawn_count() == 0 else THINNED
 		params.horde_mult *= pow(thin, float(mini(place_lost[place], THINNED_MAX)))

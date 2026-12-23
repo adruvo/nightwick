@@ -129,6 +129,10 @@ func _boss(game: Game, bot: BotPlayer, id: String) -> void:
 	game.sim.params.flame_max = 1000.0
 	await _held(game, 20)
 	await _hands.shot(id + "_boss_waits")
+	if not boss.is_awake():
+		# The stone comes later than the others.
+		_run(game, bot, func() -> bool: return boss.is_awake())
+		await _held(game, 150)
 	_run(game, bot, func() -> bool: return boss.is_diving_soon())
 	await _held(game, 45)
 	await _hands.shot(id + "_boss_warns")

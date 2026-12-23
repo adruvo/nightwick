@@ -11,6 +11,7 @@ extends "res://tools/autoplay_hands.gd"
 ##      tools\autoplay.cmd first      a new player from an empty save to the second place
 ##      tools\autoplay.cmd crowd      the thickest moment of every place, always the same one
 ##      tools\autoplay.cmd end        the Night Itself in frame sequences, the end, the credits
+##      tools\autoplay.cmd climax     films the bosses of the first and of the drowned place
 ##      tools\autoplay.cmd look       the pictures a release is judged by, the same moments always
 ##      tools\autoplay.cmd still      films a heavy night and a boss fight, nothing may shake
 ##      tools\autoplay.cmd flash      measures flashes with the no flash setting off and on
@@ -21,6 +22,7 @@ const FirstWalk: GDScript = preload("res://tools/autoplay_first.gd")
 const CrowdWalk: GDScript = preload("res://tools/autoplay_crowd.gd")
 const FlashWalk: GDScript = preload("res://tools/autoplay_flash.gd")
 const EndWalk: GDScript = preload("res://tools/autoplay_end.gd")
+const ClimaxWalk: GDScript = preload("res://tools/autoplay_climax.gd")
 const StillWalk: GDScript = preload("res://tools/autoplay_still.gd")
 const ThroughWalk: GDScript = preload("res://tools/autoplay_through.gd")
 const LookWalk: GDScript = preload("res://tools/autoplay_look.gd")
@@ -43,6 +45,9 @@ func _play(scenario: String) -> void:
 		"end":
 			var end: EndWalk = EndWalk.new(self)
 			await end.play()
+		"climax":
+			var climax: ClimaxWalk = ClimaxWalk.new(self)
+			await climax.play()
 		"look":
 			var look: LookWalk = LookWalk.new(self)
 			await look.play()

@@ -1,6 +1,6 @@
 class_name FarSounds
 extends RefCounted
-## Sounds of the last three places: their nightmares, their bosses, the torch and the wire.
+## Sounds of the last three places, the torch and the wire, and of the two oldest bosses.
 ## NightSounds asks here for every name it does not know.
 
 
@@ -22,6 +22,51 @@ static func make(sound: StringName) -> AudioStreamWAV:
 			parts = [
 				SfxSynth.noise(0.11, 2600.0, 5200.0, 0.8, 83),
 				SfxSynth.tone(880.0, 1240.0, 0.07, 0.35, 0.2, 84),
+			]
+		&"kill_stone":
+			# It breaks from the head to the foot, and the ring hums after it.
+			level = 0.6
+			parts = [
+				SfxSynth.noise(0.9, 2600.0, 120.0, 1.0, 106),
+				SfxSynth.tone(84.0, 30.0, 1.4, 1.0, 0.08, 107),
+				SfxSynth.chord([147.0, 220.0, 294.0, 440.0], 2.4, 0.6, 0.16),
+			]
+		&"kill_ship":
+			# Her bell, once for everybody aboard, over timber that gives way.
+			level = 0.56
+			parts = [
+				SfxSynth.chord([392.0, 784.0, 1178.0, 1646.0], 2.8, 0.7, 0.0),
+				SfxSynth.noise(1.2, 900.0, 140.0, 0.7, 108),
+				SfxSynth.chord([196.0, 247.0, 294.0, 392.0], 3.2, 0.6, 0.35),
+			]
+		&"heave":
+			# Stone over gravel, one step.
+			level = 0.3
+			parts = [
+				SfxSynth.noise(0.62, 620.0, 180.0, 1.0, 109),
+				SfxSynth.tone(58.0, 41.0, 0.5, 0.9, 0.12, 110),
+			]
+		&"slam":
+			# A great weight comes down.
+			level = 0.56
+			parts = [
+				SfxSynth.tone(96.0, 27.0, 0.9, 1.0, 0.1, 111),
+				SfxSynth.noise(0.5, 2200.0, 140.0, 0.8, 112),
+			]
+		&"hull":
+			# Old timber groans, and water rushes along it.
+			level = 0.46
+			parts = [
+				SfxSynth.tone(104.0, 71.0, 1.3, 0.8, 0.22, 113),
+				SfxSynth.tone(157.0, 118.0, 1.1, 0.4, 0.3, 114),
+				SfxSynth.noise(1.4, 380.0, 1500.0, 0.6, 115),
+			]
+		&"lantern":
+			# A wick takes, behind glass.
+			level = 0.3
+			parts = [
+				SfxSynth.chord([587.0, 880.0, 1175.0], 0.9, 0.6, 0.05),
+				SfxSynth.noise(0.12, 900.0, 3400.0, 0.4, 116),
 			]
 		&"kill_weaver":
 			# Every string of the web snaps from the deepest to the highest, then it lands.

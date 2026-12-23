@@ -330,6 +330,8 @@ static func boss_reach(boss: NightBoss) -> float:
 static func boss_aura(ci: Pen, boss: NightBoss, time: float) -> void:
 	if not boss.is_awake():
 		return
+	if BossTraces.aura(ci, boss, time):
+		return
 	var at: Vector2 = boss.position()
 	if boss is VastBoss:
 		if boss.mood != NightBoss.Mood.BARE:
@@ -360,6 +362,8 @@ static func boss(ci: Pen, boss: NightBoss, time: float) -> void:
 		return
 	var at: Vector2 = boss.position()
 	var reach: float = boss_reach(boss)
+	if BossTraces.signs(ci, boss, reach, time):
+		return
 	if boss is VastBoss and boss.mood != NightBoss.Mood.BARE:
 		var vast: VastBoss = boss
 		_breath(ci, vast, at, reach, time)

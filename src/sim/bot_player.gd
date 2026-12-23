@@ -52,6 +52,8 @@ const THREAT_REACH: float = 2.2
 ## A march is an order for everybody: only when the threat is clearly on another side.
 const MARCH_EVERY: float = 0.8
 const BEAM_LOOK: int = 60
+## With so many close to the flame the beam is needed at home.
+const BEAM_CALLED: int = 6
 const MARCH_OFF: float = 1.0
 const MARCH_WORTH: float = 1.6
 ## Seconds between two single posts the marching bot corrects by hand.
@@ -249,6 +251,8 @@ func _burns_boss(sim: NightSim) -> bool:
 
 ## The beam follows the pointer, so it only sweeps embers that lie on the side of the horde.
 func _beam_point(sim: NightSim) -> Vector2:
+	if sim.boss != null and sim.boss.wants_beam() and _close < BEAM_CALLED:
+		return sim.boss.position()
 	var side: float = threat_angle(sim)
 	for index: int in mini(sim.embers.count, BEAM_LOOK):
 		var at: Vector2 = Vector2(sim.embers.x[index], sim.embers.y[index])

@@ -10,7 +10,7 @@ const CELLS: Vector2i = Vector2i(8, 5)
 const LANDS: Texture2D = preload("res://assets/pictures/landmarks.png")
 const LAND_CELLS: Vector2i = Vector2i(4, 2)
 const NIGHTMARES: Texture2D = preload("res://assets/pictures/nightmares.png")
-const NIGHTMARE_CELLS: Vector2i = Vector2i(4, 4)
+const NIGHTMARE_CELLS: Vector2i = Vector2i(4, 5)
 ## Where the ground of a landmark is, as a share of its height from the middle.
 const LAND_FOOT: float = 0.32
 const NAMES: PackedStringArray = [

@@ -78,11 +78,12 @@ var _birds: DawnBirds
 var _glow: Node2D
 ## Light behind the bosses, drawn under the nightmares so a boss stands dark against it.
 var _aura: Node2D
+## Furrow, shadow and wake of a boss, on the bare ground.
+var _marks: Node2D
 var _ghost: Node2D
 var _ghost_posts: PostFigures
 var _ghost_shown: bool = false
-var _texts: Control
-var _text_pool: ObjectPool
+var _words: FloatingWords
 var _ember_swarm: SwarmTexture = SwarmTexture.new()
 var _scenery_material: ShaderMaterial
 ## What the scenery looked like when it was last drawn, see _scenery_changed.
@@ -94,6 +95,7 @@ var _danger: float = 0.0
 var _post_at: PackedVector2Array = PackedVector2Array()
 var _posts_shown: int = 0
 var _fall: NightFall
+var _home: ShipHome
 var _slide: Tween
 
 
@@ -112,6 +114,7 @@ func _ready() -> void:
 	_scenery.material = _scenery_material
 	_sails = MillSails.new()
 	_world.add_child(_sails)
+	_marks = _add_layer(_draw_marks, false)
 	_ember_material = _shader_material(EMBER_SHADER)
 	_ember_material.set_shader_parameter("swarm", _ember_swarm.texture)
 	_ember_mesh = _show_mesh(HordeLayer.quads(NightEmbers.MAX_EMBERS), _ember_material)
@@ -125,6 +128,8 @@ func _ready() -> void:
 	_fall = NightFall.new()
 	_fall.burst.connect(_on_night_burst)
 	_world.add_child(_fall)
+	_home = ShipHome.new()
+	_world.add_child(_home)
 	_actors = _add_layer(_draw_actors, false)
 	_posts = PostFigures.new()
 	_world.add_child(_posts)
@@ -145,11 +150,8 @@ func _ready() -> void:
 	add_child(_air)
 	_birds = DawnBirds.new()
 	add_child(_birds)
-	_texts = Control.new()
-	_texts.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_texts.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_texts)
-	_text_pool = ObjectPool.new(_create_text, _reset_text, 48)
+	_words = FloatingWords.new()
+	add_child(_words)
 
 
 func _process(delta: float) -> void:
@@ -205,6 +207,7 @@ func _process(delta: float) -> void:
 	_front.queue_redraw()
 	_glow.queue_redraw()
 	_aura.queue_redraw()
+	_marks.queue_redraw()
 	var ghostly: bool = ghost_type >= 0 or not march_spots.is_empty()
 	if ghostly or _ghost_shown:
 		_ghost.queue_redraw()
@@ -273,6 +276,7 @@ func frame_light(radius: float, with_boss: bool = false) -> void:
 func clear_effects() -> void:
 	_effects.clear()
 	_fall.stop()
+	_home.stop()
 	_edge.clear()
 	march_spots.clear()
 	_posts_shown = 0
@@ -285,6 +289,8 @@ func consume_events(night: NightSim) -> void:
 		_keeper.bitten()
 	if night.boss is VastBoss and night.boss.ev_dead:
 		_fall.start(night.boss.position())
+	elif night.boss is ShipBoss and night.boss.ev_dead:
+		_home.start(night.boss, PlacePainter.sun_at(_place))
 
 
 ## True while the Night Itself is still breaking apart.
@@ -302,23 +308,8 @@ func spawn_fx(kind: int, at: Vector2, fx_size: float) -> void:
 
 
 ## A number or word that floats up from a world position and fades.
-func pop_text(text: String, world: Vector2, color: Color, big: bool = false) -> void:
-	var label: Label = _text_pool.acquire()
-	label.text = text
-	label.visible = true
-	label.modulate = color
-	label.theme_type_variation = &"ScoreLabel" if big else &"HintLabel"
-	label.reset_size()
-	var at: Vector2 = to_screen(world) - label.get_minimum_size() * 0.5
-	label.position = at
-	var tween: Tween = label.create_tween()
-	if not Juice.reduced_motion:
-		tween.tween_property(label, "position", at + Vector2(0.0, -70.0), 0.9).set_ease(
-			Tween.EASE_OUT
-		)
-		tween.parallel()
-	tween.tween_property(label, "modulate:a", 0.0, 0.9).set_ease(Tween.EASE_IN)
-	tween.tween_callback(_text_pool.release.bind(label))
+func pop_text(text: String, world: Vector2, color: Color) -> void:
+	_words.pop(text, to_screen(world), color)
 
 
 func enemy_instances() -> int:
@@ -331,19 +322,6 @@ func _show_mesh(mesh: MultiMesh, mesh_material: ShaderMaterial) -> MultiMesh:
 	node.material = mesh_material
 	_world.add_child(node)
 	return mesh
-
-
-func _create_text() -> Label:
-	var label: Label = Label.new()
-	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.visible = false
-	_texts.add_child(label)
-	return label
-
-
-func _reset_text(label: Label) -> void:
-	label.visible = false
 
 
 func _shader_material(shader: Shader) -> ShaderMaterial:
@@ -517,6 +495,14 @@ func _draw_aura() -> void:
 	var pen: Pen = Pen.new(_aura)
 	pen.unordered = true
 	NightPosts.boss_aura(pen, sim.boss, _time)
+	pen.flush()
+
+
+func _draw_marks() -> void:
+	if sim == null or sim.boss == null or dawn > BURNS_UNTIL:
+		return
+	var pen: Pen = Pen.new(_marks)
+	BossTraces.ground(pen, sim.boss, _time)
 	pen.flush()
 
 

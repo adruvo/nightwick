@@ -14,6 +14,15 @@ const ATTACKS: Dictionary[int, StringName] = {
 	EnemyTypes.STAG: &"moth",
 	EnemyTypes.WEAVER: &"weave",
 	EnemyTypes.NIGHT: &"breath",
+	EnemyTypes.STONE: &"surge",
+	EnemyTypes.SHIP: &"hull",
+}
+
+## What it sounds like when it can be hurt at last.
+const BARES: Dictionary[int, StringName] = {
+	EnemyTypes.NIGHT: &"choke",
+	EnemyTypes.STONE: &"slam",
+	EnemyTypes.SHIP: &"hull",
 }
 
 ## Under this share of the flame it is heard beating, faster the less is left.
@@ -159,8 +168,19 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		if weaver.holding < _threads:
 			Audio.play_sfx_limited(&"tear", 0.05)
 		_threads = weaver.holding
+	elif sim.boss is StoneBoss:
+		var stone: StoneBoss = sim.boss
+		if stone.ev_heave:
+			Audio.play_sfx(&"heave", 0.06)
+		if stone.ev_slam:
+			Audio.play_sfx(&"slam")
+	elif sim.boss is ShipBoss:
+		var ship: ShipBoss = sim.boss
+		if ship.ev_lantern:
+			Audio.play_sfx(&"lantern", 0.0)
 	if sim.boss.ev_bare:
-		Audio.play_sfx(&"choke" if sim.boss is VastBoss else &"kill_gloom")
+		var bare: StringName = BARES.get(sim.boss.kind(), &"kill_gloom")
+		Audio.play_sfx(bare)
 		_hud.note(_view.tr(_bare_key(sim.boss)), true)
 
 
@@ -179,6 +199,10 @@ static func _bare_key(boss: NightBoss) -> String:
 		return "NIGHT_WEAVER_FELL"
 	if boss is VastBoss:
 		return "NIGHT_NIGHT_CHOKED"
+	if boss is StoneBoss:
+		return "NIGHT_STONE_OPEN"
+	if boss is ShipBoss:
+		return "NIGHT_SHIP_AGROUND"
 	return "NIGHT_MOTH_BARE"
 
 

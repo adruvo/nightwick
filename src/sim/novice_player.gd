@@ -2,8 +2,9 @@ class_name NovicePlayer
 extends BotPlayer
 ## A clumsy newcomer. Looks around a few times a second, does one thing at a time, spreads the
 ## posts, walks one over only once nothing stands on the side of the horde, finds the march on
-## the third night, and lets the flare point at whatever ember the hand is chasing. The balance
-## test asks that this player sees the first dawn in a bearable number of nights.
+## the third night, and lets the flare point at whatever ember the hand is chasing. Only a boss
+## gets the light the bar asks for. The balance test asks that this player sees the first dawn in
+## a bearable number of nights.
 
 const GLANCE: float = 0.25
 ## Seconds a click on a post and one on the ground take.
@@ -56,7 +57,16 @@ func decide(sim: NightSim) -> NightInput:
 	input.cursor_active = true
 	if sim.embers.count > 0:
 		input.cursor = Vector2(sim.embers.x[0], sim.embers.y[0])
+	_follow_hint(sim, oil)
 	return input
+
+
+## A boss is told about in the bar: point at it and hold. Even this player reads that.
+func _follow_hint(sim: NightSim, oil: float) -> void:
+	if sim.boss == null or not sim.boss.is_awake() or not sim.boss.wants_flare():
+		return
+	input.cursor = sim.boss.position()
+	input.flare = oil > (0.0 if input.flare else 0.4)
 
 
 ## True when the hands were busy with the posts.

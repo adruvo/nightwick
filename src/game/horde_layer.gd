@@ -132,6 +132,10 @@ func show_night(sim: NightSim) -> void:
 		top.set_shader_parameter("boss_warn", 1.0 if boss.is_diving_soon() else 0.0)
 		top.set_shader_parameter("boss_hp", boss.hp / maxf(boss.hp_max, 1.0))
 		top.set_shader_parameter("boss_stolen", 1.0 if boss.stolen > 0.0 else 0.0)
+		top.set_shader_parameter("boss_form", boss.form())
+		top.set_shader_parameter("boss_lean", boss.lean())
+		top.set_shader_parameter("boss_way", boss.way())
+		top.set_shader_parameter("boss_far", BossTraces.far_size(boss))
 	_mesh.visible_instance_count = sim.e_count
 
 

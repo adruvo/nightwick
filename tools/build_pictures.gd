@@ -21,7 +21,7 @@ var _nightmares: SubViewport
 func _init() -> void:
 	_signs = _paper(SIGNS, Vector2i(8, 5), 192, 66.0)
 	_lands = _paper(LANDS, Vector2i(4, 2), 384, 140.0)
-	_nightmares = _paper(NIGHTMARES, Vector2i(4, 4), 192, 2.12)
+	_nightmares = _paper(NIGHTMARES, Vector2i(4, 5), 192, 2.12)
 
 
 func _process(_delta: float) -> bool:

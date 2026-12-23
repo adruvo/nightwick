@@ -185,7 +185,7 @@ func test_the_content_of_one_point_zero_is_there() -> void:
 	var bosses: int = 0
 	for type: int in EnemyTypes.COUNT:
 		bosses += EnemyTypes.IS_BOSS[type]
-	assert_int(bosses).is_equal(4)
+	assert_int(bosses).is_equal(6)
 	assert_int(NightModifiers.IDS.size()).is_equal(12)
 	assert_int(Achievements.IDS.size()).is_equal(30)
 	assert_int(WayBack.ALL).is_equal(24)

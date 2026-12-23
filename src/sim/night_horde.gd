@@ -26,7 +26,7 @@ const BEAM_FRESH: float = 22.0
 const BEAM_STALE: float = 0.6
 const BEAM_HEART: float = 0.65
 ## Per kind: 0 only walks to the flame, 1 has a will of its own, 2 is moved by its boss class.
-const WILL: PackedByteArray = [0, 0, 0, 0, 1, 2, 0, 1, 0, 2, 0, 1, 2, 2, 1, 0]
+const WILL: PackedByteArray = [0, 0, 0, 0, 1, 2, 0, 1, 0, 2, 0, 1, 2, 2, 1, 0, 2, 2]
 ## A lamp may shine this much further than the distance of a nightmare says, for rounding.
 const LAMP_SLACK: float = 2.0
 

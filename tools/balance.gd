@@ -7,6 +7,7 @@ extends SceneTree
 ## every oath named after it or for all of them.
 ## With novice a clumsy newcomer walks to the first dawn.
 ## With all add phone for the packs that phones get instead of single nightmares.
+## With all add until=2 to stop after the second place.
 ## Add static or moving for the other two ways to handle the posts.
 
 const MAX_NIGHTS: int = 60
@@ -31,7 +32,11 @@ func _init() -> void:
 		quit()
 		return
 	if oath == "all":
-		_journeys(seeds, from, NightParams.PHONE_PACK_FROM if arguments.has("phone") else 0)
+		var places: int = Places.COUNT
+		for word: String in arguments:
+			if word.begins_with("until="):
+				places = clampi(word.trim_prefix("until=").to_int(), 1, Places.COUNT)
+		_journeys(seeds, from, NightParams.PHONE_PACK_FROM if arguments.has("phone") else 0, places)
 		quit()
 		return
 	for run_seed: int in range(from, from + seeds):
@@ -61,7 +66,7 @@ func _novices(seeds: int, from: int, with_log: bool) -> void:
 
 
 ## The journey of every oath on every seed, with the average minutes per place.
-func _journeys(seeds: int, from: int, pack_from: int) -> void:
+func _journeys(seeds: int, from: int, pack_from: int, places: int) -> void:
 	SkillTree.has(SkillTree.ROOT)
 	var runs: Array[JourneyRun] = []
 	runs.resize(SkillTree.OATHS.size() * seeds)
@@ -70,7 +75,7 @@ func _journeys(seeds: int, from: int, pack_from: int) -> void:
 			from + index % seeds,
 			SkillTree.OATHS[index / seeds],
 			MAX_NIGHTS,
-			Places.COUNT,
+			places,
 			BotPlayer.Style.MARCHING,
 			pack_from
 		)
@@ -81,7 +86,7 @@ func _journeys(seeds: int, from: int, pack_from: int) -> void:
 		for index: int in seeds:
 			var journey: JourneyRun = runs[at * seeds + index]
 			print(journey.report())
-			for place: int in Places.COUNT:
+			for place: int in places:
 				minutes[place] += journey.minutes[place] / float(seeds)
 		print("average %s: %s" % [SkillTree.OATHS[at], minutes])
 

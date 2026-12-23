@@ -9,8 +9,9 @@ render_mode blend_disabled, unshaded;
 #include "res://src/game/shaders/night_body.gdshaderinc"
 #include "res://src/game/shaders/horde_shapes.gdshaderinc"
 #include "res://src/game/shaders/boss_shapes.gdshaderinc"
+#include "res://src/game/shaders/old_boss_shapes.gdshaderinc"
 
-uniform vec2 cells = vec2(4.0, 4.0);
+uniform vec2 cells = vec2(4.0, 5.0);
 
 const vec2 LAMP = vec2(-0.62, -0.78);
 
@@ -51,6 +52,13 @@ Creature creature(int type, vec2 p, float edge) {
 			return wisp(p, 0.4, edge);
 		case 15:
 			return howler(p, 0.2, edge);
+		case 16:
+			return fifth_stone(p, 0.3, 0.75, 0.0, 1.0, 0.1, 0.0, edge);
+		case 17:
+			return last_ship(p * 1.02 - vec2(0.0, 0.12), 0.3, 3.0, 0.0, 0.0, 0.0, edge);
+		case 18:
+		case 19:
+			return Creature(1.0, 0.0, vec3(0.0), vec3(0.0), 0.0, vec3(0.0), 0.0);
 	}
 	vec2 q = p.yx * NIGHT_FIT;
 	float gasp = night_gasp(0.4);

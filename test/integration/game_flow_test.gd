@@ -308,6 +308,10 @@ func test_winning_the_last_night_shows_the_dawn_and_the_tree_stays_open() -> voi
 	await runner.simulate_frames(3)
 	assert_bool(game.sim.params.final_night).is_true()
 	game.sim.time = game.sim.params.duration - 0.05
+	# The sun waits until the boss of the place has fallen.
+	await runner.simulate_frames(30)
+	assert_int(game.state).is_equal(Game.State.NIGHT)
+	game.sim.boss.mood = NightBoss.Mood.DEAD
 	await _wait_for(runner, Game.State.END)
 	assert_int(game.state).is_equal(Game.State.END)
 	assert_bool(Progress.from_save(Save.data).dawn_reached).is_true()

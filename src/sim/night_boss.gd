@@ -1,8 +1,9 @@
 class_name NightBoss
 extends RefCounted
 ## A boss, and as it stands here the Shroudmoth, the last night of the fen. Others extend it:
-## StagBoss, WeaverBoss and VastBoss. The moth: a shroud of dust hides it from every post: the
-## aimed flare burns the shroud off, and only then it falls into the light and can be hit.
+## StagBoss, WeaverBoss, VastBoss, StoneBoss and ShipBoss. The moth: a shroud of dust hides it from
+## every post: the aimed flare burns the shroud off, and only then it falls into the light and can
+## be hit.
 ## It lives in the enemy arrays of NightSim, this class moves it and decides what it does.
 
 enum Mood { ASLEEP, CIRCLE, DIVE, BARE, DEAD }
@@ -20,7 +21,7 @@ const CIRCLE_AT: float = 1.12
 const BARE_AT: float = 0.8
 ## Never further out, so on every screen it stays between the lanes of the HUD.
 const FARTHEST: float = 330.0
-## It may not lose more than this share of its health in one fall, so the fight has at
+## The share of its health it can lose in one fall, see round_share: the fight has at
 ## least three rounds and every round asks for the flare again.
 const ROUND_SHARE: float = 0.36
 const CALL_EVERY: float = 8.0
@@ -66,6 +67,10 @@ static func make(of_kind: int) -> NightBoss:
 			return WeaverBoss.new()
 		EnemyTypes.NIGHT:
 			return VastBoss.new()
+		EnemyTypes.STONE:
+			return StoneBoss.new()
+		EnemyTypes.SHIP:
+			return ShipBoss.new()
 	return NightBoss.new()
 
 
@@ -98,6 +103,35 @@ func feel_pulse() -> void:
 	pass
 
 
+## True while the turning beam of the drowned light should rest on it.
+func wants_beam() -> bool:
+	return false
+
+
+## For the picture: how much of its body is there, how far it leans over the flame, and which way it
+## looks on the screen.
+func form() -> float:
+	return 1.0
+
+
+func lean() -> float:
+	return 0.0
+
+
+func way() -> float:
+	return 1.0
+
+
+## Reach of the light it gives itself, 0 for none.
+func lamp() -> float:
+	return 0.0
+
+
+## It may not lose more than this share of its health in one fall.
+func round_share() -> float:
+	return ROUND_SHARE
+
+
 func is_awake() -> bool:
 	return mood != Mood.ASLEEP and mood != Mood.DEAD
 
@@ -123,7 +157,7 @@ func step(sim: NightSim) -> void:
 	if mood == Mood.DEAD:
 		return
 	if mood == Mood.ASLEEP:
-		if sim.time >= WAKE_AT:
+		if sim.time >= wakes_at():
 			_wake(sim)
 		return
 	_slot = _find(sim)
@@ -140,6 +174,11 @@ func step(sim: NightSim) -> void:
 			_lie_bare(sim)
 	if mood != Mood.DEAD:
 		_write(sim)
+
+
+## Seconds into the night at which it comes.
+func wakes_at() -> float:
+	return WAKE_AT
 
 
 func _wake(sim: NightSim) -> void:
@@ -184,7 +223,7 @@ func _lay_bare(seconds: float) -> void:
 	rounds += 1
 	ev_bare = true
 	_left = seconds
-	_floor = maxf(hp - hp_max * ROUND_SHARE, 0.0)
+	_floor = maxf(hp - hp_max * round_share(), 0.0)
 
 
 func _circle(sim: NightSim) -> void:
@@ -275,7 +314,7 @@ func _write(sim: NightSim) -> void:
 	var at: Vector2 = position()
 	sim.e_x[_slot] = at.x
 	sim.e_y[_slot] = at.y
-	sim.e_dist[_slot] = _distance
+	sim.e_dist[_slot] = absf(_distance)
 	sim.e_lit[_slot] = 1 if mood == Mood.BARE else 0
 	sim.e_slow[_slot] = 0.0
 	sim.e_hp[_slot] = maxf(hp, 1.0)
