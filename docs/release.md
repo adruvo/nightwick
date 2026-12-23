@@ -36,6 +36,17 @@ true, `is_full_game()` false and no DLC is owned. Limit content in game code by 
 `is_full_game()`; do not ship content the demo must not reveal (exclude it with the
 preset's exclude filter).
 
+The script empties `.godot\exported` first: Godot can reuse a stale converted scene from there and put the
+wrong script into the release. After an export start the data once with the debug engine, a release build
+does not print its errors. No `SCRIPT ERROR` is allowed; the three errors about
+`godotsteam.gdextension` are expected there:
+
+```
+cd build\windows
+set NO_STEAM=1
+"%GODOT_BIN%" --headless --main-pack Nightwick.pck --quit-after 600
+```
+
 Export templates for 4.7.2 must be installed (Editor > Manage Export Templates, or the
 official `.tpz` from the Godot GitHub release). CI installs them itself.
 
