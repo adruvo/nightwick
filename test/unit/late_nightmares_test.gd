@@ -34,6 +34,13 @@ func test_the_late_kinds_stay_rare_in_deep_places() -> void:
 	deep.depth = 27
 	for type: int in EnemyTypes.STAY_RARE:
 		assert_float(SpawnDirector.weight_of(type, deep)).is_equal(EnemyTypes.WEIGHT[type])
+	# The late places have a crowd of their own, the way back takes from all of them.
+	var ice: NightParams = NightParams.new()
+	ice.place = Places.ICE
+	var plain: float = SpawnDirector.weight_of(EnemyTypes.HULK, NightParams.new())
+	assert_float(SpawnDirector.weight_of(EnemyTypes.HULK, ice)).is_greater(plain * 1.2)
+	ice.candle = "ash"
+	assert_float(SpawnDirector.weight_of(EnemyTypes.HULK, ice)).is_equal_approx(plain, 0.0001)
 	var shell: float = SpawnDirector.weight_of(EnemyTypes.SHELL, deep)
 	assert_float(shell).is_greater(SpawnDirector.weight_of(EnemyTypes.SHELL, shallow) - 0.001)
 	assert_float(shell).is_greater(EnemyTypes.WEIGHT[EnemyTypes.SHELL])

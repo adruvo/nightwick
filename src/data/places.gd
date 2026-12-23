@@ -50,8 +50,19 @@ const LAST_DEPTH: PackedInt32Array = [3, 8, 12, 15, 18, 20, 22, 24]
 ## How long the last night is. The first one is short: the first dawn should come soon.
 const LAST_SECONDS: PackedFloat32Array = [66.0, 107.0, 107.0, 107.0, 107.0, 107.0, 107.0, 107.0]
 ## Size of the horde and share of it from a second side, against the open ground.
-const HORDE: PackedFloat32Array = [1.0, 0.7, 1.6, 0.67, 0.69, 0.62, 0.7, 0.52]
+const HORDE: PackedFloat32Array = [1.0, 0.7, 1.6, 0.86, 0.79, 0.84, 0.79, 0.58]
 const FLANK: PackedFloat32Array = [-1.0, -1.0, 0.05, 0.05, -1.0, 0.08, -1.0, -1.0]
+## Who is at home where: how many times more or less often a kind comes there than anywhere else, so
+## every late place has a crowd of its own. Runners in the shadow of the mill, the heavy ones on
+## the ice, what crawls out of the water at the lighthouse, those that live off fire in the
+## charcoal wood, and shields before the morning.
+const AT_HOME: Dictionary[int, Dictionary] = {
+	MILL: {EnemyTypes.SKITTER: 1.8, EnemyTypes.SHADE: 1.6, EnemyTypes.HULK: 0.6},
+	ICE: {EnemyTypes.HULK: 1.3, EnemyTypes.GLEANER: 2.0, EnemyTypes.SKITTER: 0.4},
+	LIGHTHOUSE: {EnemyTypes.GLOOM: 1.6, EnemyTypes.SKITTER: 1.6, EnemyTypes.HULK: 0.5},
+	WOOD: {EnemyTypes.SNUFFER: 1.7, EnemyTypes.BROOD: 1.5, EnemyTypes.SHADE: 0.6},
+	HILL: {EnemyTypes.SHELL: 1.4, EnemyTypes.SHADE: 1.5, EnemyTypes.HULK: 0.8},
+}
 ## How far posts see, against the open ground. The mist of the fen hides what is not close.
 const SIGHT: PackedFloat32Array = [1.0, 0.77, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 ## Boss of the last night, and how thin the horde is that comes with it, so there is light
@@ -129,6 +140,12 @@ const SMOKE_BLOWN: float = 0.55
 ## ground falls behind, in units per second. Posts pass the lantern at this distance.
 const WALK: float = 7.5
 const WALK_ROOM: float = 54.0
+
+
+static func at_home(place: int, type: int) -> float:
+	var kinds: Dictionary = AT_HOME.get(place, {})
+	var times: float = kinds.get(type, 1.0)
+	return times
 
 
 static func is_valid(place: int) -> bool:

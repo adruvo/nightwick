@@ -257,6 +257,9 @@ static func weight_of(type: int, params: NightParams) -> float:
 	if type != EnemyTypes.MITE and not EnemyTypes.STAY_RARE.has(type):
 		var extra: int = maxi(params.depth - EnemyTypes.MIN_DEPTH[type], 0)
 		weight *= 1.0 + 0.2 * float(mini(extra, 6))
+	if params.candle.is_empty():
+		# What is met on the way back comes from everywhere.
+		weight *= Places.at_home(params.place, type)
 	if type == EnemyTypes.SKITTER:
 		weight *= params.skitter_mult
 	elif type == EnemyTypes.GLOOM:
