@@ -56,6 +56,12 @@ var _sim_steps: int = 0
 var _gpu_ms: float = 0.0
 var _screens: Array[RID] = []
 var _draw_ms: float = 0.0
+## When the parts of the running frame ended: scripts and picture building, drawing, waiting.
+var _drawing_from: int = 0
+var _drawing_to: int = 0
+var _view_usec: int = 0
+var _worst: int = 0
+var _worst_told: String = "none"
 
 
 func _ready() -> void:
@@ -116,9 +122,12 @@ func _ready() -> void:
 			_screens.append(inner.get_viewport_rid())
 	for screen: RID in _screens:
 		RenderingServer.viewport_set_measure_render_time(screen, true)
+	RenderingServer.frame_pre_draw.connect(func() -> void: _drawing_from = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func() -> void: _drawing_to = Time.get_ticks_usec())
 
 
 func _process(delta: float) -> void:
+	var began: int = Time.get_ticks_usec()
 	var steps: int = mini(_ticker.advance(delta), 2)
 	for tick: int in steps:
 		var before: int = Time.get_ticks_usec()
@@ -136,6 +145,8 @@ func _process(delta: float) -> void:
 	_frame += 1
 	if _frame > WARMUP_FRAMES:
 		_frame_usec.append(now - _last_usec)
+		_view_usec += _drawing_from - _last_usec
+		_tell_worst(now, began, steps)
 		if steps > 0:
 			_tick_usec.append(now - _last_usec)
 		for screen: RID in _screens:
@@ -145,6 +156,25 @@ func _process(delta: float) -> void:
 	if _tick_usec.size() >= MEASURED_STEPS:
 		_report()
 		get_tree().quit(0)
+
+
+## A long frame is worth nothing without knowing what was long in it.
+func _tell_worst(now: int, began: int, steps: int) -> void:
+	if now - _last_usec <= _worst:
+		return
+	_worst = now - _last_usec
+	_worst_told = (
+		"frame %d: view %.1f, drawing %.1f, waiting %.1f, rules %.1f in %d steps, at %.1f s"
+		% [
+			_frame,
+			(_drawing_from - _last_usec) / 1000.0,
+			(_drawing_to - _drawing_from) / 1000.0,
+			(began - _drawing_to) / 1000.0,
+			(now - began) / 1000.0,
+			steps,
+			_sim.time,
+		]
+	)
 
 
 ## no-ground, no-horde, no-air and the like: what a layer costs is the time without it.
@@ -225,6 +255,7 @@ func _report() -> void:
 	var steps: float = float(_sim_steps) * 1000.0
 	print("BENCH sim step ms: avg=%.3f bot=%.3f" % [_sim_usec / steps, _bot_usec / steps])
 	print("BENCH frame ms: avg=%.3f p95=%.3f max=%.3f" % [average_ms, p95 / 1000.0, worst / 1000.0])
+	print("BENCH worst %s" % _worst_told)
 	_tick_usec.sort()
 	var ticks: int = _tick_usec.size()
 	var tick_total: int = 0
@@ -240,6 +271,7 @@ func _report() -> void:
 		)
 	)
 	var frames: float = float(_frame_usec.size())
+	print("BENCH view ms: %.3f" % (_view_usec / 1000.0 / frames))
 	print("BENCH render ms: gpu=%.3f cpu=%.3f" % [_gpu_ms / frames, _draw_ms / frames])
 	print("BENCH avg fps: %.1f" % (1000.0 / maxf(average_ms, 0.001)))
 	print(

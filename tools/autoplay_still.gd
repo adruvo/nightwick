@@ -51,6 +51,8 @@ func play() -> void:
 		game.sim.flame = maxf(game.sim.flame, game.sim.params.flame_max * 0.5)
 		await _film(game)
 	_report(0)
+	if game.state != Game.State.NIGHT:
+		_hands.fail("the heavy night ended while it was filmed")
 	_begin("low_flame")
 	for frame: int in 240:
 		game.sim.flame = game.sim.params.flame_max * 0.12
@@ -86,12 +88,18 @@ func _start(game: Game, place: int, seconds: float) -> void:
 	game.progress.depth = Places.NIGHTS_TO_DAWN[place]
 	game.bot = BotPlayer.new()
 	game.start_night(Progress.LAST_NIGHT)
+	# The horde of a late night bites a whole flame away between two frames, and then the film
+	# would show a summary, which of course stands still.
+	game.sim.params.flame_max = 1000.0
+	game.sim.flame = game.sim.params.flame_max
 	game.bot.place_towers(game.sim)
 	while game.sim.time < seconds and not game.sim.over:
 		game.sim.flame = maxf(game.sim.flame, game.sim.params.flame_max * 0.7)
 		game.sim.step(game.bot.decide(game.sim))
 	for frame: int in 90:
 		await _hands.get_tree().process_frame
+	if game.sim == null or game.sim.over:
+		_hands.fail("the night to film was over before it was filmed")
 
 
 func _begin(name: String) -> void:
