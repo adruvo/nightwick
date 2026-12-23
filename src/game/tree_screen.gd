@@ -19,6 +19,8 @@ const TAP_SHOW_MSEC: int = 600
 ## Lit nodes from which on what burns begins to step back, and how many more it takes.
 const SETTLES_FROM: float = 12.0
 const SETTLES_OVER: float = 24.0
+## Where the things kept until the dawn stand: the corner no branch grows into.
+const KEPT_UP: float = 92.0
 
 var progress: Progress
 var full_game: bool = true
@@ -77,18 +79,16 @@ func _ready() -> void:
 		button.mouse_entered.connect(button.grab_focus)
 		_graph.add_child(button)
 		_buttons[id] = button
-	var title: Label = Label.new()
-	title.theme_type_variation = &"HeaderLabel"
-	title.text = "TREE_TITLE"
+	var title: Label = UiText.key(self, &"HeaderLabel", "TREE_TITLE")
+	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.position = Vector2(48.0, 28.0)
-	add_child(title)
-	_place = Label.new()
-	_place.theme_type_variation = &"DimLabel"
-	_place.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_place = UiText.plain(self, &"DimLabel", "")
 	_place.position = Vector2(50.0, 106.0)
 	_place.size = Vector2(430.0, 0.0)
-	_place.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_place)
+	var kept: KeepsakeRow = KeepsakeRow.new(progress)
+	add_child(kept)
+	kept.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	kept.position = Vector2(50.0, size.y - KEPT_UP)
 	_build_card()
 	_layout()
 	refresh()

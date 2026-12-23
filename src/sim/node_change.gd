@@ -73,13 +73,15 @@ static func of(progress: Progress, id: String) -> Array[NodeChange]:
 
 
 ## The main numbers of the lantern as everything lit makes them now. `before` is now, `after`
-## is with the node `id` lit as well (the same when it burns already or touches nothing).
+## is with the node `id` lit as well, both with what is kept
+## (the same when it burns already or touches nothing).
 static func overview(progress: Progress, id: String) -> Array[NodeChange]:
 	var found: Array[NodeChange] = []
 	var now: NightParams = NightParams.new()
 	for other: String in SkillTree.ids():
 		if progress.has_node(other):
 			_light(now, other)
+	Keepsakes.lay_on(now, progress)
 	var with: NightParams = now
 	var effects: Dictionary = SkillTree.effects(id) if SkillTree.has(id) else {}
 	if not effects.is_empty() and not progress.has_node(id):
@@ -88,6 +90,7 @@ static func overview(progress: Progress, id: String) -> Array[NodeChange]:
 			if progress.has_node(other):
 				_light(with, other)
 		_light(with, id)
+		Keepsakes.lay_on(with, progress)
 	for row: Array in OVERVIEW:
 		var effect: String = row[0]
 		var told: Told = row[2]
@@ -98,6 +101,14 @@ static func overview(progress: Progress, id: String) -> Array[NodeChange]:
 		number.touched = effects.has(effect)
 		found.append(number)
 	return found
+
+
+## Key of the name of the number an effect changes, "" when it changes none.
+static func name_of(effect: String) -> String:
+	for row: Array in ROWS:
+		if row[0] == effect:
+			return row[1]
+	return ""
 
 
 static func _light(params: NightParams, id: String) -> void:

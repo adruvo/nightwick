@@ -71,6 +71,20 @@ const TWISTS: PackedStringArray = [
 	NightModifiers.DRY_WELL,
 	NightModifiers.ROOTED,
 ]
+## What the bot takes of the things a night leaves, best first.
+const FINDS: PackedStringArray = [
+	"flint",
+	"bellows",
+	"match",
+	"pane",
+	"wick",
+	"sight",
+	"salt",
+	"cowl",
+	"flask",
+	"sieve",
+	"feather",
+]
 ## An oath node is bought before common ones that cost up to this much less.
 const OATH_LOVE: float = 0.55
 
@@ -425,6 +439,21 @@ func choose_night(progress: Progress) -> String:
 			if offered.has(id) and argues == against:
 				return id
 	return offered[0]
+
+
+## Which of the two things the night left helps the posts most, "" when it left nothing.
+func choose_find(progress: Progress) -> String:
+	var offered: PackedStringArray = Keepsakes.offer(progress)
+	for id: String in FINDS:
+		if offered.has(id):
+			return id
+	return ""
+
+
+## Takes it.
+func take_find(progress: Progress) -> String:
+	var id: String = choose_find(progress)
+	return id if Keepsakes.take(progress, id) else ""
 
 
 ## Plays one whole night without a view and applies it to the progress. choice is what the

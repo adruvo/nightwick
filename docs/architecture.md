@@ -186,6 +186,13 @@ tests run thousands of ticks in milliseconds.
   dawn `NightHush` keeps the bar, the hint and the toasts quiet and tells the toasts on the next
   calm screen.
   `test/integration/night_hud_test.gd` checks the parts, `NightBoss.FARTHEST` keeps a boss inside.
+- `Keepsakes` is what a night leaves behind from the mill on: two things to choose from, kept in
+  `Progress.keepsakes` until the dawn of the place. `apply_result` asks `settle`, `build_params` asks
+  `lay_on`, `find_owed` says that a choice still waits (it is saved, so closing the game loses nothing).
+  `KeepsakeCards` shows it on the summary, `KeepsakePanel` once more after the game was closed on it,
+  `KeepsakeRow` what is kept. A new kind needs a row in `Keepsakes.TABLE`, `KEEP_<ID>` texts and a
+  place in `BotPlayer.FINDS`.
+- `Places.AT_HOME` says which kinds come more often in a place, `SpawnDirector.weight_of` reads it.
 - The second road is `WayBack`: boss, twist and size of the horde per place, and which candle a
   night is about. `Progress.build_params` asks `WayBack.prepare`, `apply_result` asks `settle`.
   `OathBook` says which oath may burn and changes one for another.

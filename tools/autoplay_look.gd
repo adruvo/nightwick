@@ -3,7 +3,7 @@ extends RefCounted
 ## its boss and its dawn, all posts lit and unlit, the figures in motion, the tree and the map. The
 ## rules run ahead without a picture and with --fixed-fps every frame is the same length, so the
 ## same picture of two builds shows the same moment.
-## Only some of it: --only=stones,ice,posts,menu,motion,screens
+## Only some of it: --only=stones,ice,posts,menu,motion,screens,finds
 
 const Hands: GDScript = preload("res://tools/autoplay_hands.gd")
 
@@ -47,6 +47,8 @@ func play() -> void:
 		await _motion(game)
 	if _wants("screens"):
 		await _screens(game)
+	if _wants("finds"):
+		await _finds(game)
 	if not _hands.has_failed():
 		print("AUTOPLAY OK: %d screenshots in %s" % [_hands.shots(), Hands.OUT_DIR])
 		_hands.get_tree().quit(0)
@@ -217,6 +219,39 @@ func _motion(game: Game) -> void:
 		await _frames(5)
 		await _hands.shot("horde_%d" % frame)
 	game.bot = null
+
+
+## What a night leaves behind: after a won and after a lost one, both choices, the tree with what
+## is kept, and the choice that waited while the game was closed.
+func _finds(game: Game) -> void:
+	var progress: Progress = game.progress
+	for place: int in Places.COUNT:
+		progress.place_dawn[place] = 1 if place < Places.MILL else 0
+	progress.keepsakes = {"flint": 2, "pane": 1, "salt": 3}
+	for won: bool in [true, false]:
+		await _night(game, Places.MILL, Progress.PLAIN_NIGHT, 500.0 if won else 30.0)
+		if not won:
+			game.sim.flame = 0.0
+		await _hands.wait_until(func() -> bool: return game.state == Game.State.SUMMARY, 20.0)
+		await _hands.wait(1.4)
+		var name: String = "finds_won" if won else "finds_lost"
+		await _hands.shot(name)
+		await _hands.key(KEY_DOWN)
+		await _hands.key(KEY_ENTER)
+		await _hands.wait(0.4)
+		await _hands.shot(name + "_taken")
+	game.open_tree()
+	await _hands.wait(1.2)
+	await _hands.shot("finds_tree")
+	progress.find_owed = true
+	KeepsakePanel.ask(progress, game.overlay(), game, game.save_progress)
+	await _hands.wait(0.6)
+	await _hands.shot("finds_waiting")
+	await _hands.key(KEY_ENTER)
+	await _hands.key(KEY_ENTER)
+	await _hands.wait(0.4)
+	if progress.find_owed:
+		_hands.fail("the choice that waited was not taken")
 
 
 func _screens(game: Game) -> void:

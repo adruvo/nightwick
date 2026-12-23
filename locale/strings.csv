@@ -668,3 +668,29 @@ NOTE_NIGHT,It breathes in your light. A backdraft then makes it choke.,Nadychuje
 NOTE_WISP,"The flare draws it in, and it drinks your oil.",Žiara ju láka a ona pije tvoj olej.
 NOTE_HOWLER,"When it falls, everything near it runs mad. Kill it far away.","Keď padne, všetko pri ňom zbesnie. Zraz ho ďaleko."
 SUMMARY_CULPRIT,Took most of the flame,Kto zjedol najviac plameňa
+KEEP_TITLE,The night left something behind,Noc tu niečo nechala
+KEEP_TEXT,Take one. It stays with you until the dawn of this place.,Vezmi si jedno. Ostane s tebou do úsvitu na tomto mieste.
+KEEP_TAKEN,It is yours until the dawn,Je tvoje až do úsvitu
+KEEP_GAIN_MATCH,The flame returns once,Plameň sa raz vráti
+KEEP_PANE,A whole pane,Celá tabuľka skla
+KEEP_PANE_DESC,Someone carried it here wrapped in wool.,Niekto ju sem niesol zabalenú vo vlne.
+KEEP_FLINT,Old flint,Starý kresací kameň
+KEEP_FLINT_DESC,Worn smooth by hands that were not afraid.,"Vyhladený rukami, ktoré sa nebáli."
+KEEP_BELLOWS,Bellows leather,Koža z mechov
+KEEP_BELLOWS_DESC,"Press it, and it still breathes.","Stlač ju, a ešte vydýchne."
+KEEP_WICK,Braided wick,Spletený knôt
+KEEP_WICK_DESC,Three strands. One of them is hair.,Tri pramene. Jeden z nich sú vlasy.
+KEEP_FLASK,Half a flask of oil,Pol fľaše oleja
+KEEP_FLASK_DESC,Whoever stood here before you saved it.,"Ušetril ju ten, kto tu stál pred tebou."
+KEEP_SIGHT,Ferryman's glass,Prievozníkov ďalekohľad
+KEEP_SIGHT_DESC,One lens is cracked. From afar it does not matter.,Jedno sklo je prasknuté. Do diaľky to nevadí.
+KEEP_SIEVE,Ash sieve,Sito na popol
+KEEP_SIEVE_DESC,What others threw away still glows.,"Čo iní vyhodili, ešte tlie."
+KEEP_FEATHER,Owl feather,Sovie pero
+KEEP_FEATHER_DESC,The embers follow it without a sound.,Uhlíky idú za ním bez hlesu.
+KEEP_COWL,Tin cowl,Plechová clona
+KEEP_COWL_DESC,It keeps the wind off your hand.,Chráni ti ruku pred vetrom.
+KEEP_SALT,Bag of salt,Vrecko soli
+KEEP_SALT_DESC,They walk around it. Most of them.,Obchádzajú ju. Väčšina z nich.
+KEEP_MATCH,The last match,Posledná zápalka
+KEEP_MATCH_DESC,Wrapped in a letter nobody opened.,"Zabalená v liste, ktorý nikto neotvoril."

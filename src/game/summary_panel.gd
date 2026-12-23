@@ -5,6 +5,8 @@ extends Control
 
 signal continued
 signal night_asked
+## One of the two things the night left was taken.
+signal found
 
 ## A panel with two columns: on a phone, and wherever one column would be taller than the
 ## screen (a lost night with its culprit, a deep one with its list, a candle with its words).
@@ -18,6 +20,9 @@ var night_number: int = 1
 ## Embers still missing for the cheapest node within reach, 0 when one can be lit now and
 ## -1 when there is nothing left to light.
 var embers_to_next: int = -1
+## Where the player stands after the night. When the night left something behind, the choice
+## stands beside the numbers.
+var progress: Progress
 ## Words of the button into the next night.
 var next_night: String = ""
 ## Nights still to survive before the last night of the place, -1 when it is behind.
@@ -32,12 +37,20 @@ var run: String = ""
 
 var _continue: Button
 var _next: Button
+## The one of them that has the focus first.
+var _first: Button
+var _cards: KeepsakeCards
 var _embers: Label
 var _panel: PanelContainer
 
 
 func _ready() -> void:
 	name = "SummaryPanel"
+	if progress != null:
+		night_number = progress.nights
+		candles = WayBack.candles(progress)
+		next_night = TreeScreen.begin_words(progress)
+		nights_to_dawn = progress.nights_to_dawn() if not progress.dawn_reached else -1
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var dim: ColorRect = ColorRect.new()
 	dim.color = Color(Palette.BACKGROUND_DEEP, 0.55)
@@ -54,7 +67,8 @@ func _ready() -> void:
 	# Two columns show the words on the left and the numbers on the right, so that a phone can
 	# grow its text and a long summary still fits a low screen.
 	var body: VBoxContainer = column
-	if Mobile.is_phone() or not result.survived or not result.candle.is_empty():
+	var finds: bool = progress != null and not Keepsakes.offer(progress).is_empty()
+	if finds or Mobile.is_phone() or not result.survived or not result.candle.is_empty():
 		_panel.custom_minimum_size = Vector2(WIDE_WIDTH, 0.0)
 		var sides: HBoxContainer = HBoxContainer.new()
 		sides.add_theme_constant_override("separation", 56)
@@ -111,6 +125,12 @@ func _ready() -> void:
 		column.add_child(HSeparator.new())
 	if result.endless:
 		_list_runs(column)
+	var right: VBoxContainer = body
+	if finds:
+		# The numbers go under the words, the right side belongs to the choice.
+		body = column
+		if Mobile.is_phone():
+			column.add_theme_constant_override("separation", 3)
 	var minutes: String = "%d:%02d" % [int(result.seconds) / 60, int(result.seconds) % 60]
 	_row(body, "SUMMARY_TIME", minutes, _is_record("seconds"))
 	_row(body, "SUMMARY_KILLS", str(result.kills), _is_record("kills"))
@@ -124,6 +144,11 @@ func _ready() -> void:
 		UiText.plain(column, &"AccentLabel", tr("SUMMARY_READY"))
 	elif embers_to_next > 0:
 		UiText.plain(column, &"DimLabel", tr("SUMMARY_NEXT").format({"n": embers_to_next}))
+	body = right
+	if finds:
+		_cards = KeepsakeCards.new(progress)
+		_cards.taken.connect(_on_taken)
+		body.add_child(_cards)
 	var gap: Control = Control.new()
 	gap.custom_minimum_size = Vector2(0.0, 10.0)
 	body.add_child(gap)
@@ -139,12 +164,35 @@ func _ready() -> void:
 	hints.set_hints([&"ui_accept"], ["HINT_SELECT"])
 	body.add_child(hints)
 	_grow_on_phone(_panel)
-	UiOverlay.focus(_next if straight_on else _continue)
+	_first = _next if straight_on else _continue
+	if finds:
+		_wait_for_choice(true)
+		UiOverlay.focus(_cards.cards()[0])
+	else:
+		UiOverlay.focus(_first)
 	Juice.fade_in(self, 0.3)
 	_count_up()
 	await get_tree().process_frame
 	_panel.pivot_offset = _panel.size * 0.5
 	Juice.pop(_panel, 0.3, 0.9)
+
+
+## The ways on open when one thing is taken: a press too many must not leave it behind.
+func _wait_for_choice(waits: bool) -> void:
+	for way: Button in [_next, _continue]:
+		if way != null:
+			way.disabled = waits
+
+
+func _on_taken(_id: String) -> void:
+	_wait_for_choice(false)
+	UiOverlay.focus(_first)
+	found.emit()
+
+
+## The choice of what the night left, null when it left nothing.
+func finds_cards() -> KeepsakeCards:
+	return _cards
 
 
 ## A night of the way back: the candle, how many burn, and what that many bring.

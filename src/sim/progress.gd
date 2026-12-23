@@ -83,6 +83,10 @@ var play_seconds: float = 0.0
 ## Bit per enemy type the player has met.
 var seen_types: int = 0
 var run_seed: int = 1
+## What the nights of this place left behind and how often, and whether the last one still waits
+## to be chosen from, see Keepsakes.
+var keepsakes: Dictionary[String, int] = {}
+var find_owed: bool = false
 ## Posts of the current place: x, y, tower type.
 var towers: Array[Vector3]:
 	get:
@@ -136,6 +140,7 @@ static func from_dict(data: Dictionary) -> Progress:
 	var here: int = Places.IDS.find(str(data.get("place", "")))
 	if here >= 0 and progress.is_open(here):
 		progress.place = here
+	Keepsakes.read(progress, data)
 	return progress
 
 
@@ -206,6 +211,8 @@ func to_dict() -> Dictionary:
 		"deep_nights": deep_nights,
 		"seen_types": seen_types,
 		"run_seed": run_seed,
+		"keepsakes": keepsakes.duplicate(),
+		"find_owed": find_owed,
 	}
 
 
@@ -409,6 +416,7 @@ func build_params(choice: String = "") -> NightParams:
 		for key: String in effects:
 			var value: float = effects[key]
 			params.apply(key, value)
+	Keepsakes.lay_on(params, self)
 	params.place = place
 	params.pack_from = pack_from
 	params.depth = Places.BASE_DEPTH[place] + depth
@@ -486,6 +494,7 @@ func apply_result(result: NightResult) -> PackedStringArray:
 		tries += 1
 		if result.final_night:
 			place_lost[place] += 1
+	Keepsakes.settle(self, result)
 	return records
 
 

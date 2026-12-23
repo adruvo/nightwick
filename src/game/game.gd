@@ -78,6 +78,7 @@ func _ready() -> void:
 		start_night()
 	else:
 		open_tree()
+		KeepsakePanel.ask(progress, _content, self, save_progress)
 
 
 func _process(delta: float) -> void:
@@ -415,8 +416,8 @@ func _run_night(delta: float) -> void:
 	_hud.refresh(sim, selected_type)
 	_hud.show_marching(_controls.is_aiming())
 	_hud.set_hint(_hint())
-	var thing: Vector3 = _hints.target(sim)
 	_hints.view = _view.seen()
+	var thing: Vector3 = _hints.target(sim)
 	_hud.hint_card().follow(delta, sim, _view, Vector2(thing.x, thing.y), thing.z, _hud.areas())
 	_controls.show_ghost(_view, sim, selected_type if bot == null else -1)
 
@@ -517,14 +518,12 @@ func _show_outcome() -> void:
 	var summary: SummaryPanel = SummaryPanel.new()
 	summary.result = _last_result
 	summary.records = _last_records
-	summary.night_number = progress.nights
 	if _last_result.endless:
 		summary.runs = Platform.deep.top(progress.place)
 		summary.run = DeepBoard.run_id(progress.run_seed, progress.nights)
-	summary.nights_to_dawn = progress.nights_to_dawn() if not progress.dawn_reached else -1
 	summary.embers_to_next = progress.embers_to_next(Platform.entitlements.is_full_game())
-	summary.candles = WayBack.candles(progress)
-	summary.next_night = TreeScreen.begin_words(progress)
+	summary.progress = progress
+	summary.found.connect(save_progress)
 	summary.night_asked.connect(ask_night)
 	summary.continued.connect(open_tree)
 	_set_overlay(summary)

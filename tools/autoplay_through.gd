@@ -98,8 +98,10 @@ func _place(game: Game, place: int) -> void:
 		)
 		if _most_quiet > MOST_QUIET:
 			_hands.fail("%s night %d: nothing near the light for long" % [id, nights])
-		if game.state == Game.State.SUMMARY and nights % 3 == 1:
-			await _hands.shot("%s_%02d_summary" % [id, nights])
+		if game.state == Game.State.SUMMARY:
+			if nights % 3 == 1:
+				await _hands.shot("%s_%02d_summary" % [id, nights])
+			_take_find(game)
 	if not progress.dawn_reached:
 		_hands.fail("no dawn in %s" % id)
 		return
@@ -111,6 +113,19 @@ func _place(game: Game, place: int) -> void:
 	game.open_map()
 	await _hands.wait(1.5)
 	await _hands.shot(id + "_map")
+
+
+## Presses the card of what the bot would take of the things the night left.
+func _take_find(game: Game) -> void:
+	var summary: SummaryPanel = game.overlay()
+	var wanted: String = _bot.choose_find(game.progress)
+	if wanted.is_empty():
+		return
+	for card: Button in summary.finds_cards().cards():
+		if card.name == "Keep_" + wanted:
+			card.pressed.emit()
+	if game.progress.find_owed:
+		_hands.fail("no card for what the night left: " + wanted)
 
 
 func _night(game: Game, id: String, night: int) -> void:

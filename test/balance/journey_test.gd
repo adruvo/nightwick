@@ -75,6 +75,20 @@ func test_the_first_minutes() -> void:
 		)
 
 
+## From the mill on the lights are too dear for every night, so the night leaves something itself.
+## Only one that was given up at once brings nothing.
+func test_every_late_night_brings_something() -> void:
+	var nights: int = 0
+	var empty: int = 0
+	for run: JourneyRun in _runs:
+		nights += run.late_nights
+		empty += run.empty_nights
+		assert_int(run.finds).override_failure_message(run.report()).is_greater(20)
+	var note: String = "%d of %d late nights brought nothing" % [empty, nights]
+	print(note)
+	assert_int(empty * 50).override_failure_message(note).is_less_equal(nights)
+
+
 func test_a_night_is_deterministic() -> void:
 	var dumps: PackedStringArray = PackedStringArray()
 	for copy: int in 2:

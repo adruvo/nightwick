@@ -15,7 +15,12 @@ var nights: PackedInt32Array = PackedInt32Array()
 var minutes: PackedFloat32Array = PackedFloat32Array()
 var last_tries: PackedInt32Array = PackedInt32Array()
 var peak: int = 0
-## Most nights in a row that brought neither a morning nor a node.
+## How many nights left something behind that was taken.
+var finds: int = 0
+## Nights from Keepsakes.FROM on, and how many of them brought no light, no find and no dawn.
+var late_nights: int = 0
+var empty_nights: int = 0
+## Most nights in a row that brought neither a morning nor a node nor something to keep.
 var drought: int = 0
 var first: NightResult
 var first_survived: int = -1
@@ -97,8 +102,15 @@ func _play_place(bot: BotPlayer, place: int, max_nights: int) -> bool:
 			first_survived_seconds = progress.play_seconds
 		peak = maxi(peak, result.peak_enemies)
 		var bought: PackedStringArray = bot.shop(progress, true)
+		var find: String = bot.take_find(progress)
+		if not find.is_empty():
+			finds += 1
+			bought.append("find:" + find)
 		empty = 0 if result.survived or not bought.is_empty() else empty + 1
 		drought = maxi(drought, empty)
+		if place >= Keepsakes.FROM:
+			late_nights += 1
+			empty_nights += 1 if bought.is_empty() and not progress.dawn_reached else 0
 		(
 			log
 			. append(

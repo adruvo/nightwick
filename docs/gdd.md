@@ -459,42 +459,81 @@ the lantern: before they go, the faces of the next night and the next goal make 
 as before and after (`NodeChange`). No line crosses another or runs through a foreign light, a
 test checks it.
 
+## What the night leaves behind
+
+From the Turning Mill on a light of the tree costs two or three nights. So the night pays itself: every
+one that was held for at least a fifth, won or lost, leaves two things in the ash, and the player takes
+one (`src/sim/keepsakes.gd`). It is a small thing somebody carried here before, with one line about
+them and one number. It stays until the dawn of the place and burns out in it, so every place grows a
+small build of its own and the next one starts clean.
+
+| Thing | Does | At most |
+| --- | --- | --- |
+| A whole pane | light +8 | 3 |
+| Old flint | damage of the posts +6 % | 3 |
+| Bellows leather | speed of the posts +5 % | 3 |
+| Braided wick | 3 more bites for the flame | 3 |
+| Half a flask of oil | oil +25 | 3 |
+| Ferryman's glass | reach of the posts +6 % | 3 |
+| Ash sieve | embers +12 % | 3 |
+| Owl feather | embers drift half as fast again | 2 |
+| Tin cowl | the flare burns 12 % less oil | 3 |
+| Bag of salt | the horde is 4 % smaller | 3 |
+| The last match | the dead flame comes back once a night | 1 |
+
+The two are always the same for the same night, so nothing is won by loading a save. The choice stands
+on the summary beside the numbers of the night, and the way on opens when one is taken; who closes the
+game there is asked again. What is kept is shown by its signs in the corner of the tree. It works neither
+in deep nights nor on the way back. Because of it the
+hordes of the last five places are larger than they were in 0.13.
+
+## Who is at home where
+
+From the ice on every place had the same mix of the same bodies. Now each late place has a crowd
+of its own (`Places.AT_HOME`): runners and Shades in the shadow of the mill, Hulks and Gleaners on the ice, Glooms and
+runners out of the water at the lighthouse, Snuffers and Broods in the charcoal wood, Shieldbacks
+and Shades before the last morning. The way back takes from all of them, as before.
+
 ## Pacing targets (checked by `test/balance/`)
 
 The bot plays whole journeys on fixed seeds with each oath. It is a plain player: posts
 towards the threat, flare in a crowd or at a Gloom, backdraft when they are close, the oath
-first and then the cheapest node. Minutes of night time per place, 4 seeds (2026-12-22, the
-numbers of `journey_test.gd`, 0.13.0):
+first and then the cheapest node. Minutes of night time per place, 4 seeds (2026-12-23, the
+numbers of `journey_test.gd`, 0.14.0):
 
 | Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Flame | 7.9 | 15.0 | 10.3 | 17.3 | 22.2 | 19.7 | 12.1 | 14.1 |
-| March | 6.8 | 10.3 | 13.7 | 13.2 | 19.7 | 20.2 | 12.7 | 10.2 |
-| Ash | 7.8 | 13.4 | 13.8 | 15.1 | 16.9 | 21.6 | 12.6 | 12.1 |
-| Slowest against fastest (limit 1.5) | 1.17 | 1.45 | 1.33 | 1.31 | 1.31 | 1.10 | 1.05 | 1.39 |
-| All three, minutes from the start to the dawn | 7.5 | 20.4 | 33.0 | 48.2 | 67.8 | 88.3 | 100.8 | 112.9 |
-| The same in 0.12 | 16.3 | 30.0 | 40.6 | 57.4 | 72.8 | 91.2 | 105.0 | 116.6 |
-| Nights from the start to the dawn | 9.5 | 20.9 | 30.5 | 41.9 | 58.4 | 74.8 | 84.7 | 93.7 |
-| The same in 0.12 | 14.4 | 24.4 | 31.2 | 42.6 | 53.7 | 66.2 | 76.1 | 83.8 |
+| Flame | 7.9 | 15.0 | 10.3 | 13.4 | 20.3 | 18.3 | 13.2 | 9.8 |
+| March | 6.8 | 10.3 | 13.7 | 14.2 | 16.3 | 17.1 | 10.7 | 11.8 |
+| Ash | 7.8 | 13.5 | 13.8 | 10.0 | 14.6 | 13.9 | 14.5 | 12.6 |
+| Slowest against fastest (limit 1.5) | 1.17 | 1.45 | 1.33 | 1.43 | 1.39 | 1.31 | 1.35 | 1.28 |
+| All three, minutes from the start to the dawn | 7.5 | 20.4 | 33.0 | 45.5 | 62.6 | 79.0 | 91.8 | 103.2 |
+| The same in 0.13 | 7.5 | 20.4 | 33.0 | 48.2 | 67.8 | 88.3 | 100.8 | 112.9 |
+| Nights from the start to the dawn | 9.5 | 20.9 | 30.5 | 39.8 | 53.5 | 66.7 | 77.2 | 85.7 |
+| The same in 0.13 | 9.5 | 20.9 | 30.5 | 41.9 | 58.4 | 74.8 | 84.7 | 93.7 |
+| Nights that brought nothing, 0.13 | - | - | - | 53 % | 57 % | 61 % | 63 % | 61 % |
+| Nights that brought nothing, 0.14 | - | - | - | 0 | 0 | 0 | 0 | 0 |
 
-A journey is 107 to 119 minutes of night time on average, without the time spent in
-the tree and on the map: 3 percent shorter than before, with more and shorter nights. Half of
-the time the stones and the fen gave away went to the ice and the lighthouse, which are now the slowest
-part of the road: from the mill on about half of the nights light no node. The horde of the
-fen, the mill, the ice and the lighthouse is a little thinner, because the lantern arrives there with
-fewer lights and no night has empty seconds any more. The two first lights behind the oath of the
+A journey is 95 to 111 minutes of night time, without the time spent in the tree and on the map: 9
+percent shorter than in 0.13. All of it comes off the road behind the bridge, where the lantern now
+grows with every night: about half of them light a node (45 to 54 percent at the mill, the ice
+and the lighthouse, 39 to 47 before) and all of them leave something to keep. The hordes there are 12 to 35
+percent larger to carry that. A crowd of its own in every late
+place moved the oaths against each other: stronger weights than those in `Places.AT_HOME` put the ice, the
+wood and the hill over the limit of 1.5 on the way there.
+
+Half of the time the stones and the fen gave away in 0.13 went to the ice and the lighthouse, which are
+still the slowest part of the road. The two first lights behind the oath of the
 flame cost less (220 and 500), the fen would stand at 1.8 without that and the thinner horde. Night 1 is
 lost with 32 to 38 embers (the first node costs 8), the first survived night is night 2 after
-about 63 seconds of play, the largest horde on screen is about 1600 to 2100 nightmares. 73 to 80
-of the 90 nodes are lit at the end. The march climbs the last hill fastest, it lives from posts
-that move and there all of them have to. The walk was 9 units a second at first: that left the
+about 63 seconds of play, the largest horde on screen is about 1750 to 2200 nightmares. 71 to 79
+of the 90 nodes are lit at the end.
+
+On the last hill all posts have to move. The walk was 9 units a second at first: that left the
 other oaths 1.5 times slower, at 7.5 it was 1.19 and later 1.45 again, with one ash seed needing
 26 minutes for the last night there. A slower walk (6.5) did not help: the ash then needed 17
 minutes on average and the hill stood at 1.64, it is the lost nights on the way up, not the walk.
-In 0.9.2 the horde of the hill is a little thinner (0.52 of the open ground instead of 0.57):
-the march, which loses no night there, is as fast as before (10.5 minutes), the flame and the ash
-lose fewer and the hill stood at 1.28. In the fen the flame is slowest since its cone asks for posts
-that walk (1.41).
+In the fen the flame is slowest since its cone asks for posts that walk (1.45).
 
 In 0.9.7 the eleven lights that cost 24,000 to 36,000 embers and the two at 22,000 became 2,000 to
 5,000 cheaper. On the bridge nearly every night lit a node, at the mill the horde is thinner, a night
