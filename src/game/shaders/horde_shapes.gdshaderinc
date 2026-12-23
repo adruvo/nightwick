@@ -36,20 +36,29 @@ void flesh_on(inout Creature c, float d, float edge) {
 }
 
 Creature mite(vec2 p, float beat, float edge) {
-	// A round imp, all eyes, that hops on two short legs.
-	Creature c = Creature(1.0, 0.0, vec3(0.5, 0.96, 1.0), vec3(0.3, 0.34, 0.6), 0.0, vec3(0.8, 0.82, 0.9), 0.0);
+	// A starved thing on all fours: a ridge of spines, a skull held low, hooks for hands.
+	Creature c = Creature(1.0, 0.0, vec3(0.5, 0.96, 1.0), vec3(0.27, 0.3, 0.46), 0.0, vec3(0.74, 0.76, 0.8), 0.0);
 	float hop = abs(sin(beat * 7.0));
-	vec2 q = p - vec2(0.0, 0.12 - 0.2 * hop);
-	q *= vec2(1.0 + 0.12 * hop, 1.0 - 0.12 * hop);
-	c.body = circle(q, vec2(0.0, 0.0), 0.5);
-	float kick = 0.16 * cos(beat * 7.0);
-	c.body = min(c.body, limb(p, vec2(-0.2, 0.42 - 0.2 * hop), vec2(-0.26 - kick, 0.8 - 0.16 * hop), 0.12));
-	c.body = min(c.body, limb(p, vec2(0.16, 0.42 - 0.2 * hop), vec2(0.24 + kick, 0.8 - 0.16 * hop), 0.12));
-	horn_on(c, limb(q, vec2(-0.22, -0.4), vec2(-0.46, -0.8), 0.13), edge);
-	horn_on(c, limb(q, vec2(0.12, -0.44), vec2(0.18, -0.88), 0.12), edge);
-	c.glow = max(eye(q, vec2(0.02, -0.04), 0.2), eye(q, vec2(0.34, -0.02), 0.17));
-	float jag = 0.05 * abs(fract(q.x * 7.0) - 0.5);
-	c.deep = solid_at(max(abs(q.y - 0.24) - 0.05 - jag, abs(q.x - 0.18) - 0.22), edge);
+	float kick = 0.15 * cos(beat * 7.0);
+	vec2 q = p - vec2(0.0, 0.1 - 0.18 * hop);
+	// The far legs, the back, the ridge.
+	c.body = min(limb(q, vec2(-0.24, 0.12), vec2(-0.5 + kick, 0.4), 0.13), limb(p, vec2(-0.5 + kick, 0.46 - 0.18 * hop), vec2(-0.3 + kick, 0.86 - 0.16 * hop), 0.09));
+	c.body = min(c.body, smin(oval(q, vec2(-0.26, 0.0), vec2(0.4, 0.33)), circle(q, vec2(0.12, 0.0), 0.25), 0.16));
+	for (int i = 0; i < 4; i++) {
+		float a = 3.5 + 0.44 * float(i);
+		vec2 root = vec2(-0.22, 0.02) + vec2(cos(a) * 0.36, sin(a) * 0.3);
+		horn_on(c, limb(q, root, root + vec2(-0.16, -0.27 + 0.03 * float(i)), 0.085), edge);
+	}
+	flesh_on(c, limb(q, vec2(0.08, 0.1), vec2(0.3 - kick, 0.44), 0.13), edge);
+	horn_on(c, limb(p, vec2(0.3 - kick, 0.5 - 0.18 * hop), vec2(0.42 - kick, 0.88 - 0.14 * hop), 0.09), edge);
+	// The skull: a long wedge with two horns laid back.
+	horn_on(c, min(limb(q, vec2(0.34, -0.18), vec2(0.18, -0.5), 0.1), limb(q, vec2(0.18, -0.48), vec2(-0.16, -0.62), 0.06)), edge);
+	horn_on(c, min(limb(q, vec2(0.5, -0.14), vec2(0.5, -0.44), 0.085), limb(q, vec2(0.5, -0.42), vec2(0.26, -0.64), 0.05)), edge);
+	flesh_on(c, bar(q, vec2(0.36, -0.04), vec2(0.74, 0.2), 0.25, 0.13), edge);
+	float jag = 0.05 * abs(fract(q.x * 9.0) - 0.5);
+	float gape = abs(q.y - 0.25 - 0.45 * (q.x - 0.62)) - 0.035 - jag;
+	c.deep = solid_at(max(gape, abs(q.x - 0.68) - 0.2), edge);
+	c.glow = max(slit(q, vec2(0.28, -0.12), vec2(0.42, 0.0), 0.115), slit(q, vec2(0.68, -0.02), vec2(0.56, 0.04), 0.1));
 	return c;
 }
 
@@ -82,27 +91,45 @@ Creature skitter(vec2 p, float beat, float edge) {
 }
 
 Creature brood(vec2 p, float beat, float edge) {
-	// A mother that drags a clear sack with her young glowing in it.
-	Creature c = Creature(1.0, 0.0, vec3(1.0, 0.42, 0.8), vec3(0.5, 0.22, 0.42), 0.0, vec3(0.86, 0.68, 0.72), 0.0);
+	// A mother bent under a swollen sack. One heart beats in it, and its veins shine through the skin.
+	Creature c = Creature(1.0, 0.0, vec3(1.0, 0.36, 0.62), vec3(0.4, 0.2, 0.28), 0.0, vec3(0.78, 0.66, 0.66), 0.0);
 	float swell = 0.03 * sin(beat * 3.2);
-	vec2 sack = vec2(-0.24, 0.04);
-	float lumps = 0.035 * sin(atan(p.y - sack.y, p.x - sack.x) * 7.0 + 0.6 * sin(beat * 3.2));
-	c.body = circle(p, sack, 0.58 + swell) + lumps;
+	vec2 sack = vec2(-0.26, 0.02);
+	vec2 off = p - sack;
+	float way = atan(off.y, off.x);
+	float away = length(off);
+	// It hangs: wide below, drawn together above, with folds.
+	c.body = smin(circle(p, sack + vec2(-0.02, 0.1), 0.52 + swell), circle(p, sack + vec2(0.08, -0.3), 0.32), 0.2);
+	c.body += 0.02 * sin(way * 11.0) * smoothstep(0.2, 0.5, away);
+	vec2 heart = sack + vec2(0.0, 0.16);
+	vec2 in_it = p - heart;
+	float beaten = 0.75 + 0.25 * sin(beat * 3.2);
+	float vein = 0.0;
 	for (int i = 0; i < 5; i++) {
-		float turn = float(i) * 1.257 + 0.4 + 0.12 * sin(beat * 3.2);
-		vec2 at = sack + vec2(cos(turn), sin(turn)) * 0.32;
-		float throb = 0.72 + 0.28 * sin(beat * 3.2 + float(i) * 2.0);
-		c.glow = max(c.glow, eye(p, at, 0.2) * throb);
+		// Up over the sack, each of its own length, forked at the end.
+		float a = 3.3 + 0.62 * float(i) + 0.14 * sin(float(i) * 5.0);
+		float far = 0.34 + 0.12 * sin(float(i) * 2.7 + 1.0);
+		vec2 fork = vec2(cos(a), sin(a)) * far * 0.6;
+		vein = max(vein, slit(in_it, vec2(0.0), fork, 0.04));
+		vein = max(vein, 0.8 * slit(in_it, fork, vec2(cos(a + 0.35), sin(a + 0.35)) * far, 0.03));
+		vein = max(vein, 0.8 * slit(in_it, fork, vec2(cos(a - 0.4), sin(a - 0.4)) * far * 1.1, 0.03));
 	}
-	c.glow = max(c.glow, eye(p, sack, 0.17) * 0.8);
+	c.glow = max(eye(p, heart, 0.2) * beaten, vein * 0.6);
+	// Small spines where the sack grew out of the back.
+	for (int i = 0; i < 3; i++) {
+		vec2 root = vec2(-0.24 + 0.17 * float(i), -0.56 + 0.09 * float(i));
+		horn_on(c, limb(p, root, root + vec2(-0.05 + 0.05 * float(i), -0.24), 0.075), edge);
+	}
 	float pull = 0.1 * sin(beat * 3.2);
-	flesh_on(c, smin(circle(p, vec2(0.42, 0.16), 0.24), limb(p, vec2(0.2, 0.1), vec2(0.5, 0.3), 0.2), 0.1), edge);
-	flesh_on(c, limb(p, vec2(0.42, 0.3), vec2(0.62 + pull, 0.46), 0.1), edge);
-	horn_on(c, limb(p, vec2(0.62 + pull, 0.44), vec2(0.8 + pull, 0.8), 0.1), edge);
-	flesh_on(c, limb(p, vec2(0.28, 0.34), vec2(0.34 - pull, 0.5), 0.1), edge);
-	horn_on(c, limb(p, vec2(0.34 - pull, 0.48), vec2(0.44 - pull, 0.8), 0.09), edge);
-	c.glow *= 1.0 - solid_at(circle(p, vec2(0.42, 0.16), 0.22), edge);
-	c.glow = max(c.glow, max(eye(p, vec2(0.44, 0.1), 0.09), eye(p, vec2(0.58, 0.14), 0.07)));
+	flesh_on(c, limb(p, vec2(0.28, 0.3), vec2(0.36 - pull, 0.5), 0.11), edge);
+	horn_on(c, limb(p, vec2(0.36 - pull, 0.48), vec2(0.42 - pull, 0.84), 0.09), edge);
+	float neck = smin(circle(p, vec2(0.34, 0.12), 0.24), bar(p, vec2(0.42, 0.1), vec2(0.8, 0.3), 0.2, 0.09), 0.1);
+	flesh_on(c, neck, edge);
+	c.glow *= 1.0 - solid_at(neck, edge);
+	flesh_on(c, limb(p, vec2(0.36, 0.28), vec2(0.62 + pull, 0.48), 0.12), edge);
+	horn_on(c, limb(p, vec2(0.62 + pull, 0.46), vec2(0.8 + pull, 0.84), 0.1), edge);
+	horn_on(c, limb(p, vec2(0.42, -0.08), vec2(0.22, -0.34), 0.08), edge);
+	c.glow = max(c.glow, max(slit(p, vec2(0.44, 0.02), vec2(0.54, 0.1), 0.075), slit(p, vec2(0.68, 0.12), vec2(0.62, 0.15), 0.06)));
 	return c;
 }
 
@@ -189,46 +216,56 @@ Creature shade(vec2 p, float beat, float edge) {
 }
 
 Creature snuffer(vec2 p, float beat, float edge) {
-	// A bent thief in a tall cap with the long hook of a candle snuffer.
-	Creature c = Creature(1.0, 0.0, vec3(0.86, 1.0, 0.3), vec3(0.42, 0.38, 0.2), 0.0, vec3(0.72, 0.62, 0.42), 0.0);
+	// A bent thief in a torn coat, no face under the hood, with the long hook of a candle snuffer.
+	Creature c = Creature(1.0, 0.0, vec3(0.86, 1.0, 0.3), vec3(0.34, 0.31, 0.2), 0.0, vec3(0.66, 0.58, 0.42), 0.0);
 	float t = beat * 9.0;
+	float nod = 0.04 * sin(t);
 	vec2 q = p - vec2(0.0, -0.04 * abs(sin(t)));
-	c.body = min(limb(p, vec2(-0.16, 0.46), vec2(-0.2 - 0.16 * sin(t), 0.82), 0.11), limb(p, vec2(0.0, 0.46), vec2(0.04 + 0.16 * sin(t), 0.82), 0.11));
-	c.body = min(c.body, smin(circle(q, vec2(-0.12, 0.28), 0.3), circle(q, vec2(0.06, 0.02), 0.22), 0.1));
-	float nod = 0.05 * sin(t);
-	float cap = smin(limb(q, vec2(0.04, -0.1), vec2(-0.1, -0.52), 0.3), bar(q, vec2(-0.1, -0.52), vec2(-0.4, -0.7 + nod), 0.12, 0.05), 0.08);
-	c.body = min(c.body, max(cap, q.y - 0.02));
-	c.pale = solid_at(abs(q.y + 0.04) - 0.055, edge) * step(abs(q.x - 0.03), 0.34);
-	c.body = min(c.body, limb(q, vec2(0.2, 0.06), vec2(0.42, 0.12), 0.09));
-	float pole = bar(q, vec2(0.02, 0.5), vec2(0.74, -0.52), 0.035, 0.035);
-	pole = min(pole, bar(q, vec2(0.74, -0.52), vec2(0.88, -0.44), 0.035, 0.03));
-	vec2 b = q - vec2(0.88, -0.42);
-	pole = min(pole, max(abs(b.x) - 0.05 - 0.42 * b.y, max(-b.y, b.y - 0.26)));
+	c.body = min(limb(p, vec2(-0.2, 0.4), vec2(-0.26 - 0.16 * sin(t), 0.86), 0.1), limb(p, vec2(-0.02, 0.4), vec2(0.0 + 0.16 * sin(t), 0.86), 0.1));
+	// The coat hangs from a crooked back down to a torn hem.
+	float coat = bar(q, vec2(-0.12, -0.12), vec2(-0.14, 0.44), 0.2, 0.31);
+	float hem = 0.5 + 0.09 * abs(sin(q.x * 11.0 + nod * 4.0));
+	c.body = min(c.body, max(coat, q.y - hem));
+	float hood = smin(circle(q, vec2(0.1, -0.3 + nod), 0.25), bar(q, vec2(-0.02, -0.38 + nod), vec2(-0.42, -0.5 + nod), 0.17, 0.03), 0.1);
+	flesh_on(c, hood, edge);
+	vec2 face = vec2(0.2, -0.26 + nod);
+	c.deep = solid_at(oval(q, face, vec2(0.13, 0.17)), edge);
+	c.body = min(c.body, limb(q, vec2(-0.02, 0.0), vec2(0.38, 0.12), 0.12));
+	float pole = bar(q, vec2(0.02, 0.6), vec2(0.72, -0.6), 0.035, 0.035);
+	pole = min(pole, bar(q, vec2(0.72, -0.6), vec2(0.88, -0.5), 0.035, 0.03));
+	vec2 b = q - vec2(0.88, -0.48);
+	pole = min(pole, max(abs(b.x) - 0.05 - 0.36 * b.y, max(-b.y, b.y - 0.24)));
 	horn_on(c, pole, edge);
-	flesh_on(c, circle(q, vec2(0.36, 0.06), 0.085), edge);
-	c.glow = max(eye(q, vec2(0.08, 0.04), 0.085), eye(q, vec2(0.22, 0.05), 0.07));
+	horn_on(c, min(limb(q, vec2(0.34, 0.08), vec2(0.46, -0.02), 0.06), limb(q, vec2(0.34, 0.14), vec2(0.48, 0.12), 0.055)), edge);
+	c.deep *= 1.0 - c.pale;
+	c.glow = max(slit(q, face + vec2(-0.07, -0.03), face + vec2(0.0, 0.01), 0.07), slit(q, face + vec2(0.1, -0.02), face + vec2(0.06, 0.01), 0.06));
 	return c;
 }
 
 Creature gleaner(vec2 p, float beat, float edge) {
-	// A fat toad, the embers it swallowed glow through its belly.
-	Creature c = Creature(1.0, 0.0, vec3(1.0, 0.6, 0.2), vec3(0.4, 0.4, 0.24), 0.0, vec3(0.72, 0.7, 0.5), 0.0);
+	// A bloated scavenger. What it swallowed burns behind its ribs like a fire behind a grate.
+	Creature c = Creature(1.0, 0.0, vec3(1.0, 0.6, 0.2), vec3(0.32, 0.31, 0.22), 0.0, vec3(0.66, 0.62, 0.5), 0.0);
 	float gulp = 0.03 * sin(beat * 5.2);
-	c.body = oval(p, vec2(-0.12, 0.2), vec2(0.66 + gulp, 0.55 - gulp));
-	c.body = smin(c.body, oval(p, vec2(0.28, -0.16), vec2(0.46, 0.34)), 0.12);
-	c.body = min(c.body, circle(p, vec2(0.12, -0.48), 0.17));
-	c.body = min(c.body, circle(p, vec2(0.44, -0.44), 0.15));
-	float step_out = 0.07 * sin(beat * 2.6);
-	c.body = min(c.body, smin(circle(p, vec2(-0.46, 0.42), 0.3), limb(p, vec2(-0.46, 0.6), vec2(-0.1 + step_out, 0.8), 0.15), 0.08));
-	c.body = min(c.body, limb(p, vec2(0.34, 0.4), vec2(0.48 - step_out, 0.8), 0.14));
+	c.body = oval(p, vec2(-0.14, 0.18), vec2(0.64 + gulp, 0.55 - gulp));
+	c.body = smin(c.body, oval(p, vec2(0.32, -0.12), vec2(0.46, 0.27)), 0.12);
+	// Warts along the back.
 	for (int i = 0; i < 5; i++) {
-		float turn = float(i) * 1.257 + 0.3 * sin(beat * 2.6);
-		vec2 at = vec2(-0.08, 0.26) + vec2(cos(turn) * 0.32, sin(turn) * 0.2);
-		c.glow = max(c.glow, eye(p, at, 0.17) * (0.72 + 0.28 * sin(beat * 2.6 + float(i))));
+		float a = 3.3 + 0.34 * float(i);
+		c.body = smin(c.body, circle(p, vec2(-0.14, 0.18) + vec2(cos(a) * 0.64, sin(a) * 0.55), 0.09 - 0.008 * float(i)), 0.04);
 	}
-	float mouth = abs(p.y + 0.06 - 0.12 * pow(abs(p.x - 0.3), 1.5)) - 0.025;
-	c.deep = solid_at(max(mouth, abs(p.x - 0.32) - 0.38), edge);
-	c.glow = max(c.glow, max(eye(p, vec2(0.16, -0.5), 0.12), eye(p, vec2(0.48, -0.46), 0.1)));
+	// A heavy brow over sunken eyes.
+	flesh_on(c, bar(p, vec2(0.08, -0.4), vec2(0.56, -0.28), 0.13, 0.1), edge);
+	float step_out = 0.07 * sin(beat * 2.6);
+	flesh_on(c, smin(circle(p, vec2(-0.48, 0.42), 0.28), limb(p, vec2(-0.48, 0.6), vec2(-0.12 + step_out, 0.82), 0.14), 0.08), edge);
+	horn_on(c, limb(p, vec2(0.36, 0.36), vec2(0.54 - step_out, 0.84), 0.13), edge);
+	vec2 b = (p - vec2(0.0, 0.26)) / vec2(0.36, 0.25);
+	float grate = smoothstep(0.25, 0.6, abs(sin(p.x * 17.0 + b.y * b.y * 1.4)));
+	c.glow = (1.0 - smoothstep(0.55, 1.0, length(b))) * grate * (0.78 + 0.22 * sin(beat * 2.6));
+	float mouth = abs(p.y - 0.03 - 0.3 * pow(abs(p.x - 0.42), 1.5)) - 0.03;
+	mouth -= 0.03 * abs(fract(p.x * 8.0) - 0.5);
+	c.deep = solid_at(max(mouth, abs(p.x - 0.42) - 0.36), edge);
+	c.glow *= 1.0 - c.deep;
+	c.glow = max(c.glow, max(slit(p, vec2(0.16, -0.27), vec2(0.28, -0.23), 0.085), slit(p, vec2(0.54, -0.18), vec2(0.46, -0.19), 0.075)));
 	return c;
 }
 
@@ -258,36 +295,54 @@ Creature shieldback(vec2 p, vec2 lamp, float beat, float edge) {
 }
 
 Creature whisperer(vec2 p, float beat, float edge) {
-	// Thin and far too tall, its whole face a mouth.
-	Creature c = Creature(1.0, 0.0, vec3(1.0, 0.44, 0.72), vec3(0.52, 0.42, 0.5), 0.0, vec3(0.9, 0.8, 0.84), 0.0);
+	// Thin and far too tall, its head split open from the brow to the breast.
+	Creature c = Creature(1.0, 0.0, vec3(1.0, 0.4, 0.6), vec3(0.42, 0.36, 0.42), 0.0, vec3(0.78, 0.7, 0.72), 0.0);
 	float sway = 0.05 * sin(beat * 5.0);
 	vec2 q = p - vec2(0.02 * sin(beat * 20.0), 0.0);
-	c.body = min(limb(p, vec2(-0.06, 0.26), vec2(-0.16, 0.84), 0.08), limb(p, vec2(0.04, 0.26), vec2(0.14, 0.84), 0.08));
-	c.body = min(c.body, smin(limb(q, vec2(0.0, 0.3), vec2(-0.04, -0.24), 0.16), limb(q, vec2(-0.04, -0.2), vec2(0.06, -0.5), 0.09), 0.06));
-	float head = oval(q, vec2(0.1, -0.58), vec2(0.22, 0.34));
-	c.body = min(c.body, head);
-	c.body = min(c.body, min(limb(q, vec2(-0.06, -0.16), vec2(-0.34, 0.16), 0.07), limb(q, vec2(-0.34, 0.16), vec2(-0.3 + sway, 0.56), 0.05)));
-	c.body = min(c.body, min(limb(q, vec2(0.0, -0.16), vec2(0.36, 0.08), 0.07), limb(q, vec2(0.36, 0.08), vec2(0.5, -0.2 + sway), 0.05)));
-	float mouth = oval(q, vec2(0.15, -0.5), vec2(0.115, 0.19 + 0.03 * sin(beat * 10.0)));
-	c.deep = solid_at(mouth, edge);
-	c.glow = 0.9 * exp(-pow((mouth + 0.03) / 0.03, 2.0));
-	c.glow = max(c.glow, max(eye(q, vec2(0.06, -0.76), 0.065), eye(q, vec2(0.2, -0.76), 0.06)));
+	c.body = min(limb(p, vec2(-0.08, 0.22), vec2(0.02, 0.54), 0.09), limb(p, vec2(0.02, 0.5), vec2(-0.16, 0.88), 0.065));
+	c.body = min(c.body, min(limb(p, vec2(0.02, 0.22), vec2(0.18, 0.52), 0.09), limb(p, vec2(0.18, 0.5), vec2(0.1, 0.88), 0.065)));
+	// Bent forward, every rib and every knot of the spine is seen.
+	float trunk = smin(bar(q, vec2(-0.04, 0.24), vec2(-0.12, -0.16), 0.1, 0.17), limb(q, vec2(-0.1, -0.2), vec2(0.06, -0.48), 0.12), 0.08);
+	c.body = min(c.body, trunk);
+	for (int i = 0; i < 4; i++) {
+		vec2 root = vec2(-0.2 + 0.03 * float(i), 0.04 - 0.13 * float(i));
+		horn_on(c, limb(q, root, root + vec2(-0.15, -0.07), 0.055), edge);
+	}
+	flesh_on(c, bar(q, vec2(0.04, -0.72), vec2(0.2, -0.36), 0.17, 0.14), edge);
+	// Arms down to the ground, with hooks.
+	flesh_on(c, min(limb(q, vec2(-0.1, -0.16), vec2(-0.36, 0.2), 0.075), limb(q, vec2(-0.36, 0.2), vec2(-0.32 + sway, 0.62), 0.055)), edge);
+	flesh_on(c, min(limb(q, vec2(0.0, -0.16), vec2(0.42, 0.06), 0.075), limb(q, vec2(0.42, 0.06), vec2(0.5, 0.42 + sway), 0.055)), edge);
+	horn_on(c, min(limb(q, vec2(-0.32 + sway, 0.56), vec2(-0.22 + sway, 0.8), 0.05), limb(q, vec2(0.5, 0.36 + sway), vec2(0.64, 0.6 + sway), 0.05)), edge);
+	float down = clamp((q.y + 0.86) / 0.66, 0.0, 1.0);
+	float wide = (0.075 + 0.02 * sin(beat * 10.0)) * sin(down * PI);
+	float teeth = 0.045 * abs(fract(q.y * 11.0) - 0.5);
+	float split = max(abs(q.x - 0.07 - 0.24 * down) - wide + teeth, max(-0.86 - q.y, q.y + 0.2));
+	c.deep = solid_at(split, edge);
+	c.glow = 0.85 * exp(-pow((split + 0.045) / 0.03, 2.0)) * step(split, 0.0);
 	return c;
 }
 
 Creature wisp(vec2 p, float beat, float edge) {
-	// A pale drop of cold fire that is hungry for the flare.
-	Creature c = Creature(1.0, 0.0, vec3(0.75, 1.0, 0.9), vec3(0.56, 0.78, 0.74), 0.0, vec3(0.9), 0.0);
-	float up = clamp(0.4 - p.y, 0.0, 1.4) / 1.3;
-	float x = p.x + 0.26 * up * up + 0.16 * sin(up * 6.0 - beat * 5.0) * up;
-	c.body = max(abs(x) - 0.4 * sqrt(max(1.0 - up, 0.0)) , p.y - 0.4);
-	c.body = min(c.body, circle(vec2(x, p.y), vec2(0.0, 0.32), 0.4));
-	c.body *= 0.8;
-	c.glow = eye(vec2(x, p.y), vec2(0.06, 0.28), 0.36) * (0.62 + 0.14 * sin(beat * 5.0));
-	float socket = min(circle(vec2(x, p.y), vec2(-0.02, 0.24), 0.075), circle(vec2(x, p.y), vec2(0.22, 0.25), 0.065));
-	socket = min(socket, oval(vec2(x, p.y), vec2(0.11, 0.45), vec2(0.06, 0.09)));
-	c.deep = solid_at(socket, edge);
-	c.glow *= 1.0 - c.deep;
+	// A skull that burns with cold fire and is hungry for the flare.
+	Creature c = Creature(1.0, 0.0, vec3(0.7, 1.0, 0.88), vec3(0.22, 0.44, 0.44), 0.0, vec3(0.74, 0.86, 0.8), 0.0);
+	float up = clamp(0.3 - p.y, 0.0, 1.3) / 1.25;
+	float x = p.x + 0.3 * up * up + 0.15 * sin(up * 6.0 - beat * 5.0) * up;
+	// Three tongues of flame around it.
+	float tongues = 0.1 * abs(sin(p.y * 7.0 - beat * 5.0)) * up;
+	c.body = max(abs(x) - 0.42 * sqrt(max(1.0 - up, 0.0)) * (1.0 - 0.35 * up) + tongues, p.y - 0.3);
+	c.body = min(c.body, circle(vec2(x, p.y), vec2(0.0, 0.24), 0.41));
+	c.body = max(c.body, -0.92 - p.y) * 0.8;
+	c.glow = (0.3 + 0.35 * up) * smoothstep(0.0, -0.2, c.body);
+	vec2 q = vec2(x - 0.07, p.y - 0.16);
+	float skull = smin(oval(q, vec2(0.0, 0.0), vec2(0.25, 0.24)), bar(q, vec2(0.04, 0.16), vec2(0.07, 0.36), 0.15, 0.1), 0.06);
+	horn_on(c, skull, edge);
+	c.glow *= 1.0 - 0.9 * solid_at(skull, edge);
+	float sockets = min(bar(q, vec2(-0.13, -0.03), vec2(-0.05, 0.04), 0.045, 0.06), bar(q, vec2(0.19, -0.02), vec2(0.12, 0.05), 0.04, 0.055));
+	sockets = min(sockets, limb(q, vec2(0.045, 0.1), vec2(0.045, 0.16), 0.035));
+	float jag = 0.03 * abs(fract(q.x * 13.0) - 0.5);
+	sockets = min(sockets, max(abs(q.y - 0.27) - 0.03 - jag, abs(q.x - 0.06) - 0.11));
+	c.deep = solid_at(sockets, edge);
+	c.glow = max(c.glow, 0.8 * max(eye(q, vec2(-0.08, 0.01), 0.045), eye(q, vec2(0.15, 0.02), 0.04)));
 	return c;
 }
 
