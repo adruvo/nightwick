@@ -232,7 +232,8 @@ func test_enemy_grid_gathers_the_same_as_a_full_search_while_they_come_and_fall(
 			sim.spawn_enemy(EnemyTypes.MITE, rng.range_float(-far, far), rng.range_float(-far, far))
 		for index: int in 3:
 			sim.e_hp[rng.range_int(0, sim.e_count - 1)] = 0.0
-		sim._reap()
+		sim.any_fell = true
+		sim.horde.reap(sim)
 		var at: Vector2 = Vector2(rng.range_float(-400.0, 400.0), rng.range_float(-400.0, 400.0))
 		var reach: float = rng.range_float(20.0, 320.0)
 		var near: Dictionary[int, bool] = _found(

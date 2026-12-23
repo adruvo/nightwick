@@ -251,6 +251,7 @@ func _count_down(sim: NightSim) -> void:
 		mood = Mood.DEAD
 		ev_dead = true
 		sim.e_hp[_slot] = 0.0
+		sim.any_fell = true
 	elif _left <= 0.0 or hp <= _floor:
 		_back_to_circle(sim)
 

@@ -29,8 +29,6 @@ var _look: ShaderMaterial = ShaderMaterial.new()
 var _press: PackedFloat32Array = PackedFloat32Array()
 var _found: PackedFloat32Array = PackedFloat32Array()
 var _sum: PackedFloat32Array = PackedFloat32Array()
-## How far the light reaches in each direction.
-var _edge: PackedFloat32Array = PackedFloat32Array()
 var _part: int = 0
 var _waited: float = 0.0
 var _seen_step: int = -1
@@ -43,7 +41,6 @@ func _ready() -> void:
 	_press.resize(WAYS)
 	_found.resize(WAYS)
 	_sum.resize(WAYS)
-	_edge.resize(WAYS)
 	visible = false
 
 
@@ -76,10 +73,7 @@ func watch(delta: float, sim: NightSim, crowd: float, fade: float) -> void:
 	_waited = 0.0
 	_look.set_shader_parameter("press", _press)
 	shown = lerpf(0.3, 0.8, crowd)
-	var longest: float = 0.0
-	for share: float in sim.shape:
-		longest = maxf(longest, share)
-	var span: float = (sim.light * longest * 1.1 + MARGIN) * 2.0
+	var span: float = (sim.light * sim.shape_max * 1.1 + MARGIN) * 2.0
 	if absf(span - _span) > 1.0:
 		_span = span
 		queue_redraw()
@@ -101,10 +95,11 @@ func _count(sim: NightSim) -> void:
 	var xs: PackedFloat32Array = sim.e_x
 	var ys: PackedFloat32Array = sim.e_y
 	var types: PackedInt32Array = sim.e_type
-	var widest: float = 0.0
-	for way: int in WAYS:
-		_edge[way] = sim.light * sim.shape_at(float(way) * TAU / WAYS)
-		widest = maxf(widest, _edge[way] + BEHIND)
+	var shape: PackedFloat32Array = sim.shape
+	var light: float = sim.light
+	# Every way of this line is one of the ways of the light.
+	var apart: int = NightSim.SECTORS / WAYS
+	var widest: float = light * sim.shape_max + BEHIND
 	widest *= widest
 	var count: int = sim.e_count
 	var index: int = _part
@@ -114,7 +109,7 @@ func _count(sim: NightSim) -> void:
 		var far: float = x * x + y * y
 		if far < widest:
 			var way: int = roundi(atan2(y, x) * WAYS / TAU) & (WAYS - 1)
-			var edge: float = _edge[way]
+			var edge: float = light * shape[way * apart]
 			if far > edge * edge * FROM * FROM and far < (edge + BEHIND) * (edge + BEHIND):
 				var type: int = types[index]
 				_sum[way] += BOSS if EnemyTypes.IS_BOSS[type] == 1 else EnemyTypes.BITE[type]

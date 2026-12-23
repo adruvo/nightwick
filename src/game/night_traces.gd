@@ -6,6 +6,11 @@ extends RefCounted
 const CRACK: Color = Color("d8f2ff")
 const WATER: Color = Color("04121f")
 const MARKS_APART: float = 230.0
+## The glass of the lighthouse is painted anew in so many steps from the night to the day.
+const DAY_STEPS: float = 24.0
+
+static var _lens: ArrayMesh
+static var _lens_day: int = -1
 
 
 ## Cracks grow under a post that stands too long on the ice, then it sinks.
@@ -56,17 +61,24 @@ static func smoke(ci: Pen, sim: NightSim, shown: PackedVector2Array, time: float
 static func lens(ci: Pen, terrain: Terrain, day: float) -> void:
 	if not terrain.has_beam:
 		return
+	var step: int = roundi(day * DAY_STEPS)
+	if _lens == null or step != _lens_day:
+		_lens_day = step
+		_lens = Pen.stamp(_paint_lens.bind(float(step) / DAY_STEPS))
+	ci.draw_stamp(_lens, Vector2.ZERO, 1.0, Color.WHITE, terrain.beam_angle)
+
+
+static func _paint_lens(pen: Pen, day: float) -> void:
 	var brass: Color = Color("8a6a3c").lerp(Color("e8c890"), day * 0.5)
 	for rib: int in 9:
 		var off: float = (float(rib) - 4.0) / 4.0 * Places.BEAM_HALF * 0.92
-		var way: Vector2 = Vector2.RIGHT.rotated(terrain.beam_angle + off)
+		var way: Vector2 = Vector2.RIGHT.rotated(off)
 		var bright: float = 1.0 - absf(float(rib) - 4.0) / 6.0
 		var glass: Color = Color(1.0, 0.86, 0.6, 0.35 + 0.5 * bright)
-		ci.draw_line(way * 53.0, way * 61.0, glass, 10.0, true)
-		ci.draw_line(way * 51.0, way * 63.0, brass, 2.0, true)
+		pen.draw_line(way * 53.0, way * 61.0, glass, 10.0, true)
+		pen.draw_line(way * 51.0, way * 63.0, brass, 2.0, true)
 	for ring: float in [51.0, 63.0]:
-		var from: float = terrain.beam_angle - Places.BEAM_HALF
-		ci.draw_arc(Vector2.ZERO, ring, from, from + Places.BEAM_HALF * 2.0, 30, brass, 2.6, true)
+		pen.draw_arc(Vector2.ZERO, ring, -Places.BEAM_HALF, Places.BEAM_HALF, 30, brass, 2.6, true)
 
 
 ## Waymarks of the last hill. They come towards the lantern and fall behind.
@@ -132,7 +144,7 @@ static func _tongue(ci: Pen, foot: Vector2, tip: Vector2, color: Color) -> void:
 	var wide: float = absf(tip.y) * 0.32
 	(
 		ci
-		. draw_colored_polygon(
+		. draw_fan(
 			PackedVector2Array(
 				[
 					foot + Vector2(0.0, wide * 0.5),

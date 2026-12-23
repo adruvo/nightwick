@@ -61,22 +61,12 @@ static func stamp(paint: Callable) -> ArrayMesh:
 
 
 ## Draws a stamp over everything drawn so far.
-func draw_stamp(mesh: ArrayMesh, at: Vector2, size: float = 1.0) -> void:
-	flush()
-	_item.draw_mesh(mesh, null, Transform2D(0.0, Vector2(size, size), 0.0, at))
-
-
-## How much was drawn so far, to fade it later with fade_from.
-func mark() -> int:
-	return _colors.size()
-
-
-## Multiplies the alpha of everything drawn since mark() by keep.
-func fade_from(start: int, keep: float) -> void:
-	for index: int in range(start, _colors.size()):
-		var color: Color = _colors[index]
-		color.a *= keep
-		_colors[index] = color
+func draw_stamp(
+	mesh: ArrayMesh, at: Vector2, size: float = 1.0, tint: Color = Color.WHITE, turn: float = 0.0
+) -> void:
+	if not unordered:
+		flush()
+	_item.draw_mesh(mesh, null, Transform2D(turn, Vector2(size, size), 0.0, at), tint)
 
 
 func draw_set_transform(at: Vector2, turn: float = 0.0, scale: Vector2 = Vector2.ONE) -> void:
@@ -203,6 +193,20 @@ func draw_colored_polygon(points: PackedVector2Array, color: Color) -> void:
 	colors.resize(points.size())
 	colors.fill(color)
 	draw_polygon(points, colors)
+
+
+## A shape that its first point sees all of. Three times as fast as draw_colored_polygon, which has
+## to find the triangles first.
+func draw_fan(points: PackedVector2Array, color: Color) -> void:
+	var start: int = _points.size()
+	_colors.append(color)
+	_colors.append(color)
+	for index: int in range(2, points.size()):
+		_colors.append(color)
+		_indices.append(start)
+		_indices.append(start + index - 1)
+		_indices.append(start + index)
+	_add(points)
 
 
 func draw_polygon(points: PackedVector2Array, colors: PackedColorArray) -> void:

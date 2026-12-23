@@ -105,12 +105,14 @@ func add(type: int, at: Vector2, lit: bool, aim: Vector2, kick: float, solid: fl
 
 func finish(time: float, pixels: float) -> void:
 	_sort()
+	_buffer.clear()
+	_shade_buffer.clear()
 	for index: int in _count:
-		var row: PackedFloat32Array = _rows[index]
-		for at: int in STRIDE:
-			_buffer[index * STRIDE + at] = row[at]
+		_buffer.append_array(_rows[index])
 		if _shadows.instance_count > 0:
-			_cast(index, row)
+			_cast(_rows[index])
+	_buffer.resize(MOST * STRIDE)
+	_shade_buffer.resize(MOST * STRIDE)
 	var soft: float = 0.7 / maxf(pixels * figure, 0.1)
 	_send(_mesh, _look, _buffer, time, soft)
 	_line_node.visible = outline > 0.01
@@ -122,7 +124,7 @@ func finish(time: float, pixels: float) -> void:
 
 
 ## The shadow of a post is its own shape, laid down on the ground away from the light.
-func _cast(index: int, row: PackedFloat32Array) -> void:
+func _cast(row: PackedFloat32Array) -> void:
 	var foot: Vector2 = Vector2(row[3], row[7]) + Vector2(0.0, figure * SPAN * STANDS_AT) + FOOT
 	var away: Vector2 = -Vector2(row[14], row[15])
 	var long: float = lerpf(1.15, 2.3, smoothstep(0.1, 0.6, dawn))
@@ -131,8 +133,7 @@ func _cast(index: int, row: PackedFloat32Array) -> void:
 	var shade: PackedFloat32Array = row.duplicate()
 	_place(shade, side, up, foot, FOOT_AT)
 	shade[11] = row[11] * maxf(row[9] * 0.62 * (1.0 - dawn), minf(dawn * 1.1, 0.5))
-	for at: int in STRIDE:
-		_shade_buffer[index * STRIDE + at] = shade[at]
+	_shade_buffer.append_array(shade)
 
 
 ## Writes a transform: the axes of the quad and the point its place at share stands on.

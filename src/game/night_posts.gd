@@ -10,6 +10,11 @@ const HINT_OUTSIDE: float = 16.0
 ## Middle and half axes of the gauges on the ground.
 const GAUGE_AT: Vector2 = Vector2(0.0, 20.0)
 const GAUGE: Vector2 = Vector2(62.0, 30.0)
+## The gap between the two gauges, radians, and how many steps a full one has.
+const GAUGE_GAP: float = 0.36
+const GAUGE_STEPS: float = 240.0
+## Steps of a whole ring at the foot of a post.
+const RING_STEPS: float = 64.0
 ## Light of what sleeps in the dark.
 const COLD: Color = Color(0.62, 0.8, 1.0)
 ## The dark of the round under it comes in this many steps, each painted once.
@@ -18,6 +23,13 @@ const BED_STEPS: float = 16.0
 static var _beds: Dictionary[int, ArrayMesh] = {}
 static var _hearths: Dictionary[int, ArrayMesh] = {}
 static var _moon: ArrayMesh
+static var _rails: ArrayMesh
+static var _round: ArrayMesh
+static var _rings: Dictionary[Vector3i, ArrayMesh] = {}
+## The two fills as they were painted last, and what they showed then.
+static var _fills: Array[ArrayMesh] = [null, null]
+static var _fill_step: PackedInt32Array = [-1, -1]
+static var _fill_color: PackedColorArray = [Color.BLACK, Color.BLACK]
 
 
 ## The two gauges lie on the ground around the feet of the keeper: the flame on the left, the
@@ -29,10 +41,39 @@ static func gauges(ci: Pen, sim: NightSim) -> void:
 		Color("ffe9a8"), smoothstep(0.1, 0.6, flame_share)
 	)
 	var oil_color: Color = Palette.EMBER if sim.flaring else Color("ff9d2e")
-	_gauge(ci, 1.0, flame_share, flame_color)
-	_gauge(ci, -1.0, oil_share, oil_color)
+	if _rails == null:
+		_rails = Pen.stamp(_paint_rails)
+	ci.draw_stamp(_rails, Vector2.ZERO)
+	_fill(ci, 0, flame_share, flame_color)
+	_fill(ci, 1, oil_share, oil_color)
 	NightPainter.icon(ci, "flame", GAUGE_AT + Vector2(-13.0, GAUGE.y + 1.0), 21.0, flame_color)
 	NightPainter.icon(ci, "oil", GAUGE_AT + Vector2(13.0, GAUGE.y + 1.0), 19.0, oil_color)
+
+
+static func _paint_rails(pen: Pen) -> void:
+	for side: float in [1.0, -1.0]:
+		var bow: PackedVector2Array = _bow(side, GAUGE_GAP, 1.0)
+		pen.draw_polyline(bow, Color(0.03, 0.02, 0.05, 0.82), 11.0, true)
+		pen.draw_polyline(bow, Color(0.36, 0.27, 0.2, 0.9), 8.4, true)
+		pen.draw_polyline(bow, Color(0.05, 0.035, 0.07, 1.0), 6.2, true)
+
+
+## What is left in a gauge. Painted anew only when it shows another picture.
+static func _fill(ci: Pen, gauge: int, share: float, color: Color) -> void:
+	var step: int = ceili(share * GAUGE_STEPS)
+	if step <= GAUGE_STEPS / 100.0:
+		return
+	if _fill_step[gauge] != step or _fill_color[gauge] != color:
+		_fill_step[gauge] = step
+		_fill_color[gauge] = color
+		_fills[gauge] = Pen.stamp(_paint_fill.bind(gauge, step / GAUGE_STEPS, color))
+	ci.draw_stamp(_fills[gauge], Vector2.ZERO)
+
+
+static func _paint_fill(pen: Pen, gauge: int, share: float, color: Color) -> void:
+	var bow: PackedVector2Array = _bow(1.0 if gauge == 0 else -1.0, GAUGE_GAP, share)
+	pen.draw_polyline(bow, color.darkened(0.25), 5.4, true)
+	pen.draw_polyline(bow, color.lightened(0.15), 2.6, true)
 
 
 ## The ground around the keeper in a great horde: a round of warm light over the bodies, so the
@@ -40,12 +81,15 @@ static func gauges(ci: Pen, sim: NightSim) -> void:
 static func clearing(ci: Pen, amount: float) -> void:
 	if amount <= 0.0:
 		return
-	ci.draw_set_transform(GAUGE_AT, 0.0, Vector2(1.0, GAUGE.y / GAUGE.x))
-	ci.draw_circle(Vector2.ZERO, GAUGE.x, Color(0.16, 0.075, 0.03, 0.62 * amount), true, -1.0, true)
-	ci.draw_arc(
-		Vector2.ZERO, GAUGE.x + 9.0, 0.0, TAU, 48, Color(1.0, 0.8, 0.42, 0.75 * amount), 3.4
-	)
-	ci.draw_set_transform(Vector2.ZERO)
+	if _round == null:
+		_round = Pen.stamp(_paint_round)
+	ci.draw_stamp(_round, GAUGE_AT, 1.0, Color(1.0, 1.0, 1.0, amount))
+
+
+static func _paint_round(pen: Pen) -> void:
+	pen.draw_set_transform(Vector2.ZERO, 0.0, Vector2(1.0, GAUGE.y / GAUGE.x))
+	pen.draw_circle(Vector2.ZERO, GAUGE.x, Color(0.16, 0.075, 0.03, 0.62), true, -1.0, true)
+	pen.draw_arc(Vector2.ZERO, GAUGE.x + 9.0, 0.0, TAU, 48, Color(1.0, 0.8, 0.42, 0.75), 3.4)
 
 
 ## The ground under every post: a dark round over the bodies with a bright rim, the clearer the
@@ -119,16 +163,6 @@ static func _paint_moon(pen: Pen) -> void:
 	pen.draw_circle(Vector2(3.2, -1.8), 5.4, night)
 
 
-static func _gauge(ci: Pen, side: float, share: float, color: Color) -> void:
-	var gap: float = 0.36
-	ci.draw_polyline(_bow(side, gap, 1.0), Color(0.03, 0.02, 0.05, 0.82), 11.0, true)
-	ci.draw_polyline(_bow(side, gap, 1.0), Color(0.36, 0.27, 0.2, 0.9), 8.4, true)
-	ci.draw_polyline(_bow(side, gap, 1.0), Color(0.05, 0.035, 0.07, 1.0), 6.2, true)
-	if share > 0.01:
-		ci.draw_polyline(_bow(side, gap, share), color.darkened(0.25), 5.4, true)
-		ci.draw_polyline(_bow(side, gap, share), color.lightened(0.15), 2.6, true)
-
-
 ## A bow on the ground from the front to the back on one side, share of the way.
 static func _bow(side: float, gap: float, share: float) -> PackedVector2Array:
 	var points: PackedVector2Array = PackedVector2Array()
@@ -142,11 +176,22 @@ static func _bow(side: float, gap: float, share: float) -> PackedVector2Array:
 static func foot_ring(
 	ci: Pen, at: Vector2, color: Color, share: float, reach: float = 24.0, wide: float = 2.6
 ) -> void:
+	var key: Vector3i = Vector3i(
+		ceili(share * RING_STEPS), roundi(reach * 10.0), roundi(wide * 10.0)
+	)
+	if key.x <= 0:
+		return
+	if not _rings.has(key):
+		_rings[key] = Pen.stamp(_paint_ring.bind(key.x / RING_STEPS, reach, wide))
+	ci.draw_stamp(_rings[key], at, 1.0, color)
+
+
+static func _paint_ring(pen: Pen, share: float, reach: float, wide: float) -> void:
 	var points: PackedVector2Array = PackedVector2Array()
 	for step: int in 33:
 		var turn: float = -PI * 0.5 + TAU * share * float(step) / 32.0
-		points.append(at + Vector2(cos(turn) * reach, 8.0 + sin(turn) * reach * 0.55))
-	ci.draw_polyline(points, color, wide, true)
+		points.append(Vector2(cos(turn) * reach, 8.0 + sin(turn) * reach * 0.55))
+	pen.draw_polyline(points, Color.WHITE, wide, true)
 
 
 ## Light on the posts, beams and mortar shells, on the additive layer.

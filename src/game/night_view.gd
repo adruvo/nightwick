@@ -502,8 +502,7 @@ func _draw_front() -> void:
 	NightPosts.threads(pen, sim, _post_at, _time)
 	if _posts_sleep():
 		NightPosts.moons(pen, sim, _post_at, held_tower, _horde.crowd, _time)
-	if posts_rest > 0.0:
-		pen.fade_from(0, 1.0 - posts_rest)
+	_front.modulate.a = 1.0 - posts_rest
 	pen.flush()
 
 

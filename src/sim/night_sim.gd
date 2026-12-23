@@ -143,6 +143,9 @@ var ev_howls: int = 0
 ## Bit per enemy type that spawned for the first time this night.
 var ev_new_types: int = 0
 
+## True once something lost its last health in this tick: only then the dead are looked for.
+var any_fell: bool = false
+
 var _seen_types: int = 0
 var _capacity: int = 0
 ## Share of the light per direction that wind and water leave, before flare and glooms.
@@ -216,7 +219,7 @@ func step(input: NightInput) -> void:
 		towers.march(self, aim_angle)
 	towers.step(self)
 	fires.step(self)
-	_reap()
+	horde.reap(self)
 	embers.step(self, input)
 	peak_enemies = maxi(peak_enemies, e_count)
 	if flame <= 0.0 and relights > 0:
@@ -297,8 +300,11 @@ func damage(index: int, amount: float, brittle_most: float = INF) -> void:
 		return
 	if params.brittle > 0.0 and e_slow[index] > 0.0:
 		amount *= 1.0 + minf(params.brittle, brittle_most)
-	e_hp[index] -= amount
+	var left: float = e_hp[index] - amount
+	e_hp[index] = left
 	e_hit[index] = 1.0
+	if left <= 0.0:
+		any_fell = true
 
 
 ## True when the nightmare stands in the light, so towers can see it.
@@ -388,18 +394,30 @@ func _update_lantern(input: NightInput) -> void:
 	_glow_left = maxf(_glow_left - dt, 0.0)
 	var throw: float = params.flare_power * FLARE_REACH
 	var fade: float = dt / params.afterglow if params.afterglow > 0.0 else 1.0
+	var base: PackedFloat32Array = _base
+	var after: PackedFloat32Array = _after
+	var edge: PackedFloat32Array = shape
+	var dark: PackedFloat32Array = wedge
+	var stone: PackedFloat32Array = terrain.block
+	var most: float = 0.0
+	var least: float = INF
 	for sector: int in SECTORS:
-		var wanted: float = _base[sector]
-		wanted *= 1.0 - minf(wedge[sector], EnemyTypes.GLOOM_WEDGE_MAX)
-		var glow: float = maxf(_after[sector] - fade, 0.0)
+		var wanted: float = base[sector]
+		wanted *= 1.0 - minf(dark[sector], EnemyTypes.GLOOM_WEDGE_MAX)
+		var glow: float = maxf(after[sector] - fade, 0.0)
 		if flaring:
-			glow = maxf(glow, cone(cos(float(sector) * SECTOR - aim_angle)))
-		_after[sector] = glow
+			var along: float = cos(float(sector) * SECTOR - aim_angle)
+			var strength: float = along * along * along
+			glow = maxf(glow, strength if along >= 0.0 else -strength * mirror)
+		after[sector] = glow
 		wanted *= 1.0 + throw * glow
-		wanted = shape[sector] + (wanted - shape[sector]) * ease
+		wanted = edge[sector] + (wanted - edge[sector]) * ease
 		# Stone stops the light at once, whatever the flare does.
-		shape[sector] = minf(wanted, terrain.block[sector] / light)
-	_measure_shape()
+		edge[sector] = minf(wanted, stone[sector] / light)
+		most = maxf(most, edge[sector])
+		least = minf(least, edge[sector])
+	shape_max = most
+	shape_min = least
 	flame = minf(flame + params.flame_regen * dt, params.flame_max)
 	pulse_wait = maxf(pulse_wait - dt, 0.0)
 	if input.pulse and pulse_ready():
@@ -461,9 +479,12 @@ func _work_flare(input: NightInput) -> void:
 ## The wind pushes the round light off centre: long downwind, short upwind. Water carries
 ## the light further.
 func _bend_light() -> void:
+	var base: PackedFloat32Array = _base
+	var stretch: PackedFloat32Array = terrain.stretch
+	var shade: PackedFloat32Array = terrain.shade
 	for sector: int in SECTORS:
 		var bent: float = 1.0 + wind_power * cos(float(sector) * SECTOR - wind_angle)
-		_base[sector] = bent * (1.0 + terrain.stretch[sector]) * terrain.shade[sector]
+		base[sector] = bent * (1.0 + stretch[sector]) * shade[sector]
 
 
 func _measure_shape() -> void:
@@ -512,53 +533,8 @@ func gloom_stop(x: float, y: float) -> float:
 	return light * base_at(atan2(y, x)) * GLOOM_EDGE
 
 
-## Removes the dead: counts kills, drops embers, splits broods.
-func _reap() -> void:
-	var index: int = e_count - 1
-	var hps: PackedFloat32Array = e_hp
-	while index >= 0:
-		if hps[index] <= 0.0:
-			var type: int = e_type[index]
-			var x: float = e_x[index]
-			var y: float = e_y[index]
-			var bag: float = e_bag[index]
-			var members: int = e_pack[index]
-			var was_killed: bool = e_hp[index] > BITTEN * 0.5
-			_remove(index)
-			if was_killed:
-				kills += members
-				kills_by_type[type] += members
-				terrain.add_smoke(x, y, float(members) / params.density())
-				ev_kills.append(x)
-				ev_kills.append(y)
-				ev_kills.append(float(type))
-				for member: int in members:
-					embers.drop(x, y, EnemyTypes.EMBERS[type] * params.ember_scale())
-				if params.cone_oil > 0.0 and flaring and flare_at(atan2(y, x)) > 0.3:
-					oil = minf(oil + params.cone_oil * float(members), params.oil_max)
-				if params.kill_oil > 0.0:
-					oil = minf(oil + params.kill_oil * float(members), params.oil_max)
-				if type == EnemyTypes.BROOD:
-					_split(x, y, members)
-				elif type == EnemyTypes.HOWLER:
-					ev_howls += 1
-					horde.howl(self, x, y)
-				elif bag > 0.0:
-					embers.spill(x, y, bag * EnemyTypes.GLEAN_PAYS)
-		index -= 1
-
-
-func _split(x: float, y: float, members: int) -> void:
-	for piece: int in EnemyTypes.BROOD_SPLIT:
-		var angle: float = rng.range_float(0.0, TAU)
-		var child: int = spawn_enemy(EnemyTypes.MITE, x + cos(angle) * 14.0, y + sin(angle) * 14.0)
-		if child >= 0:
-			e_stun[child] = 0.12
-			if members > 1:
-				pack(child, members)
-
-
-func _remove(index: int) -> void:
+## Takes a nightmare off the lists, the last one gets its index.
+func remove_enemy(index: int) -> void:
 	alive[e_type[index]] -= 1
 	var last: int = e_count - 1
 	grid.remove(self, index, last)

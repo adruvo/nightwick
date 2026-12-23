@@ -64,6 +64,8 @@ func walk(sim: NightSim) -> void:
 	var has_water: bool = not sim.terrain.pools.is_empty()
 	var stone_near: float = sim.terrain.stones_from()
 	var stone_far: float = sim.terrain.stones_to()
+	# Further out than this nothing waits for a step but the step itself.
+	var open_from: float = maxf(stone_far, NightSim.LANTERN_CORE)
 	var look: int = sim.ticks % LOOK_EVERY
 	_look_around(sim, look)
 	for index: int in sim.e_count:
@@ -121,6 +123,8 @@ func walk(sim: NightSim) -> void:
 		ys[index] *= left
 		distance -= advance
 		dists[index] = distance
+		if distance >= open_from:
+			continue
 		if distance < NightSim.LANTERN_CORE:
 			_bite(sim, index)
 		elif distance < stone_far and distance > stone_near and type != EnemyTypes.GLOOM:
@@ -207,6 +211,8 @@ func _look_around(sim: NightSim, look: int) -> void:
 					sim.e_slow[index] = maxf(sim.e_slow[index], HOLD_SECONDS)
 				if scorch > 0.0:
 					sim.e_hp[index] -= scorch * strength
+					if sim.e_hp[index] <= 0.0:
+						sim.any_fell = true
 					sim.e_hit[index] = maxf(sim.e_hit[index], 0.3)
 
 
@@ -308,6 +314,62 @@ func _bite(sim: NightSim, index: int) -> void:
 	sim.ev_bite += bite
 	bitten[sim.e_type[index]] += bite
 	sim.e_hp[index] = NightSim.BITTEN
+	sim.any_fell = true
+
+
+## Removes the dead: counts kills, drops embers, splits broods.
+func reap(sim: NightSim) -> void:
+	if not sim.any_fell:
+		return
+	sim.any_fell = false
+	var index: int = sim.e_count - 1
+	var hps: PackedFloat32Array = sim.e_hp
+	while index >= 0:
+		if hps[index] <= 0.0:
+			var type: int = sim.e_type[index]
+			var x: float = sim.e_x[index]
+			var y: float = sim.e_y[index]
+			var bag: float = sim.e_bag[index]
+			var members: int = sim.e_pack[index]
+			var was_killed: bool = sim.e_hp[index] > NightSim.BITTEN * 0.5
+			sim.remove_enemy(index)
+			if was_killed:
+				sim.kills += members
+				sim.kills_by_type[type] += members
+				sim.terrain.add_smoke(x, y, float(members) / sim.params.density())
+				sim.ev_kills.append(x)
+				sim.ev_kills.append(y)
+				sim.ev_kills.append(float(type))
+				for member: int in members:
+					sim.embers.drop(x, y, EnemyTypes.EMBERS[type] * sim.params.ember_scale())
+				if sim.params.cone_oil > 0.0 and sim.flaring and sim.flare_at(atan2(y, x)) > 0.3:
+					sim.oil = minf(
+						sim.oil + sim.params.cone_oil * float(members), sim.params.oil_max
+					)
+				if sim.params.kill_oil > 0.0:
+					sim.oil = minf(
+						sim.oil + sim.params.kill_oil * float(members), sim.params.oil_max
+					)
+				if type == EnemyTypes.BROOD:
+					_split(sim, x, y, members)
+				elif type == EnemyTypes.HOWLER:
+					sim.ev_howls += 1
+					howl(sim, x, y)
+				elif bag > 0.0:
+					sim.embers.spill(x, y, bag * EnemyTypes.GLEAN_PAYS)
+		index -= 1
+
+
+func _split(sim: NightSim, x: float, y: float, members: int) -> void:
+	for piece: int in EnemyTypes.BROOD_SPLIT:
+		var angle: float = sim.rng.range_float(0.0, TAU)
+		var child: int = sim.spawn_enemy(
+			EnemyTypes.MITE, x + cos(angle) * 14.0, y + sin(angle) * 14.0
+		)
+		if child >= 0:
+			sim.e_stun[child] = 0.12
+			if members > 1:
+				sim.pack(child, members)
 
 
 ## A shade is a shadow on the ground until the flare or the flame itself falls on it.

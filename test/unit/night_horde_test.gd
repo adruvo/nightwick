@@ -69,6 +69,7 @@ func test_packs_keep_the_horde_as_strong() -> void:
 				sim.pack(dies, size)
 				sim.pack(bites, size)
 			sim.e_hp[dies] = 0.0
+			sim.any_fell = true
 		var before: float = sim.flame
 		for tick: int in 30:
 			sim.step(NightInput.new())
