@@ -1,6 +1,6 @@
 # Nightwick: state and plan
 
-## State (0.13.0, milestone 7: the content of 1.0)
+## State (0.14.0, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
@@ -37,7 +37,8 @@ Playable from the main menu over eight places to the end of the story:
   0.11.0: the second visual round (half the GPU time, readable crowds, the burning dawn, the painted
   map and signs), 0.12.0: faster rules with the same results, sleeping posts that can be found, cards
   worth reading, a lost night that says why, 0.13.0: a quick first hour, a picture that stands still, Hulks
-  that read one by one.
+  that read one by one, 0.14.0: late crowds that read at a glance, a keepsake after every night from the
+  mill on, a crowd of its own in every late place, tips that stay in the picture.
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -48,9 +49,9 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 
 1. **Everything was proven by bots, not by people.** Build parity, the length of a place and
    the worth of a march are bot numbers. Nobody outside has played it.
-2. **Length.** Measured, not guessed (2026-12-22, bot night time, `docs/gdd.md`): the first road
-   is 109 to 122 minutes for the bot, 78 to 90 nights. The way back adds 51 to 73 minutes, the
-   eight deep lamps about 20. That is 3 to 3.6 hours of bot night time. A person plays slower,
+2. **Length.** Measured, not guessed (2026-12-23, bot night time, `docs/gdd.md`): the first road
+   is 95 to 111 minutes for the bot, 79 to 92 nights. The way back adds 51 to 73 minutes, the
+   eight deep lamps about 20. That is 2.8 to 3.4 hours of bot night time. A person plays slower,
    loses more nights and spends time in the tree and on the map: 6 to 9 hours is the honest
    estimate, plus the completionist part (all 30 achievements need the whole tree, 24 candles and
    all twists survived). It carries $7.99; $9.99 only if playtests show people need longer than
@@ -64,14 +65,14 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
    as help.
 6. **The stones and the fen.** Moving the posts pays least there (2.5 and 3.7 to 1 over the
    oaths, the flame alone 2.4 to 1 in the stones, the rule is 2).
-7. **The last two nightmares and the six late twists** are bot-proven only. The Wisp and the
+7. **The last two nightmares, the six late twists and the keepsakes** are bot-proven only. The Wisp and the
    Howler were softened, the Eclipse made milder and the late twists held back until the
    Broken Bridge before the balance jobs passed again (the first versions made one oath 1.5 to
    1.9 times slower than another in the fen and on the last places); whether they ask a real
    decision is a question for playtests. The way back was measured again in 0.9.4: 1.12 to 2.25
    tries per candle and lap, the most 5 (0.9.3: 1.00 to 2.38, the most 8).
-   The ice is now the closest place of the journey: the slowest oath 1.49 times the fastest on the
-   test seeds (1.22 on six others), the
+   The fen and the mill are now the closest places of the journey: the slowest oath 1.45 and 1.43
+   times the fastest on the test seeds, the
    limit is 1.5.
 8. The tree of 90 nodes fills the whole screen late in the game. What burns is dim now and what
    can be paid glows, but it stays a large picture on a small phone.
@@ -261,7 +262,26 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
       warm colour (open);
    9. four of the eight places have no boss, their last night is only a longer one (open: content);
    10. no music, and nobody has heard the sounds (open, waits for the owner).
-   Weakest now: points 6, 8 and 10.
+   Weakest then: points 6, 8 and 10.
+   In 0.14.0 the late road was the subject. The crowd is slate, the light is gold, the danger is red: the edge of
+   the light is one drawn line that turns red where the horde leans on it, every post stands on a bright round with
+   its state, and a thick crowd is calm in the back (`docs/architecture.md`). From the mill on every night leaves
+   two things and the player keeps one until the dawn (`docs/gdd.md`, "What the night leaves behind"). The ten worst
+   things of the road this time, beside Vampire Survivors, Halls of Torment and Thronefall:
+   1. nightmares, fires and posts were one warm blur late in the road; Halls of Torment keeps its bodies grey and
+      only the danger bright (fixed, judged with the picture shrunk to a third);
+   2. half of the nights from the mill on brought nothing; Vampire Survivors offers a choice every half a minute (fixed:
+      two finds, one is kept);
+   3. from the ice on every place had the same crowd (fixed: `Places.AT_HOME`);
+   4. a tip could point at something outside of the picture, or at the wrong one of two posts (fixed: all tips of the
+      road were looked at in four window sizes, what is out there gets an arrow at the edge);
+   5. the state of a post was told only when it slept, and on phones the word under the embers was cut (fixed);
+   6. four places have no boss, Thronefall ends every map with a face (open: content);
+   7. the tree has 90 small signs, and late in the game that is a wall of dots (open);
+   8. some signs, first of all the horde and the Skitter, look friendlier than the night they stand for (open);
+   9. the choice has no rare or strange things yet: eleven small gains, none that changes how a night is played (open);
+   10. no music, and nobody has heard the sounds (open, waits for the owner).
+   Weakest now: points 6, 9 and 10.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are
    written, see `docs/release.md` for the names to create, and the wishlist button opens the
    store page), Steam page and demo, the unlock on mobile, 1.0.0 after the playtest fixes.

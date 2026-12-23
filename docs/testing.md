@@ -133,7 +133,8 @@ tools\autoplay.cmd late [WxH]      the same from the lighthouse to the end and o
 tools\autoplay.cmd through [WxH]   every night of places 3 to 7 to its end, played by the bot in the
                                    real game with its tree, cards, summaries and dawns, about 10 min
 tools\autoplay.cmd first [WxH]     a new player on an empty save, to the second place
-tools\autoplay.cmd crowd [WxH]     the same thick moment of every last night, to compare looks
+tools\autoplay.cmd crowd [WxH]     a thick moment of every last night while the flame burns, at 60 steps a
+                                   second whatever the machine does, so that two builds can be compared
 tools\autoplay.cmd end [WxH]       the Night Itself breathing, choked, in its last third and its fall
                                    as frame sequences, the end of the road, the credits of the menu
 tools\autoplay.cmd look [WxH]      the same named moments of every place, post, boss and screen
@@ -191,9 +192,16 @@ see. Measured on the frames at 1280x720 (mean light of the field, largest step i
 | Boss fight | 0.012 | 0.011 | time stopped at every phase; the glow cut from side to side with the pointer, its image in a pool went out at once (0.022 before that was found) |
 | Boss falls | 0.004 | 0.004 | time stopped for 6 frames; one soft swing of 2.5 pixels stays |
 
+In 0.14.0 the heavy night of this walk had become a lie: the horde bit the flame away between two
+frames and the film showed a summary, which of course stands still. The walk now gives the lantern a deep
+flame and fails when the night ends while it is filmed. The same scenes with the drawn edge of the
+light and the rounds under the posts: 0.007, 0.002, 0.005, 0.011 and 0.003.
+
 Time slowed in 7 frames before and in none now. The nights are not the same ones, because the pacing
 changed, so the steps say that nothing jumps, not that one build is darker. The flash walk gave 13.9
-percent with the mode off (30.6 in 0.12.0), 0.0 percent with it on and 0.91 per second.
+percent with the mode off (30.6 in 0.12.0), 0.0 percent with it on and 0.91 per second. 0.14.0
+beside 0.13.0, one after the other: 11.5 and 13.5 percent off, 0.0 and 0.0 percent on, 0.73 and 0.69 per
+second.
 
 ## Golden runs
 
@@ -339,6 +347,35 @@ Every scene is under 5 ms, in every single run. The means are the same within th
 of 30 to 40 ms on the bridge is gone: a wire on the spot of another post burned 922 nightmares in one tick.
 In one of eight runs the bare Night had one frame of 46 ms, the five runs after it 12 to 13 ms, and the old
 build had one of 55 ms in the wood: that looks like the shared machine, it is not proven.
+
+For 0.14.0 (the drawn edge of the light, rounds and lines for the posts) 0.13.0 and the new build ran three
+times in turn on 2026-12-23, 1920x1080, vsync off, the lighthouse and the bare Night eight times. Other work
+kept the processor 37 to 100 percent busy (median 79). Medians in ms, mean / p95 of a frame, the worst
+frame of a middle run and GPU time:
+
+| Place | 0.13.0 | Worst | GPU | 0.14.0 | Worst | GPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| stones | 4.57 / 8.8 | 12.0 | 0.71 | 3.96 / 8.0 | 11.7 | 1.07 |
+| fen | 3.48 / 7.0 | 10.8 | 0.89 | 3.60 / 7.1 | 11.9 | 0.85 |
+| bridge | 4.25 / 7.7 | 13.3 | 0.80 | 4.12 / 7.4 | 11.9 | 1.37 |
+| mill | 4.06 / 7.7 | 13.8 | 0.71 | 4.38 / 7.9 | 10.6 | 0.94 |
+| ice | 3.82 / 7.3 | 12.8 | 0.71 | 3.71 / 6.8 | 11.9 | 1.22 |
+| lighthouse | 4.75 / 9.3 | 16.5 | 0.84 | 5.11 / 9.3 | 15.2 | 0.81 |
+| wood | 3.70 / 7.0 | 11.8 | 0.91 | 3.48 / 6.6 | 11.5 | 1.07 |
+| last hill | 4.00 / 7.3 | 11.2 | 0.90 | 4.49 / 7.9 | 14.8 | 0.65 |
+| last hill, the Night bare | 4.40 / 7.7 | 14.7 | 0.96 | 5.22 / 8.8 | 15.5 | 1.17 |
+
+The bare Night was really slower, so the count behind the edge of the light was made cheaper after that
+table (0.28 to 0.07 ms a step). Ten more runs in turn, with the processor full: 6.48 / 10.6 before and
+6.25 / 10.2 after. The limit of 5 ms was not kept by either build under that load and has to be
+measured again on a quiet machine.
+
+The bench now tells what its worst frame was made of. 82 runs of the bare Night, both builds in turn: five had a
+frame over 30 ms, 41 and 32 ms in 0.13.0, 45, 47 and 39 ms in 0.14.0. The three that were taken apart
+were long in drawing once and in the view twice, at three different moments. Every frame over 17 ms
+came with the processor at 67 percent or more, below that the worst was 16. What does repeat is a step of the
+rules of 8 to 10 ms at 14.1 and at 17.1 seconds, a frame of 11 to 14 ms. So the 46 ms are the shared
+machine, not a piece of work of the game, as far as this can show it.
 
 The cheap light, one run each at 3840x2160 with the GPU full: ice 1.68 against 3.05 ms of the full
 light (0.10.0: 2.51 and 6.43), stones 1.74 against 3.01 ms (0.10.0: 2.78 and 8.20). At 1920x1080
