@@ -16,11 +16,9 @@ static var _runs: Array[JourneyRun] = []
 
 ## Every build on every seed. The sim is plain data, so a few play at once.
 func before() -> void:
-	SkillTree.has(SkillTree.ROOT)
 	_runs.clear()
 	_runs.resize(SEEDS.size() * SkillTree.OATHS.size())
-	var group: int = WorkerThreadPool.add_group_task(_play, _runs.size(), JourneyRun.LANES, true)
-	WorkerThreadPool.wait_for_group_task_completion(group)
+	BotLanes.run(_play, _runs.size())
 	for run: JourneyRun in _runs:
 		print(run.report())
 
@@ -44,6 +42,14 @@ func test_every_build_sees_every_dawn_in_time() -> void:
 			)
 		assert_int(run.peak).override_failure_message(note).is_between(
 			300, NightSim.MAX_ENEMIES - 1
+		)
+
+
+## The dawn waits for a boss, but nobody may be able to sit there and wait with it.
+func test_nobody_holds_a_night_for_ever() -> void:
+	for run: JourneyRun in _runs:
+		assert_float(run.longest_wait).override_failure_message(run.report()).is_less(
+			NightSim.COLD_AFTER
 		)
 
 

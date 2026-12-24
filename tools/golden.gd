@@ -81,7 +81,6 @@ func _init() -> void:
 		push_error("Golden needs a folder to write to")
 		quit(1)
 		return
-	SkillTree.has(SkillTree.ROOT)
 	for place: int in Places.COUNT:
 		for build: String in BUILDS:
 			_add("thick_%s_%s" % [Places.IDS[place], build], _thick.bind(place, build, false))
@@ -96,8 +95,7 @@ func _init() -> void:
 				_add("journey_%s_%d" % [oath, style], _journey.bind(oath, style))
 	_prints.resize(_jobs.size())
 	var play: Callable = func(index: int) -> void: _prints[index] = _jobs[index].call()
-	var group: int = WorkerThreadPool.add_group_task(play, _jobs.size(), JourneyRun.LANES, true)
-	WorkerThreadPool.wait_for_group_task_completion(group)
+	BotLanes.run(play, _jobs.size())
 	quit(_write(words[0], words[1] if words.size() > 1 else ""))
 
 

@@ -49,12 +49,11 @@ func _init() -> void:
 
 ## Nights a clumsy newcomer needs for the first dawn.
 func _novices(seeds: int, from: int, with_log: bool) -> void:
-	SkillTree.has(SkillTree.ROOT)
 	var runs: Array[JourneyRun] = []
 	runs.resize(seeds)
 	var play: Callable = func(index: int) -> void:
 		runs[index] = JourneyRun.play_with(NovicePlayer.new(), from + index, MAX_NIGHTS, 1)
-	_in_lanes(play, seeds)
+	BotLanes.run(play, seeds)
 	var nights: PackedInt32Array = PackedInt32Array()
 	for run: JourneyRun in runs:
 		if with_log:
@@ -67,7 +66,6 @@ func _novices(seeds: int, from: int, with_log: bool) -> void:
 
 ## The journey of every oath on every seed, with the average minutes per place.
 func _journeys(seeds: int, from: int, pack_from: int, places: int) -> void:
-	SkillTree.has(SkillTree.ROOT)
 	var runs: Array[JourneyRun] = []
 	runs.resize(SkillTree.OATHS.size() * seeds)
 	var play: Callable = func(index: int) -> void:
@@ -79,7 +77,7 @@ func _journeys(seeds: int, from: int, pack_from: int, places: int) -> void:
 			BotPlayer.Style.MARCHING,
 			pack_from
 		)
-	_in_lanes(play, runs.size())
+	BotLanes.run(play, runs.size())
 	for at: int in SkillTree.OATHS.size():
 		var minutes: PackedFloat32Array = PackedFloat32Array()
 		minutes.resize(Places.COUNT)
@@ -93,8 +91,6 @@ func _journeys(seeds: int, from: int, pack_from: int, places: int) -> void:
 
 ## Every oath on every seed.
 func _duels(arguments: PackedStringArray, seeds: int, from: int) -> void:
-	# Fills the lookup table before the threads need it.
-	SkillTree.has(SkillTree.ROOT)
 	var oaths: PackedStringArray = PackedStringArray()
 	for id: String in SkillTree.OATHS:
 		if arguments.has(id):
@@ -105,18 +101,13 @@ func _duels(arguments: PackedStringArray, seeds: int, from: int) -> void:
 	duels.resize(oaths.size() * seeds)
 	var play: Callable = func(index: int) -> void:
 		duels[index] = _duel(oaths[index / seeds], from + index % seeds)
-	_in_lanes(play, duels.size())
+	BotLanes.run(play, duels.size())
 	for at: int in oaths.size():
 		var total: StyleDuel = StyleDuel.new()
 		total.oath = oaths[at]
 		for index: int in seeds:
 			total.take(duels[at * seeds + index])
 		print(total.report())
-
-
-func _in_lanes(play: Callable, count: int) -> void:
-	var group: int = WorkerThreadPool.add_group_task(play, count, JourneyRun.LANES, true)
-	WorkerThreadPool.wait_for_group_task_completion(group)
 
 
 func _duel(oath: String, run_seed: int) -> StyleDuel:

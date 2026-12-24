@@ -12,13 +12,11 @@ const DROUGHT: int = 3
 
 
 func test_a_novice_sees_the_first_dawn_in_time() -> void:
-	SkillTree.has(SkillTree.ROOT)
 	var runs: Array[JourneyRun] = []
 	runs.resize(SEEDS)
 	var play: Callable = func(index: int) -> void:
 		runs[index] = JourneyRun.play_with(NovicePlayer.new(), index + 1, MAX_NIGHTS, 1)
-	var group: int = WorkerThreadPool.add_group_task(play, SEEDS, JourneyRun.LANES, true)
-	WorkerThreadPool.wait_for_group_task_completion(group)
+	BotLanes.run(play, SEEDS)
 	var nights: PackedInt32Array = PackedInt32Array()
 	for run: JourneyRun in runs:
 		var note: String = run.report()

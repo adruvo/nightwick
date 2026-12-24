@@ -13,7 +13,6 @@ const MAX_NIGHTS: int = 60
 ## posts follow the horde, one by one or all together. It must pay twice over, with every
 ## oath and in every place. Places before from are walked through once.
 func duel(from: int, to: int) -> void:
-	SkillTree.has(SkillTree.ROOT)
 	var duels: Array[StyleDuel] = []
 	duels.resize(SkillTree.OATHS.size() * DUEL_SEEDS)
 	var play: Callable = func(index: int) -> void:
@@ -21,8 +20,7 @@ func duel(from: int, to: int) -> void:
 		one.oath = SkillTree.OATHS[index / DUEL_SEEDS]
 		one.play(1 + index % DUEL_SEEDS, MAX_NIGHTS, from, to)
 		duels[index] = one
-	var group: int = WorkerThreadPool.add_group_task(play, duels.size(), JourneyRun.LANES, true)
-	WorkerThreadPool.wait_for_group_task_completion(group)
+	BotLanes.run(play, duels.size())
 	var total: StyleDuel = StyleDuel.new()
 	total.oath = "every oath"
 	for at: int in SkillTree.OATHS.size():
