@@ -132,7 +132,8 @@ the question is when, not how long:
    around with it for 7.5 s. The thief can be hit as well, but it runs and the posts at the
    edge stand in the dark.
 
-With every boss the dawn waits until it is dead. Wounds from a lost last night stay (12 percent each, 48 at
+With every boss the dawn waits until it is dead. The horde grows 2 percent a second meanwhile, and who still
+holds 90 s after the end gathers no more embers: the bar says so once. Wounds from a lost last night stay (12 percent each, 48 at
 most), and in every place a lost last night makes the next horde 12 percent thinner, five times
 at most, so nobody is stuck at the end. Every other lost night makes it 5.5 percent thinner.
 
@@ -476,8 +477,10 @@ second, 25 for the third to the seventh. The table lives in `src/data/skill_tree
   - **Ash**, play the embers: embers burn what they pass on their way to the lantern, those on
     the ground burn whoever steps on them, every one that arrives heals the flame a little,
     and every 120 throw a small backdraft. Past depth 15 embers burn 30 percent hotter per
-    depth, up to depth 21: the hordes there are tougher and thinner, so fewer embers have more to
-    do. Without the end of it a deep night with the ash never ended.
+    depth, up to depth 24: the hordes there are tougher and thinner, so fewer embers have more to
+    do. From depth 22 on, on the last nights of the wood and on the hill, they burn hotter still (0.15.0):
+    the walking light leaves many behind in the dark. A deep night gets none of that and stops at
+    depth 24, without that end a deep night with the ash never ended.
 
 Until the first dawn the tree shows what is lit, what can be lit and one step further: 16
 nodes on the first visit instead of 90. The road and "Put all out" appear when there is
@@ -511,7 +514,7 @@ taken twice and is stronger then:
 | --- | --- | --- |
 | Hand mirror | the flare shines behind you too, at half strength | turns so that both sides are lit |
 | Lookout's lamp | posts at the rim of the light work 60 % faster | stands far out, and risks them |
-| Smoked glass | posts may stand right at the feet and work 60 % faster there | pulls the ring close |
+| Smoked glass | posts may stand right at the feet and work 60 % faster there | pulls the ring close, and out again when a boss attacks or lies bare: a march leads them out to it then |
 | Keeper's glove | the post moved last works more than twice as fast | moves one post again and again |
 | Bone whistle | a post moved by hand throws them back where it lands, every 3 s at most | uses posts as a weapon |
 | Slow match | after 5 s of rest the flare begins with a burst | taps the flare, does not hold it |
@@ -559,15 +562,15 @@ numbers of `journey_test.gd`, 0.15.0):
 
 | Build | Stones | Fen | Bridge | Mill | Ice | Light | Wood | Hill |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Flame | 7.8 | 11.7 | 12.6 | 13.0 | 18.8 | 17.8 | 9.0 | 13.2 |
-| March | 6.8 | 9.4 | 14.3 | 13.5 | 20.3 | 16.1 | 9.7 | 10.6 |
-| Ash | 6.1 | 12.6 | 11.4 | 10.1 | 16.0 | 16.5 | 12.1 | 12.4 |
-| All three | 6.9 | 11.2 | 12.8 | 12.2 | 18.4 | 16.8 | 10.3 | 12.0 |
+| Flame | 7.8 | 11.7 | 12.6 | 13.0 | 18.8 | 17.8 | 8.9 | 13.2 |
+| March | 6.8 | 9.4 | 14.3 | 13.5 | 20.3 | 16.0 | 9.3 | 10.8 |
+| Ash | 6.1 | 12.6 | 11.4 | 10.1 | 16.0 | 16.4 | 12.4 | 11.4 |
+| All three | 6.9 | 11.2 | 12.8 | 12.2 | 18.4 | 16.7 | 10.2 | 11.8 |
 | The same in 0.14 | 7.5 | 12.9 | 12.6 | 12.5 | 17.1 | 16.4 | 12.8 | 11.4 |
-| Slowest against fastest (limit 1.5) | 1.28 | 1.34 | 1.26 | 1.34 | 1.27 | 1.11 | 1.34 | 1.24 |
-| All three, minutes from the start to the dawn | 6.9 | 18.1 | 30.9 | 43.1 | 61.5 | 78.3 | 88.6 | 100.6 |
+| Slowest against fastest (limit 1.5) | 1.28 | 1.34 | 1.26 | 1.34 | 1.27 | 1.11 | 1.38 | 1.22 |
+| All three, minutes from the start to the dawn | 6.9 | 18.2 | 30.9 | 43.1 | 61.5 | 78.2 | 88.4 | 100.2 |
 | The same in 0.14 | 7.5 | 20.4 | 33.0 | 45.5 | 62.6 | 79.0 | 91.8 | 103.2 |
-| Nights from the start to the dawn | 9.0 | 18.9 | 28.5 | 37.6 | 52.8 | 66.9 | 74.9 | 84.1 |
+| Nights from the start to the dawn | 9.0 | 18.9 | 28.5 | 37.6 | 52.8 | 66.8 | 74.9 | 83.8 |
 | The same in 0.14 | 9.5 | 20.9 | 30.5 | 39.8 | 53.5 | 66.7 | 77.2 | 85.7 |
 
 In 0.15.0 the first place and the lighthouse got a boss, and the keepsakes ask for something instead of
@@ -575,7 +578,7 @@ giving a little by themselves. The horde of the first last night is thinner for 
 (`Places.BOSS_HORDE`), the late hordes are 2 to 19 percent smaller, and the whole road is 3 percent shorter
 than in 0.14. A boss at the bridge or the mill would have to be paid for the same way.
 
-In 0.15 a journey is 90 to 107 minutes of night time. In 0.14 it was 95 to 111 minutes of night time, without the time spent in the tree and on the map: 9
+In 0.15 a journey is 91 to 107 minutes of night time. In 0.14 it was 95 to 111 minutes of night time, without the time spent in the tree and on the map: 9
 percent shorter than in 0.13. All of it came off the road behind the bridge, where the lantern now
 grows with every night: about half of them light a node (45 to 54 percent at the mill, the ice
 and the lighthouse, 39 to 47 before) and all of them leave something to keep. The hordes there are 12 to 35
@@ -587,7 +590,7 @@ Half of the time the stones and the fen gave away in 0.13 went to the ice and th
 still the slowest part of the road. The two first lights behind the oath of the
 flame cost less (220 and 500), the fen would stand at 1.8 without that and the thinner horde. Night 1 is
 lost with 32 to 38 embers (the first node costs 8), the first survived night is night 2 after
-about 63 seconds of play, the largest horde on screen is about 1750 to 2200 nightmares. 71 to 79
+about 63 seconds of play, the largest horde on screen is about 1400 to 1850 nightmares. 71 to 79
 of the 90 nodes are lit at the end.
 
 On the last hill all posts have to move. The walk was 9 units a second at first: that left the

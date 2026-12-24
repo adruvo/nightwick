@@ -16,6 +16,11 @@ const HOT_DEPTH: int = 15
 const HOT_STEP: float = 0.3
 ## It stops growing at the depth of the last night on the hill: a deep night must end.
 const HOT_MOST: int = 9
+## On the last hill the walking light leaves embers behind in the dark, so those that lie in it burn
+## hotter still. Not in a deep night, for the same reason.
+const HOT_LATE: int = 21
+const HOT_LATE_STEP: float = 0.8
+const HOT_LATE_MOST: int = 4
 const TRAP_REACH: float = 26.0
 ## A lying ember burns only every so many ticks and loses life by it.
 const TRAP_TICKS: int = 10
@@ -88,8 +93,9 @@ func step(sim: NightSim, input: NightInput) -> void:
 	var dt: float = sim.dt
 	# Grows slower than the posts, or the late ash build would not need any.
 	var burn: float = sim.params.ember_burn * sqrt(sim.params.damage_mult) * dt * 60.0
-	burn *= hot(sim.params.depth)
-	var trap: float = sim.params.ember_trap * sim.params.damage_mult * hot(sim.params.depth)
+	var heat: float = hot(sim.params.depth, sim.params.endless)
+	burn *= heat
+	var trap: float = sim.params.ember_trap * sim.params.damage_mult * heat
 	var came: int = arrived
 	if burn > 0.0 or trap > 0.0:
 		sim.grid.build(sim)
@@ -158,8 +164,11 @@ func step(sim: NightSim, input: NightInput) -> void:
 		_glean(sim)
 
 
-static func hot(depth: int) -> float:
-	return 1.0 + HOT_STEP * float(clampi(depth - HOT_DEPTH, 0, HOT_MOST))
+static func hot(depth: int, endless: bool = false) -> float:
+	var heat: float = 1.0 + HOT_STEP * float(clampi(depth - HOT_DEPTH, 0, HOT_MOST))
+	if endless:
+		return heat
+	return heat + HOT_LATE_STEP * float(clampi(depth - HOT_LATE, 0, HOT_LATE_MOST))
 
 
 ## What embers do on arrival besides being counted.

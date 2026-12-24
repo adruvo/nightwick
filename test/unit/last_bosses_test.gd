@@ -192,6 +192,10 @@ func test_a_wounded_boss_bleeds_embers_and_they_burn_it_with_the_oath_of_ash() -
 func test_embers_burn_hotter_in_the_deepest_nights() -> void:
 	assert_float(NightEmbers.hot(NightEmbers.HOT_DEPTH)).is_equal(1.0)
 	assert_float(NightEmbers.hot(NightEmbers.HOT_DEPTH + 5)).is_greater(2.0)
+	# Before the wood nothing of the late heat is felt, on the last hill all of it.
+	assert_float(NightEmbers.hot(NightEmbers.HOT_LATE)).is_equal_approx(2.8, 0.001)
+	assert_float(NightEmbers.hot(NightEmbers.HOT_LATE + 4)).is_greater(6.5)
+	assert_float(NightEmbers.hot(60, true)).is_equal_approx(3.7, 0.001)
 
 
 func test_the_burning_cone_burns_a_bare_boss_it_points_at() -> void:
