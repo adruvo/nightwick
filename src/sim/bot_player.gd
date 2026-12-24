@@ -134,7 +134,7 @@ func place_towers(sim: NightSim) -> int:
 	while sim.towers.slots_free(sim) > 0 and attempt < 48:
 		var index: int = sim.towers.count
 		var angle: float = TAU * (float(index) / float(maxi(slots, 1)) + float(attempt) * 0.07)
-		var share: float = NightFinds.stand(sim.params, ring)
+		var share: float = NightFinds.stand(sim, ring)
 		var radius: float = maxf(sim.light * share, sim.towers.nearest(sim) + 4.0)
 		var at: Vector2 = Vector2.RIGHT.rotated(angle - PI * 0.5) * radius
 		if sim.terrain.place != Places.NONE:
@@ -339,7 +339,7 @@ func _plan(sim: NightSim, posts: int) -> void:
 				best = slice
 		var way: Vector2 = Vector2.RIGHT.rotated(float(best) * TAU / float(SLICES))
 		var edge: float = sim.light_towards(way.x, way.y)
-		var share: float = NightFinds.stand(sim.params, STAND)
+		var share: float = NightFinds.stand(sim, STAND)
 		var wish: Vector2 = way * maxf(edge * share, sim.towers.nearest(sim) + 3.0)
 		if sim.terrain.place != Places.NONE:
 			wish = sim.towers.free_spot(sim, wish, _spots)

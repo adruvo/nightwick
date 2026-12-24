@@ -324,6 +324,7 @@ func reap(sim: NightSim) -> void:
 	sim.any_fell = false
 	var index: int = sim.e_count - 1
 	var hps: PackedFloat32Array = sim.e_hp
+	var pays: bool = not sim.ash_is_cold()
 	while index >= 0:
 		if hps[index] <= 0.0:
 			var type: int = sim.e_type[index]
@@ -340,8 +341,10 @@ func reap(sim: NightSim) -> void:
 				sim.ev_kills.append(x)
 				sim.ev_kills.append(y)
 				sim.ev_kills.append(float(type))
-				for member: int in members:
-					sim.embers.drop(x, y, EnemyTypes.EMBERS[type] * sim.params.ember_scale())
+				if pays or EnemyTypes.IS_BOSS[type] == 1:
+					var worth: float = EnemyTypes.EMBERS[type] * sim.params.ember_scale()
+					for member: int in members:
+						sim.embers.drop(x, y, worth)
 				if sim.params.cone_oil > 0.0 and sim.flaring and sim.flare_at(atan2(y, x)) > 0.3:
 					sim.oil = minf(
 						sim.oil + sim.params.cone_oil * float(members), sim.params.oil_max

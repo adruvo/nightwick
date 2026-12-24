@@ -43,7 +43,7 @@ func test_the_lamp_makes_posts_quick_at_the_rim_only() -> void:
 	assert_float(sim.finds.haste(sim, middle)).is_equal(0.0)
 	var spots: PackedVector2Array = sim.towers.plan_march(sim, 0.0)
 	assert_float(spots[0].length()).is_greater(sim.light * NightFinds.RIM_FROM)
-	assert_float(NightFinds.stand(sim.params, 0.62)).is_equal(NightFinds.RIM_STAND)
+	assert_float(NightFinds.stand(sim, 0.62)).is_equal(NightFinds.RIM_STAND)
 
 
 func test_smoked_glass_lets_posts_stand_at_the_feet() -> void:
@@ -54,7 +54,23 @@ func test_smoked_glass_lets_posts_stand_at_the_feet() -> void:
 	var post: int = sim.towers.place(sim, TowerTypes.SPARK, at)
 	assert_int(post).is_equal(0)
 	assert_float(sim.finds.haste(sim, post)).is_equal_approx(0.6, 0.001)
-	assert_float(NightFinds.stand(sim.params, 0.62)).is_less(NightFinds.FEET_TO)
+	assert_float(NightFinds.stand(sim, 0.62)).is_less(NightFinds.FEET_TO)
+
+
+## From the feet of the keeper no post reaches a boss that lies at the edge of the light, and nobody
+## could ever bring it down there.
+func test_posts_at_the_feet_go_out_to_a_bare_boss() -> void:
+	var sim: NightSim = _sim(
+		func(params: NightParams) -> void:
+			params.apply("feet_haste", 0.6)
+			params.boss = EnemyTypes.WEAVER
+	)
+	assert_int(sim.towers.place(sim, TowerTypes.SPARK, Vector2(70.0, 0.0))).is_equal(0)
+	while not sim.boss.is_awake():
+		sim.step(_idle)
+	assert_float(sim.towers.plan_march(sim, 0.0)[0].length()).is_less(80.0)
+	sim.boss.mood = NightBoss.Mood.BARE
+	assert_float(sim.towers.plan_march(sim, 0.0)[0].length()).is_greater(120.0)
 
 
 func test_the_glove_quickens_the_post_that_was_touched_last() -> void:

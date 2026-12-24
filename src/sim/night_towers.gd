@@ -250,7 +250,7 @@ func plan_march(sim: NightSim, angle: float) -> PackedVector2Array:
 			)
 	)
 	var taken: PackedVector2Array = PackedVector2Array()
-	var stand: float = NightFinds.stand(sim.params, MARCH_STAND)
+	var stand: float = NightFinds.stand(sim, MARCH_STAND)
 	var edge: float = maxf(sim.light * sim.base_at(facing) * stand, nearest(sim) + 4.0)
 	var gap: float = maxf(TowerTypes.MIN_SPACING * 1.12 / edge, MARCH_GAP)
 	# From the third post on the one that stands farthest away keeps the rear, so a single

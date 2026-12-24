@@ -103,10 +103,18 @@ func is_at_feet(sim: NightSim, index: int) -> bool:
 
 
 ## Where posts are worth most with what is kept, as a share of the way to the edge. usual is where
-## they stand without any of it.
-static func stand(params: NightParams, usual: float) -> float:
+## they stand without any of it. A boss that attacks or lies bare is out of reach from the feet of
+## the keeper, so then they go out to it.
+static func stand(sim: NightSim, usual: float) -> float:
+	var params: NightParams = sim.params
 	if params.rim_haste > 0.0 and params.rim_haste >= params.feet_haste:
 		return RIM_STAND
-	if params.feet_haste > 0.0:
+	if params.feet_haste > 0.0 and not _boss_is_out(sim):
 		return FEET_FROM / params.light_radius + 0.04
 	return usual
+
+
+static func _boss_is_out(sim: NightSim) -> bool:
+	if sim.boss == null or not sim.boss.is_awake():
+		return false
+	return sim.boss.mood == NightBoss.Mood.DIVE or sim.boss.mood == NightBoss.Mood.BARE

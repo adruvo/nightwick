@@ -6,6 +6,8 @@ var survived: bool = false
 var final_night: bool = false
 var depth: int = 0
 var seconds: float = 0.0
+## Seconds past its end in which the dawn waited for the boss. Nobody is paid for them.
+var overtime: float = 0.0
 var kills: int = 0
 var embers: int = 0
 ## Part of embers paid for holding on in a lost night.
@@ -36,6 +38,7 @@ static func of(sim: NightSim) -> NightResult:
 	outcome.depth = params.depth
 	outcome.seconds = sim.time if params.endless else minf(sim.time, params.duration)
 	outcome.endless = params.endless
+	outcome.overtime = 0.0 if params.endless else maxf(sim.time - params.duration, 0.0)
 	outcome.candle = params.candle
 	outcome.kills = sim.kills
 	outcome.held = sim.progress()

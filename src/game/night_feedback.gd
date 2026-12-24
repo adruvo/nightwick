@@ -37,6 +37,7 @@ var _lit_posts: int = 0
 var _threads: int = 0
 var _moon_told: bool = false
 var _high_tide: bool = false
+var _cold: bool = false
 var _collect_pop: float = 0.0
 var _collect_timer: float = 0.0
 ## Nightmares that fell into the gorge lately, told as one running count.
@@ -57,6 +58,7 @@ func reset() -> void:
 	_collect_pop = 0.0
 	_fallen = 0
 	_fallen_at = -INF
+	_cold = false
 	_beat_in = 0.0
 
 
@@ -163,6 +165,9 @@ func _react_to_place(sim: NightSim, progress: Progress) -> void:
 		_hud.note(_view.tr("NIGHT_REKINDLED"), true)
 	if sim.boss == null:
 		return
+	if sim.ash_is_cold() and not _cold:
+		_hud.note(_view.tr("NIGHT_COLD"))
+	_cold = sim.ash_is_cold()
 	if sim.boss.ev_dive:
 		Audio.play_sfx(ATTACKS[sim.boss.kind()])
 	if sim.boss is WeaverBoss:

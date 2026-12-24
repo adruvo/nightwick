@@ -14,6 +14,10 @@ var progress: Progress = Progress.new()
 var nights: PackedInt32Array = PackedInt32Array()
 var minutes: PackedFloat32Array = PackedFloat32Array()
 var last_tries: PackedInt32Array = PackedInt32Array()
+## Per place: minutes in which the dawn waited for a boss, not counted in minutes.
+var overtime: PackedFloat32Array = PackedFloat32Array()
+## The longest wait for one, in seconds.
+var longest_wait: float = 0.0
 var peak: int = 0
 ## How many nights left something behind that was taken.
 var finds: int = 0
@@ -70,19 +74,25 @@ func report() -> String:
 				% [Places.IDS[place], minutes[place], nights[place], last_tries[place]]
 			)
 		)
+	var waits: PackedStringArray = PackedStringArray()
+	for part: float in overtime:
+		waits.append("%.1f" % part)
 	return (
-		"%s seed %d: %s | win night %d at %.0f s, peak %d, night 1 %d embers, all %d embers %d lit"
-		% [
-			oath,
-			run_seed,
-			", ".join(parts),
-			first_survived,
-			first_survived_seconds,
-			peak,
-			first.embers,
-			progress.total_embers,
-			progress.owned_count(),
-		]
+		(
+			"%s seed %d: %s | win night %d at %.0f s, peak %d, night 1 %d embers, all %d embers %d lit"
+			% [
+				oath,
+				run_seed,
+				", ".join(parts),
+				first_survived,
+				first_survived_seconds,
+				peak,
+				first.embers,
+				progress.total_embers,
+				progress.owned_count(),
+			]
+		)
+		+ ", waits %s longest %.0f s" % [" ".join(waits), longest_wait]
 	)
 
 
@@ -91,6 +101,7 @@ func _play_place(bot: BotPlayer, place: int, max_nights: int) -> bool:
 	var from_seconds: float = progress.play_seconds
 	var from_nights: int = progress.nights
 	last_tries.append(0)
+	overtime.append(0.0)
 	var empty: int = 0
 	while not progress.dawn_reached and progress.nights - from_nights < max_nights:
 		var result: NightResult = bot.play_night(progress)
@@ -101,6 +112,8 @@ func _play_place(bot: BotPlayer, place: int, max_nights: int) -> bool:
 			first_survived = progress.nights
 			first_survived_seconds = progress.play_seconds
 		peak = maxi(peak, result.peak_enemies)
+		overtime[place] += result.overtime / 60.0
+		longest_wait = maxf(longest_wait, result.overtime)
 		var bought: PackedStringArray = bot.shop(progress, true)
 		var find: String = bot.take_find(progress)
 		if not find.is_empty():

@@ -37,6 +37,9 @@ const PULSE_LIGHT: float = 1.28
 const DEEPER_SECONDS: float = 22.0
 const SURVIVE_BONUS: float = 1.25
 const BITTEN: float = -1000000.0
+## Who waits so many seconds past the end of a night instead of bringing the boss down gathers
+## nothing more: the horde grows without an end then, and so would the embers.
+const COLD_AFTER: float = 90.0
 ## Health of every further member of a pack. Less than one: a blast hits a pack only once.
 const PACK_HP: float = 0.7
 ## Fraction of e_look of a pack, above the ones that single nightmares get.
@@ -375,6 +378,10 @@ func pulse_ready() -> bool:
 ## 0..1 progress of the night towards its end.
 func progress() -> float:
 	return clampf(time / params.duration, 0.0, 1.0)
+
+
+func ash_is_cold() -> bool:
+	return boss != null and time > params.duration + COLD_AFTER
 
 
 func result() -> NightResult:

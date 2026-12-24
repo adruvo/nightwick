@@ -186,3 +186,21 @@ func test_the_bots_know_what_to_do() -> void:
 			if sim.boss.rounds > 0:
 				break
 		assert_int(sim.boss.rounds).is_greater(0)
+
+
+## The horde grows without an end while the dawn waits for a boss. Somebody who can hold for ever
+## must not gather for ever.
+func test_who_only_waits_past_the_end_of_the_night_gathers_nothing() -> void:
+	var params: NightParams = NightParams.new()
+	params.horde_mult = 0.0
+	params.boss = EnemyTypes.STONE
+	var sim: NightSim = NightSim.new(params)
+	sim.step(NightInput.new())
+	for late: float in [NightSim.COLD_AFTER - 5.0, NightSim.COLD_AFTER + 5.0]:
+		sim.time = params.duration + late
+		var before: float = sim.embers.dropped
+		var hulk: int = sim.spawn_enemy(EnemyTypes.HULK, 300.0, 0.0)
+		sim.damage(hulk, 100000.0)
+		sim.horde.reap(sim)
+		assert_bool(sim.ash_is_cold()).is_equal(late > NightSim.COLD_AFTER)
+		assert_bool(sim.embers.dropped > before).is_equal(late < NightSim.COLD_AFTER)
