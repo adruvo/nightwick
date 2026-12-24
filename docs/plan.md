@@ -1,14 +1,16 @@
 # Nightwick: state and plan
 
-## State (0.14.0, milestone 7: the content of 1.0)
+## State (0.15.0, milestone 7: the content of 1.0)
 
 Playable from the main menu over eight places to the end of the story:
 
 - A journey map with the Standing Stones, the Mirror Fen, the Broken Bridge, the Turning Mill,
   the Thin Ice, the Drowned Light, the Charcoal Wood and the Last Hill, each with its own
   ground, terrain that bends the light and the horde, a rule, a last night and a dawn. Each one gives a reason to move the posts.
-- Four bosses. The Shroudmoth must be uncovered by the flare, the Hollow Stag filled with it at
-  the right moment, the Weaver falls when the posts walk, the Night Itself chokes on a backdraft.
+- Six bosses. The Fifth Stone stands still while a flare holds it and splits when it is hot, the Shroudmoth
+  must be uncovered by the flare, the Hollow Stag filled with it at the right moment, the Last Ship wants
+  the beam of the tower until its lanterns burn, the Weaver falls when the posts walk, the Night Itself
+  chokes on a backdraft. The bridge and the mill end with the great wave.
 - Eight posts, twelve nightmares (the Wisp follows the flare, the Howler maddens the horde
   where it falls).
 - A closing scene with the credits rolling through the morning (the credits can also be opened
@@ -38,7 +40,9 @@ Playable from the main menu over eight places to the end of the story:
   map and signs), 0.12.0: faster rules with the same results, sleeping posts that can be found, cards
   worth reading, a lost night that says why, 0.13.0: a quick first hour, a picture that stands still, Hulks
   that read one by one, 0.14.0: late crowds that read at a glance, a keepsake after every night from the
-  mill on, a crowd of its own in every late place, tips that stay in the picture.
+  mill on, a crowd of its own in every late place, tips that stay in the picture, 0.15.0: a boss for the
+  first place and the lighthouse, keepsakes that change how a night is played, crowds with depth, grimmer
+  nightmares.
 - Keyboard and mouse, gamepad, touch buttons; English and Slovak.
 - The Steam app id is still Valve's test app 480, so nothing is written to Steam: no stats,
   achievements or scores.
@@ -50,7 +54,7 @@ Design and numbers: `docs/gdd.md`. Checks: `docs/testing.md`.
 1. **Everything was proven by bots, not by people.** Build parity, the length of a place and
    the worth of a march are bot numbers. Nobody outside has played it.
 2. **Length.** Measured, not guessed (2026-12-23, bot night time, `docs/gdd.md`): the first road
-   is 95 to 111 minutes for the bot, 79 to 92 nights. The way back adds 51 to 73 minutes, the
+   is 91 to 107 minutes for the bot, 78 to 88 nights. The way back adds 51 to 73 minutes, the
    eight deep lamps about 20. That is 2.8 to 3.4 hours of bot night time. A person plays slower,
    loses more nights and spends time in the tree and on the map: 6 to 9 hours is the honest
    estimate, plus the completionist part (all 30 achievements need the whole tree, 24 candles and
@@ -280,6 +284,27 @@ for 35), 8 posts, 12 nightmares, 4 bosses, 12 twists, a deep night in every plac
    7. the tree has 90 small signs, and late in the game that is a wall of dots (open);
    8. some signs, first of all the horde and the Skitter, look friendlier than the night they stand for (open);
    9. the choice has no rare or strange things yet: eleven small gains, none that changes how a night is played (open);
+   10. no music, and nobody has heard the sounds (open, waits for the owner).
+   Weakest then: points 6, 9 and 10.
+   In 0.15.0 the road was played from the first launch again, beside Vampire Survivors, Halls of Torment and
+   Thronefall. The ten worst things this time:
+   1. four places ended with a thicker crowd; Halls of Torment ends every hall with somebody (fixed in two: the
+      Fifth Stone closes the ring of the first place, the Last Ship is brought home by the beam; the bridge and
+      the mill stay without one on purpose, see `docs/gdd.md`);
+   2. keepsakes were small percentages nobody would remember (fixed: eight rules that ask the hands for something,
+      the bar tells one of them every night);
+   3. a crowd inside the light was one grey mass (fixed: the light falls off over the bodies, who stands behind is
+      a dark shape with a burning edge);
+   4. the Mite, the Brood, the Snuffer, the Gleaner, the Whisperer and the Wisp had ears, spots, round eyes and
+      round mouths and looked like toys; nobody in Halls of Torment does (fixed: drawn again, starved and grim);
+   5. the card of the last night promised "two long minutes" and a sun that comes by itself; the first one is a
+      minute long and wherever a boss waits the sun does not come before it has fallen (fixed: the card says so and
+      shows who waits, as an outline until it was met);
+   6. the tree has 90 small signs, and late in the game that is a wall of dots (open);
+   7. the bridge and the mill still end with a wave, Thronefall gives every map a face (open: content);
+   8. half of the nights behind the ice light no node; the keepsake is the only thing they give (open: prices are
+      balance);
+   9. an ordinary night has no moment of its own between its surges, Vampire Survivors has its chests (open);
    10. no music, and nobody has heard the sounds (open, waits for the owner).
    Weakest now: points 6, 9 and 10.
 3. **Release** (needs the owner): the own Steam app id (then achievements, stats and boards are

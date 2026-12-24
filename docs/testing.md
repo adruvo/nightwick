@@ -88,7 +88,11 @@ test/fixtures/       saves/v1.json ... one file per save version, broken files, 
   the same nights (three seeds) with three kinds of hands. Posts that move must win at least
   twice as many nights as a static ring, with every oath over its part and in every place over
   the oaths. Places before a part are walked through once instead of three times. Four
-  journeys play at once (`JourneyRun.LANES`), more threads only wait for each other. On the build
+  journeys play at once (`BotLanes`), more threads only wait for each other. Before the threads
+  start, one of them plays a night in every place alone: Godot 4.7 stores what an untyped operator
+  needs at its first run in the shared script code, and marks it ready too early, so a second
+  thread at the same spot jumped to half an address and the process died (exit 139, no message, about
+  once in 100 starts). On the build
   machine each file is a job of its own (`balance` in `ci.yml`), so they run side by side; Linux
   rounds a little differently than Windows, so the build machine plays slightly other nights.
   The numbers in `docs/gdd.md` are the output of these files.
@@ -135,6 +139,8 @@ tools\autoplay.cmd through [WxH]   every night of places 3 to 7 to its end, play
 tools\autoplay.cmd first [WxH]     a new player on an empty save, to the second place
 tools\autoplay.cmd crowd [WxH]     a thick moment of every last night while the flame burns, at 60 steps a
                                    second whatever the machine does, so that two builds can be compared
+tools\autoplay.cmd climax [WxH]    the last nights of the stones and the lighthouse played to their end by
+                                   the bot, filmed into out\film\<place>, fails when a boss is not beaten
 tools\autoplay.cmd end [WxH]       the Night Itself breathing, choked, in its last third and its fall
                                    as frame sequences, the end of the road, the credits of the menu
 tools\autoplay.cmd look [WxH]      the same named moments of every place, post, boss and screen
@@ -143,6 +149,9 @@ tools\autoplay.cmd still [WxH]     films a heavy night, a low flame, a lost nigh
 tools\autoplay.cmd flash           flashes measured with the no-flash mode off and on
 tools\screenshots.cmd              1920x1080, 1280x800, 2560x1080 into out\screens\<size>
 ```
+
+`crowd` takes `--place=wood` for one place, `look` takes `--only=kept` (a night with each of the eight keepsakes),
+`stones`, `posts`, `screens` and so on. `tools\balance.cmd all 4 1 until=2` stops after the second place.
 
 Every walk takes a language as its last argument: `tools\autoplay.cmd first 1280x800 sk`. Look
 at new texts in both.
@@ -195,13 +204,23 @@ see. Measured on the frames at 1280x720 (mean light of the field, largest step i
 In 0.14.0 the heavy night of this walk had become a lie: the horde bit the flame away between two
 frames and the film showed a summary, which of course stands still. The walk now gives the lantern a deep
 flame and fails when the night ends while it is filmed. The same scenes with the drawn edge of the
-light and the rounds under the posts: 0.007, 0.002, 0.005, 0.011 and 0.003.
+light and the rounds under the posts: 0.007, 0.002, 0.005, 0.011 and 0.003. In 0.15.0, with the crowd in depth:
+0.007, 0.006, 0.006, 0.012 and 0.004, the camera moved only in the lost night and when the boss fell (2.5 pixels).
 
 Time slowed in 7 frames before and in none now. The nights are not the same ones, because the pacing
 changed, so the steps say that nothing jumps, not that one build is darker. The flash walk gave 13.9
 percent with the mode off (30.6 in 0.12.0), 0.0 percent with it on and 0.91 per second. 0.14.0
 beside 0.13.0, one after the other: 11.5 and 13.5 percent off, 0.0 and 0.0 percent on, 0.73 and 0.69 per
-second.
+second. 0.15.0: 10.8 percent off, 0.0 percent on, 0.57 per second.
+
+## A night that never ends
+
+In 0.15.0 the first balance of the keepsakes looked fine by its minutes, and the journey test still failed: one
+run had the full 6144 nightmares on the field and ten million embers. The smoked glass led every march to
+the feet of the keeper, from where no post reaches a boss that lies bare, so the bot sat in the wood and
+gathered. The minutes did not show it, because a night counts only up to its planned end. So a run now
+tells the time in which the dawn waited (`waits` per place and `longest` in `tools\balance.cmd`), and
+`journey_test.gd` fails when that is longer than `NightSim.COLD_AFTER`.
 
 ## Golden runs
 
@@ -369,6 +388,29 @@ The bare Night was really slower, so the count behind the edge of the light was 
 table (0.28 to 0.07 ms a step). Ten more runs in turn, with the processor full: 6.48 / 10.6 before and
 6.25 / 10.2 after. The limit of 5 ms was not kept by either build under that load and has to be
 measured again on a quiet machine.
+
+For 0.15.0 (rings, gauges and the edge of the light painted once, only the fallen counted) 0.14.0 and the new
+build ran twice in turn on 2026-12-24, 1920x1080, vsync off. Both were held to 8 of the 16 threads at a
+lower priority, and other work kept the processor 3 to 50 percent busy (median 17), so compare the two sides, not
+the numbers with older tables. Mean of a frame / p95, the worst frame of both runs and GPU time in ms:
+
+| Place | 0.14.0 | Worst | GPU | 0.15.0 | Worst | GPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| stones | 2.40 / 5.1 | 13.4 | 0.62 | 1.54 / 3.9 | 7.5 | 0.65 |
+| fen | 1.96 / 4.3 | 7.2 | 0.62 | 1.38 / 3.6 | 5.9 | 0.64 |
+| bridge | 2.58 / 4.9 | 10.1 | 0.65 | 1.72 / 3.8 | 8.2 | 0.66 |
+| mill | 2.39 / 4.6 | 8.1 | 0.62 | 1.60 / 3.6 | 7.5 | 0.64 |
+| ice | 2.11 / 4.2 | 9.9 | 0.64 | 1.41 / 3.3 | 6.1 | 0.66 |
+| lighthouse | 2.77 / 5.9 | 10.2 | 0.64 | 1.65 / 4.1 | 8.8 | 0.64 |
+| wood | 1.99 / 4.1 | 8.1 | 0.63 | 1.39 / 3.3 | 7.4 | 0.66 |
+| last hill | 2.72 / 5.0 | 8.1 | 0.63 | 1.83 / 3.8 | 7.2 | 0.64 |
+| fen, the Shroudmoth bare | 2.36 / 4.5 | 9.3 | 0.88 | 1.51 / 3.6 | 8.2 | 1.04 |
+| ice, the Stag bare | 2.37 / 4.5 | 7.8 | 0.97 | 1.61 / 3.5 | 15.7 | 1.20 |
+| wood, the Weaver bare | 2.40 / 4.6 | 13.0 | 0.93 | 1.53 / 3.5 | 8.2 | 1.06 |
+| last hill, the Night bare | 2.63 / 4.8 | 8.9 | 0.94 | 1.84 / 3.8 | 11.0 | 1.04 |
+
+The mean is 30 to 41 percent lower, all of it work of the processor in the view. The GPU does a little more in the
+nights with a bare boss. The costliest night is now the bare Night Itself.
 
 The bench now tells what its worst frame was made of. 82 runs of the bare Night, both builds in turn: five had a
 frame over 30 ms, 41 and 32 ms in 0.13.0, 45, 47 and 39 ms in 0.14.0. The three that were taken apart
